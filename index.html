@@ -84,7 +84,7 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- ==================== LOGIN SCREEN ==================== -->
+  <!-- ==================== LOGIN SCREEN (INDEPENDENT USERNAME & PASSWORD) ==================== -->
   <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 sm:p-8 border border-slate-200">
       <div class="text-center mb-6">
@@ -102,35 +102,22 @@
 
       <form id="login-form" class="space-y-4">
         <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">登入帳號 / 角色選擇</label>
-          <select id="login-account" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-bold focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
-            <optgroup label="👑 最高權限管理者（4組全權限帳號）">
-              <option value="admin1">管理員 01（店長主帳號 - 全權限）</option>
-              <option value="admin2">管理員 02（副店長 - 全權限）</option>
-              <option value="admin3">管理員 03（會計帳務 - 全權限）</option>
-              <option value="admin4">管理員 04（老闆總管 - 全權限）</option>
-            </optgroup>
-            <optgroup label="🔧 區域安裝師傅">
-              <option value="tech_ahjie">師傅：阿傑（負責：北區 / 南區）</option>
-              <option value="tech_ahqi">師傅：阿奇（負責：中區 / 宜蘭）</option>
-            </optgroup>
-          </select>
+          <label class="block text-sm font-bold text-slate-700 mb-1">登入帳號</label>
+          <input type="text" id="login-username" placeholder="請輸入您的個人帳號" required autocomplete="username"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-bold focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
         </div>
 
         <div>
           <label class="block text-sm font-bold text-slate-700 mb-1">登入密碼</label>
-          <input type="password" id="login-password" placeholder="請輸入登入密碼" required
+          <input type="password" id="login-password" placeholder="請輸入登入密碼" required autocomplete="current-password"
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
         </div>
 
         <div class="flex items-center justify-between text-sm">
           <label class="inline-flex items-center gap-2 cursor-pointer select-none text-slate-700 font-medium">
             <input type="checkbox" id="remember-me" checked class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500" />
-            <span>記住此手機（下次自動登入）</span>
+            <span>記住此裝置（下次自動登入）</span>
           </label>
-          <button type="button" onclick="fillDefaultPassword()" class="text-blue-600 hover:text-blue-800 font-bold text-xs underline">
-            一鍵帶入預設密碼
-          </button>
         </div>
 
         <div id="login-error" class="hidden text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2 font-bold"></div>
@@ -141,9 +128,9 @@
       </form>
 
       <div class="mt-5 pt-4 border-t border-slate-100 text-xs text-slate-500 space-y-1">
-        <p><strong>預設密碼提示：</strong></p>
-        <p>• 管理員 01~04：<code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-slate-700">0289518888</code></p>
-        <p>• 師傅阿傑（北/南區）：<code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-slate-700">1111</code> ｜ 師傅阿奇（中/宜蘭）：<code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-slate-700">2222</code></p>
+        <p><strong>初始預設帳號（登入後可於「系統設定」自由修改或新增）：</strong></p>
+        <p>• 管理員：<code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-slate-700">boss</code> / 密碼 <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-slate-700">0289518888</code></p>
+        <p>• 師傅阿傑：<code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-slate-700">ahjie</code> / <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-slate-700">1111</code> ｜ 師傅阿奇：<code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-slate-700">ahqi</code> / <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-slate-700">2222</code></p>
       </div>
     </div>
   </div>
@@ -177,16 +164,16 @@
 
       <!-- Role-Based Navigation Tabs -->
       <nav id="nav-tabs" class="bg-slate-800 border-t border-slate-700">
-        <div class="max-w-7xl mx-auto px-2 sm:px-6 flex overflow-x-auto no-scrollbar">
+        <div class="max-w-7xl mx-auto px-2 sm:px-6 flex overflow-x-auto">
           <!-- Admin Only Tabs -->
           <button data-tab="create-order" onclick="switchTab('create-order')" class="nav-btn admin-only px-4 py-3 text-sm font-bold whitespace-nowrap border-b-2 border-transparent text-slate-300 hover:text-white">
             📝 新增出貨單
           </button>
           <button data-tab="pending-orders" onclick="switchTab('pending-orders')" class="nav-btn admin-only px-4 py-3 text-sm font-bold whitespace-nowrap border-b-2 border-transparent text-slate-300 hover:text-white">
-            🚚 派工進度追蹤 <span id="badge-pending-count" class="ml-1 px-1.5 py-0.2 rounded-full text-xs bg-amber-500 text-slate-950 font-black">0</span>
+            🚚 派工進度追蹤 <span id="badge-pending-count" class="ml-1 px-1.5 py-0.5 rounded-full text-xs bg-amber-500 text-slate-950 font-black">0</span>
           </button>
           <button data-tab="emergency-dispatch" onclick="switchTab('emergency-dispatch')" class="nav-btn admin-only px-4 py-3 text-sm font-bold whitespace-nowrap border-b-2 border-transparent text-slate-300 hover:text-white">
-            🚨 臨時改單與緊急派工區 <span id="nav-emergency-badge" class="hidden ml-1 px-1.5 py-0.2 rounded-full text-xs bg-red-500 text-white font-black">0</span>
+            🚨 臨時改單與緊急派工區 <span id="nav-emergency-badge" class="hidden ml-1 px-1.5 py-0.5 rounded-full text-xs bg-red-500 text-white font-black">0</span>
           </button>
           <button data-tab="history-orders" onclick="switchTab('history-orders')" class="nav-btn admin-only px-4 py-3 text-sm font-bold whitespace-nowrap border-b-2 border-transparent text-slate-300 hover:text-white">
             📋 歷史訂單查詢（已完工）
@@ -229,7 +216,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-200">
             <div>
               <h2 class="text-xl font-black text-slate-900">📝 建立新出貨單與自動派工</h2>
-              <p class="text-xs text-slate-500 mt-0.5">輸入安裝地址將自動判斷地區並分派給「阿傑（北/南區）」或「阿奇（中區/宜蘭）」</p>
+              <p class="text-xs text-slate-500 mt-0.5">輸入安裝地址將自動判斷地區並分派給對應師傅</p>
             </div>
             <div class="flex items-center gap-2">
               <span id="order-number-display" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-mono text-sm font-bold">單號自動產生</span>
@@ -277,8 +264,6 @@
               <div>
                 <label class="block text-sm font-bold text-slate-800 mb-1">負責安裝師傅（自動指派 / 可微調）</label>
                 <select id="assigned-tech" class="w-full px-3.5 py-2.5 rounded-xl border border-blue-300 bg-white font-black text-blue-900 focus:ring-2 focus:ring-blue-500 outline-none">
-                  <option value="阿傑">🔧 阿傑（北區 / 南區）</option>
-                  <option value="阿奇">🔧 阿奇（中區 / 宜蘭）</option>
                 </select>
                 <div class="mt-2 flex items-center gap-2">
                   <label class="inline-flex items-center gap-1.5 text-xs font-bold text-red-600 cursor-pointer">
@@ -295,24 +280,21 @@
               <div>
                 <label class="block text-sm font-bold text-slate-700 mb-1">電動麻將桌機型 <span class="text-red-500">*</span></label>
                 <select id="product-model" onchange="recalculateTotal()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none">
-                  <!-- Populated dynamically -->
                 </select>
               </div>
               <div>
                 <label class="block text-sm font-bold text-slate-700 mb-1">桌框款式 / 規格</label>
                 <select id="table-style" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-medium text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none">
-                  <!-- Populated dynamically from catalogData.styles -->
                 </select>
               </div>
               <div>
                 <label class="block text-sm font-bold text-slate-700 mb-1">麻將椅選擇</label>
                 <select id="chair-option" onchange="recalculateTotal()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none">
-                  <!-- Populated dynamically -->
                 </select>
               </div>
             </div>
 
-            <!-- Section C: Mahjong Tile Colors (Dynamic Dual-Line Picker) -->
+            <!-- Section C: Mahjong Tile Colors -->
             <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div>
@@ -324,7 +306,6 @@
                 </span>
               </div>
               <div id="mahjong-colors-grid" class="grid grid-cols-3 sm:grid-cols-6 md:grid-cols-8 gap-2">
-                <!-- Populated by JS -->
               </div>
             </div>
 
@@ -333,7 +314,6 @@
               <div class="bg-white p-4 rounded-xl border border-slate-200">
                 <label class="block text-sm font-black text-slate-800 mb-2">📦 隨貨配件清單（勾選代表已配齊）</label>
                 <div id="accessories-checkboxes" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-sm">
-                  <!-- Populated by JS -->
                 </div>
               </div>
 
@@ -346,7 +326,7 @@
               </div>
             </div>
 
-            <!-- Section E: Payment Method & Pricing (Crucial for Cash Settlement) -->
+            <!-- Section E: Payment Method & Pricing -->
             <div class="bg-slate-900 text-white p-4 sm:p-5 rounded-2xl space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-3">
                 <h3 class="font-black text-base text-amber-400">💳 收款方式與金額設定（影響師傅月底現金結算）</h3>
@@ -368,7 +348,7 @@
 
                 <div>
                   <label class="block text-xs font-bold text-slate-300 mb-1">訂單總金額（NT$）</label>
-                  <input type="number" id="total-amount" oninput="recalculateBalance()" value="23800"
+                  <input type="number" id="total-amount" oninput="recalculateBalance()" value="26800"
                     class="w-full px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-amber-300 font-black text-lg outline-none" />
                 </div>
 
@@ -380,7 +360,7 @@
 
                 <div>
                   <label class="block text-xs font-bold text-slate-300 mb-1">現場應收尾款（NT$）</label>
-                  <input type="number" id="balance-amount" readonly value="23800"
+                  <input type="number" id="balance-amount" readonly value="26800"
                     class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-emerald-500/50 text-emerald-400 font-black text-lg outline-none" />
                 </div>
               </div>
@@ -409,15 +389,11 @@
             </div>
             <div class="flex items-center gap-2">
               <select id="filter-pending-tech" onchange="renderPendingOrders()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold">
-                <option value="ALL">全部師傅（阿傑 + 阿奇）</option>
-                <option value="阿傑">僅看：阿傑（北/南區）</option>
-                <option value="阿奇">僅看：阿奇（中區/宜蘭）</option>
               </select>
             </div>
           </div>
 
           <div id="pending-orders-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <!-- Populated by JS -->
           </div>
         </div>
       </section>
@@ -438,7 +414,6 @@
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <!-- Left: Add Emergency Order Form -->
             <div class="bg-white/10 p-4 rounded-xl border border-red-800/80 space-y-4">
               <h3 class="font-black text-base text-amber-300 flex items-center gap-2">
                 <span>➕</span> 將訂單拉入緊急派工區
@@ -462,14 +437,12 @@
               </button>
             </div>
 
-            <!-- Right: Emergency Orders List Grid -->
             <div class="md:col-span-2 space-y-3">
               <h3 class="font-black text-sm text-rose-200 flex items-center justify-between">
                 <span>📋 目前發布中的緊急任務清單</span>
                 <button onclick="clearAllEmergencyOrders()" class="text-xs text-rose-300 hover:text-white underline font-bold">解除全部緊急狀態</button>
               </h3>
               <div id="emergency-orders-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <!-- Populated by JS -->
               </div>
             </div>
           </div>
@@ -500,9 +473,6 @@
                 <option value="CROSS_MONTH">跨月單（非本月）</option>
               </select>
               <select id="history-filter-tech" onchange="renderHistoryOrders()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold">
-                <option value="ALL">全部師傅</option>
-                <option value="阿傑">阿傑（北/南區）</option>
-                <option value="阿奇">阿奇（中區/宜蘭）</option>
               </select>
               <label class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-800 bg-amber-100 px-3 py-2 rounded-xl cursor-pointer">
                 <input type="checkbox" id="history-only-missing" onchange="renderHistoryOrders()" class="rounded text-amber-600" />
@@ -525,7 +495,6 @@
                 </tr>
               </thead>
               <tbody id="history-orders-tbody" class="divide-y divide-slate-200 text-sm">
-                <!-- Populated by JS -->
               </tbody>
             </table>
           </div>
@@ -547,54 +516,8 @@
             </div>
           </div>
 
-          <!-- Monthly Boss Settlement Summary Cards -->
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-            <!-- Ah Jie Card -->
-            <div class="rounded-2xl p-5 bg-gradient-to-br from-blue-900 to-slate-900 text-white shadow-md">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-sm font-bold text-blue-200">🔧 阿傑（北區 / 南區）月結</span>
-                <span id="stat-ahjie-total-units" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-blue-500 text-white">本月總裝 0 台</span>
-              </div>
-              <div class="mt-3">
-                <p class="text-xs text-slate-300">本月代收現金（月底應繳回老闆）</p>
-                <p id="stat-ahjie-cash" class="text-3xl font-black text-amber-400 mt-0.5">NT$ 0</p>
-              </div>
-              <div class="mt-3 pt-3 border-t border-white/15 flex justify-between text-xs text-slate-300">
-                <span id="stat-ahjie-cash-units">現金單：0 台</span>
-                <span id="stat-ahjie-store-units">門市入帳(刷/轉/分)：0 台</span>
-              </div>
-            </div>
-
-            <!-- Ah Qi Card -->
-            <div class="rounded-2xl p-5 bg-gradient-to-br from-emerald-900 to-slate-900 text-white shadow-md">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-sm font-bold text-emerald-200">🔧 阿奇（中區 / 宜蘭）月結</span>
-                <span id="stat-ahqi-total-units" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-500 text-slate-950">本月總裝 0 台</span>
-              </div>
-              <div class="mt-3">
-                <p class="text-xs text-slate-300">本月代收現金（月底應繳回老闆）</p>
-                <p id="stat-ahqi-cash" class="text-3xl font-black text-amber-400 mt-0.5">NT$ 0</p>
-              </div>
-              <div class="mt-3 pt-3 border-t border-white/15 flex justify-between text-xs text-slate-300">
-                <span id="stat-ahqi-cash-units">現金單：0 台</span>
-                <span id="stat-ahqi-store-units">門市入帳(刷/轉/分)：0 台</span>
-              </div>
-            </div>
-
-            <!-- Combined Store Total Card -->
-            <div class="rounded-2xl p-5 bg-slate-100 border-2 border-slate-300 text-slate-900">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-sm font-black text-slate-700">🏢 全店本月完工總覽</span>
-                <span id="stat-all-units" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-slate-800 text-white">總計 0 台</span>
-              </div>
-              <div class="mt-3">
-                <p class="text-xs text-slate-500 font-bold">兩位師傅月底應繳回現金總額</p>
-                <p id="stat-all-cash" class="text-3xl font-black text-red-600 mt-0.5">NT$ 0</p>
-              </div>
-              <div class="mt-3 pt-3 border-t border-slate-200 flex justify-between text-xs font-bold text-slate-600">
-                <span id="stat-all-store-rev">門市帳號已收(轉/刷/分)：NT$ 0</span>
-              </div>
-            </div>
+          <!-- Monthly Boss Settlement Summary Cards (Dynamic for all Technicians + Store Total) -->
+          <div id="settlement-summary-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
           </div>
 
           <!-- Daily Breakdown Table + Drilldown Order Inspector -->
@@ -602,13 +525,10 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="text-base font-black text-slate-800">📅 每日安裝單量與代收現金明細報表</h3>
-                <p class="text-xs text-slate-500">點擊任意日期列的「🔍 查看當日裝機明細」，可立即叫出當天北區/南區/中區/宜蘭裝了哪幾單與現金單區分</p>
+                <p class="text-xs text-slate-500">點擊任意日期列的「🔍 查看當日明細」，可立即叫出當天北區/南區/中區/宜蘭裝了哪幾單與現金單區分</p>
               </div>
               <div class="flex items-center gap-2">
                 <select id="settlement-tech-filter" onchange="renderSettlementReport()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold">
-                  <option value="ALL">顯示全部師傅明細</option>
-                  <option value="阿傑">僅看阿傑（北/南區）</option>
-                  <option value="阿奇">僅看阿奇（中區/宜蘭）</option>
                 </select>
               </div>
             </div>
@@ -628,12 +548,11 @@
                   </tr>
                 </thead>
                 <tbody id="daily-settlement-tbody" class="divide-y divide-slate-200 bg-white">
-                  <!-- Populated by JS -->
                 </tbody>
               </table>
             </div>
 
-            <!-- Daily Drilldown Panel (Revealed when clicking a date row) -->
+            <!-- Daily Drilldown Panel -->
             <div id="daily-drilldown-panel" class="hidden bg-amber-50/80 border-2 border-amber-300 rounded-2xl p-4 sm:p-5 space-y-3">
               <div class="flex items-center justify-between border-b border-amber-200 pb-2.5">
                 <h4 id="drilldown-title" class="font-black text-base text-slate-900">🔍 當日安裝訂單明細</h4>
@@ -642,7 +561,6 @@
                 </button>
               </div>
               <div id="drilldown-orders-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <!-- Populated by JS -->
               </div>
             </div>
           </div>
@@ -666,7 +584,7 @@
         <!-- Product, Style, Color & Price Management -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-6">
           <div>
-            <h2 class="text-xl font-black text-slate-900 mb-1">⚙️ 商品品項、款式、麻將顏色與價格設定（4組管理者全權限）</h2>
+            <h2 class="text-xl font-black text-slate-900 mb-1">⚙️ 商品品項、款式、麻將顏色與價格設定</h2>
             <p class="text-xs text-slate-500">可自由新增、修改或刪除所有機型價格、桌框款式、麻將牌顏色與椅子加購價，儲存後即時同步全店</p>
           </div>
 
@@ -723,27 +641,52 @@
           </div>
         </div>
 
-        <!-- Account Passwords & GitHub Source Export -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-4">
-          <h3 class="text-lg font-black text-slate-900">🔐 帳號密碼與系統程式碼一鍵下載</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">4組管理者共用密碼</label>
-              <input type="text" id="setting-admin-pass" value="0289518888" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-sm font-bold" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">師傅【阿傑】登入密碼（北/南區）</label>
-              <input type="text" id="setting-ahjie-pass" value="1111" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-sm font-bold" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">師傅【阿奇】登入密碼（中/宜蘭）</label>
-              <input type="text" id="setting-ahqi-pass" value="2222" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono text-sm font-bold" />
+        <!-- Independent Per-User Account Management -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
+          <div>
+            <h3 class="text-lg font-black text-slate-900">🔐 人員獨立帳號與權限管理（每人各自專屬帳號與密碼）</h3>
+            <p class="text-xs text-slate-500 mt-0.5">登入頁不顯示角色選單，直接輸入個人帳號與密碼即可自動判斷身分；可隨時新增管理員或師傅帳號</p>
+          </div>
+
+          <!-- Existing Accounts List -->
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="py-2.5 px-2.5 font-black">登入帳號</th>
+                  <th class="py-2.5 px-2.5 font-black">獨立密碼</th>
+                  <th class="py-2.5 px-2.5 font-black">顯示名稱 / 師傅名</th>
+                  <th class="py-2.5 px-2.5 font-black">權限身分</th>
+                  <th class="py-2.5 px-2.5 font-black">負責區域說明</th>
+                  <th class="py-2.5 px-2.5 font-black text-center">操作</th>
+                </tr>
+              </thead>
+              <tbody id="accounts-management-tbody" class="divide-y divide-slate-200 bg-white">
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Add New Account Row -->
+          <div class="bg-blue-50/70 p-4 rounded-xl border border-blue-200 space-y-3">
+            <h4 class="text-xs font-black text-blue-900">➕ 新增人員獨立帳號</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-6 gap-2.5">
+              <input type="text" id="new-acc-username" placeholder="登入帳號（如 wang01）" class="px-3 py-2 rounded-lg border border-blue-300 bg-white text-xs font-bold" />
+              <input type="text" id="new-acc-password" placeholder="專屬密碼" class="px-3 py-2 rounded-lg border border-blue-300 bg-white text-xs font-bold" />
+              <input type="text" id="new-acc-name" placeholder="顯示名稱（師傅填姓名）" class="px-3 py-2 rounded-lg border border-blue-300 bg-white text-xs font-bold" />
+              <select id="new-acc-role" class="px-3 py-2 rounded-lg border border-blue-300 bg-white text-xs font-bold">
+                <option value="admin">👑 管理員（全權限）</option>
+                <option value="tech">🔧 安裝師傅（派工單）</option>
+              </select>
+              <input type="text" id="new-acc-region" placeholder="負責區域（如 東區）" class="px-3 py-2 rounded-lg border border-blue-300 bg-white text-xs font-bold" />
+              <button type="button" onclick="addUserAccount()" class="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-black">
+                ＋ 新增帳號
+              </button>
             </div>
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
-            <button type="button" onclick="savePasswordsConfig()" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">
-              儲存密碼變更
+            <button type="button" onclick="saveAccountsToFirebase()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black shadow">
+              💾 儲存所有人員帳號變更並同步
             </button>
             <div class="flex flex-wrap gap-2">
               <button type="button" onclick="copyFullHTMLSource()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">
@@ -757,7 +700,7 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 7: TECHNICIAN WORKSPACE (AH JIE & AH QI) ==================== -->
+      <!-- ==================== TAB 7: TECHNICIAN WORKSPACE ==================== -->
       <section id="tab-tech-workspace" class="tab-panel hidden space-y-4">
         <div class="bg-gradient-to-r from-blue-900 to-slate-900 text-white rounded-2xl p-5 shadow-md">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -773,7 +716,6 @@
         </div>
 
         <div id="tech-orders-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <!-- Populated dynamically with only this technician's pending orders -->
         </div>
       </section>
 
@@ -781,7 +723,7 @@
   </div>
 
   <!-- ==================== TECHNICIAN EDIT ACCESSORIES MODAL ==================== -->
-  <div id="tech-edit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="tech-edit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
         <h3 class="text-lg font-black text-slate-900">🔧 修改配件與現場備註</h3>
@@ -815,9 +757,7 @@
 
   <!-- ==================== HIDDEN SANDBOX FOR FULL-PAGE A4 PDF EXPORT ==================== -->
   <div id="pdf-render-sandbox">
-    <div id="a4-sheet-content" class="a4-sheet">
-      <!-- Dynamically populated before html2canvas capture -->
-    </div>
+    <div id="a4-sheet-content" class="a4-sheet"></div>
   </div>
 
   <!-- ==================== TOAST NOTIFICATION ==================== -->
@@ -838,7 +778,7 @@
       appId: "1:889518888:web:mrmajongoms2026"
     };
 
-    // 2. CONSTANTS & DEFAULT CATALOG DATA
+    // 2. CONSTANTS & DEFAULT DATA
     const DEFAULT_COLORS = [
       { code: "01", name: "正藍", hex: "#2563eb" },
       { code: "02", name: "正綠", hex: "#16a34a" },
@@ -899,23 +839,32 @@
       colors: [...DEFAULT_COLORS]
     };
 
+    const DEFAULT_ACCOUNTS = [
+      { id: "acc_boss", username: "boss", password: "0289518888", name: "老闆總管", role: "admin", region: "全權限" },
+      { id: "acc_admin1", username: "admin1", password: "0289518888", name: "店長", role: "admin", region: "全權限" },
+      { id: "acc_admin2", username: "admin2", password: "0289518888", name: "副店長", role: "admin", region: "全權限" },
+      { id: "acc_admin3", username: "admin3", password: "0289518888", name: "會計帳務", role: "admin", region: "全權限" },
+      { id: "acc_ahjie", username: "ahjie", password: "1111", name: "阿傑", role: "tech", region: "北區 / 南區" },
+      { id: "acc_ahqi", username: "ahqi", password: "2222", name: "阿奇", role: "tech", region: "中區 / 宜蘭" }
+    ];
+
     // Global State
     let db = null;
     let isFirebaseReady = false;
     let currentUser = null;
     let ordersList = [];
     let selectedTileColors = [];
-    let catalogData = JSON.parse(localStorage.getItem("mrmajong_catalog")) || DEFAULT_CATALOG;
-    if (!catalogData.styles) catalogData.styles = [...DEFAULT_CATALOG.styles];
-    if (!catalogData.colors) catalogData.colors = [...DEFAULT_COLORS];
 
-    let authPasswords = JSON.parse(localStorage.getItem("mrmajong_passwords")) || {
-      admin: "0289518888",
-      tech_ahjie: "1111",
-      tech_ahqi: "2222"
-    };
+    window.catalogData = JSON.parse(localStorage.getItem("mrmajong_catalog")) || JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+    if (!window.catalogData.styles) window.catalogData.styles = [...DEFAULT_CATALOG.styles];
+    if (!window.catalogData.colors) window.catalogData.colors = [...DEFAULT_COLORS];
 
-    // Helper: Detect Region Label from Address
+    window.accountsList = JSON.parse(localStorage.getItem("mrmajong_accounts")) || JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
+
+    function getTechAccounts() {
+      return window.accountsList.filter(a => a.role === "tech");
+    }
+
     function detectRegionLabel(addr) {
       if (!addr) return "北區";
       if (addr.includes("宜蘭") || addr.includes("花蓮") || addr.includes("台東") || addr.includes("臺東")) return "宜蘭";
@@ -932,11 +881,12 @@
       document.getElementById("install-date").value = todayStr;
       document.getElementById("settlement-month").value = monthStr;
 
+      renderTechnicianDropdowns();
       renderMahjongColorChips();
       renderAccessoriesCheckboxes();
       renderCatalogDropdowns();
       renderCatalogSettingsUI();
-      loadPasswordSettingsUI();
+      renderAccountsManagementUI();
 
       try {
         const app = initializeApp(CORE_FIREBASE_CONFIG);
@@ -956,13 +906,23 @@
 
         onSnapshot(doc(db, "settings", "catalog"), (docSnap) => {
           if (docSnap.exists()) {
-            catalogData = docSnap.data();
-            if (!catalogData.styles) catalogData.styles = [...DEFAULT_CATALOG.styles];
-            if (!catalogData.colors) catalogData.colors = [...DEFAULT_COLORS];
-            localStorage.setItem("mrmajong_catalog", JSON.stringify(catalogData));
+            window.catalogData = docSnap.data();
+            if (!window.catalogData.styles) window.catalogData.styles = [...DEFAULT_CATALOG.styles];
+            if (!window.catalogData.colors) window.catalogData.colors = [...DEFAULT_COLORS];
+            localStorage.setItem("mrmajong_catalog", JSON.stringify(window.catalogData));
             renderCatalogDropdowns();
             renderMahjongColorChips();
             renderCatalogSettingsUI();
+          }
+        });
+
+        onSnapshot(doc(db, "settings", "accounts"), (docSnap) => {
+          if (docSnap.exists() && Array.isArray(docSnap.data().list) && docSnap.data().list.length > 0) {
+            window.accountsList = docSnap.data().list;
+            localStorage.setItem("mrmajong_accounts", JSON.stringify(window.accountsList));
+            renderTechnicianDropdowns();
+            renderAccountsManagementUI();
+            renderSettlementReport();
           }
         });
 
@@ -991,11 +951,12 @@
       if (cached) {
         ordersList = JSON.parse(cached);
       } else {
+        const todayStr = new Date().toISOString().split("T")[0];
         ordersList = [
           {
-            id: "ORD-20261202-001",
-            orderDate: "2026-12-02",
-            installDate: "2026-12-02",
+            id: `ORD-${todayStr.replace(/-/g, "")}-001`,
+            orderDate: todayStr,
+            installDate: todayStr,
             isSpecificDate: true,
             customerName: "陳先生（範例單）",
             customerPhone: "0922-888-168",
@@ -1020,9 +981,9 @@
             createdAt: Date.now()
           },
           {
-            id: "ORD-20261202-002",
-            orderDate: "2026-12-02",
-            installDate: "2026-12-02",
+            id: `ORD-${todayStr.replace(/-/g, "")}-002`,
+            orderDate: todayStr,
+            installDate: todayStr,
             isSpecificDate: false,
             customerName: "林小姐（範例單）",
             customerPhone: "0933-555-777",
@@ -1074,52 +1035,35 @@
       }
     }
 
-    // 4. AUTHENTICATION & ROLE ROUTING
-    window.fillDefaultPassword = function () {
-      const acc = document.getElementById("login-account").value;
-      const pwdInput = document.getElementById("login-password");
-      if (acc.startsWith("admin")) pwdInput.value = authPasswords.admin;
-      else if (acc === "tech_ahjie") pwdInput.value = authPasswords.tech_ahjie;
-      else if (acc === "tech_ahqi") pwdInput.value = authPasswords.tech_ahqi;
-    };
-
+    // 4. INDEPENDENT ACCOUNT AUTHENTICATION (NO ROLE PICKER)
     document.getElementById("login-form").addEventListener("submit", (e) => {
       e.preventDefault();
-      const acc = document.getElementById("login-account").value;
-      const pwd = document.getElementById("login-password").value.trim();
+      const inputUser = document.getElementById("login-username").value.trim();
+      const inputPwd = document.getElementById("login-password").value.trim();
       const remember = document.getElementById("remember-me").checked;
       const errBox = document.getElementById("login-error");
 
-      let valid = false;
-      let userObj = null;
+      const matched = window.accountsList.find(
+        acc => acc.username.toLowerCase() === inputUser.toLowerCase() && acc.password === inputPwd
+      );
 
-      if (acc.startsWith("admin") && pwd === authPasswords.admin) {
-        valid = true;
-        const adminNames = {
-          admin1: "管理員 01（店長）",
-          admin2: "管理員 02（副店長）",
-          admin3: "管理員 03（會計）",
-          admin4: "管理員 04（老闆）"
-        };
-        userObj = { id: acc, role: "admin", name: adminNames[acc] || "管理員" };
-      } else if (acc === "tech_ahjie" && pwd === authPasswords.tech_ahjie) {
-        valid = true;
-        userObj = { id: acc, role: "tech", name: "阿傑", region: "北區 / 南區" };
-      } else if (acc === "tech_ahqi" && pwd === authPasswords.tech_ahqi) {
-        valid = true;
-        userObj = { id: acc, role: "tech", name: "阿奇", region: "中區 / 宜蘭" };
-      }
-
-      if (!valid) {
-        errBox.textContent = "密碼錯誤，請重新確認或點擊「一鍵帶入預設密碼」";
+      if (!matched) {
+        errBox.textContent = "帳號或密碼錯誤，請重新確認";
         errBox.classList.remove("hidden");
         return;
       }
 
       errBox.classList.add("hidden");
-      currentUser = userObj;
+      currentUser = {
+        id: matched.id,
+        username: matched.username,
+        role: matched.role,
+        name: matched.name,
+        region: matched.region || ""
+      };
+
       if (remember) {
-        localStorage.setItem("mrmajong_saved_session", JSON.stringify(userObj));
+        localStorage.setItem("mrmajong_saved_session", JSON.stringify(currentUser));
       } else {
         localStorage.removeItem("mrmajong_saved_session");
       }
@@ -1130,8 +1074,20 @@
       const saved = localStorage.getItem("mrmajong_saved_session");
       if (saved) {
         try {
-          currentUser = JSON.parse(saved);
-          enterApp();
+          const parsed = JSON.parse(saved);
+          const stillExists = window.accountsList.find(a => a.username === parsed.username);
+          if (stillExists) {
+            currentUser = {
+              id: stillExists.id,
+              username: stillExists.username,
+              role: stillExists.role,
+              name: stillExists.name,
+              region: stillExists.region || ""
+            };
+            enterApp();
+          } else {
+            localStorage.removeItem("mrmajong_saved_session");
+          }
         } catch (e) {
           localStorage.removeItem("mrmajong_saved_session");
         }
@@ -1143,6 +1099,7 @@
       currentUser = null;
       document.getElementById("app-container").classList.add("hidden");
       document.getElementById("login-screen").classList.remove("hidden");
+      document.getElementById("login-username").value = "";
       document.getElementById("login-password").value = "";
     };
 
@@ -1155,17 +1112,17 @@
       const techBtns = document.querySelectorAll(".tech-only");
 
       if (currentUser.role === "admin") {
-        badge.textContent = `👑 ${currentUser.name}`;
+        badge.textContent = `👑 ${currentUser.name} (${currentUser.username})`;
         badge.className = "text-xs px-2.5 py-0.5 rounded-full font-bold bg-blue-600 text-white";
         adminBtns.forEach(b => b.classList.remove("hidden"));
         techBtns.forEach(b => b.classList.add("hidden"));
         switchTab("create-order");
       } else {
-        badge.textContent = `🔧 師傅：${currentUser.name}（${currentUser.region}）`;
+        badge.textContent = `🔧 師傅：${currentUser.name}${currentUser.region ? `（${currentUser.region}）` : ""}`;
         badge.className = "text-xs px-2.5 py-0.5 rounded-full font-bold bg-amber-500 text-slate-950";
         adminBtns.forEach(b => b.classList.add("hidden"));
         techBtns.forEach(b => b.classList.remove("hidden"));
-        document.getElementById("tech-welcome-title").textContent = `🔧 師傅【${currentUser.name}】專屬派工單（${currentUser.region}）`;
+        document.getElementById("tech-welcome-title").textContent = `🔧 師傅【${currentUser.name}】專屬派工單${currentUser.region ? `（${currentUser.region}）` : ""}`;
         switchTab("tech-workspace");
       }
       refreshAllViews();
@@ -1192,6 +1149,37 @@
       if (tabName === "tech-workspace") renderTechWorkspace();
     };
 
+    // Dynamic Technician Dropdown Sync
+    function renderTechnicianDropdowns() {
+      const techs = getTechAccounts();
+      const assignSel = document.getElementById("assigned-tech");
+      const pendingSel = document.getElementById("filter-pending-tech");
+      const historySel = document.getElementById("history-filter-tech");
+      const settleSel = document.getElementById("settlement-tech-filter");
+
+      const prevAssign = assignSel.value;
+      const prevPending = pendingSel.value;
+      const prevHistory = historySel.value;
+      const prevSettle = settleSel.value;
+
+      assignSel.innerHTML = techs.map(t =>
+        `<option value="${t.name}">🔧 ${t.name}${t.region ? `（${t.region}）` : ""}</option>`
+      ).join("");
+
+      const filterOptions = `<option value="ALL">全部師傅</option>` + techs.map(t =>
+        `<option value="${t.name}">${t.name}${t.region ? `（${t.region}）` : ""}</option>`
+      ).join("");
+
+      pendingSel.innerHTML = filterOptions;
+      historySel.innerHTML = filterOptions;
+      settleSel.innerHTML = filterOptions;
+
+      if (prevAssign && techs.some(t => t.name === prevAssign)) assignSel.value = prevAssign;
+      if (prevPending) pendingSel.value = prevPending;
+      if (prevHistory) historySel.value = prevHistory;
+      if (prevSettle) settleSel.value = prevSettle;
+    }
+
     // 5. AUTOMATIC TECHNICIAN DISPATCH BY ADDRESS
     window.autoDetectTechnician = function () {
       const addr = document.getElementById("cust-address").value.trim();
@@ -1204,19 +1192,22 @@
       }
 
       const region = detectRegionLabel(addr);
-      if (region === "中區" || region === "宜蘭") {
-        techSelect.value = "阿奇";
-        hint.innerHTML = `✅ 偵測到【${region}】地址，已自動指派給：<strong>🔧 阿奇</strong>`;
+      const techs = getTechAccounts();
+      const targetName = (region === "中區" || region === "宜蘭") ? "阿奇" : "阿傑";
+      const matchedTech = techs.find(t => t.name === targetName) || techs.find(t => (t.region || "").includes(region));
+
+      if (matchedTech) {
+        techSelect.value = matchedTech.name;
+        hint.innerHTML = `✅ 偵測到【${region}】地址，已自動指派給：<strong>🔧 ${matchedTech.name}</strong>`;
       } else {
-        techSelect.value = "阿傑";
-        hint.innerHTML = `✅ 偵測到【${region}】地址，已自動指派給：<strong>🔧 阿傑</strong>`;
+        hint.innerHTML = `📍 偵測地區：【${region}】，請由右側選擇負責師傅`;
       }
     };
 
     // 6. ORDER FORM RENDERING & CALCULATIONS
     function renderMahjongColorChips() {
       const grid = document.getElementById("mahjong-colors-grid");
-      grid.innerHTML = catalogData.colors.map(c => {
+      grid.innerHTML = window.catalogData.colors.map(c => {
         const isSel = selectedTileColors.includes(c.code);
         return `
           <button type="button" onclick="toggleTileColor('${c.code}')"
@@ -1233,7 +1224,7 @@
         preview.textContent = "尚未選擇顏色";
       } else {
         const labels = selectedTileColors.map(code => {
-          const obj = catalogData.colors.find(m => m.code === code);
+          const obj = window.catalogData.colors.find(m => m.code === code);
           return obj ? `${obj.code}(${obj.name})` : code;
         });
         preview.textContent = `已選：${labels.join("、")}`;
@@ -1267,21 +1258,21 @@
       const prevStyle = styleSel.value;
       const prevChair = chairSel.value;
 
-      modelSel.innerHTML = catalogData.models.map(m =>
+      modelSel.innerHTML = window.catalogData.models.map(m =>
         `<option value="${m.name}" data-price="${m.price}">${m.name} ($${Number(m.price).toLocaleString()})</option>`
       ).join("");
 
-      styleSel.innerHTML = catalogData.styles.map(s =>
+      styleSel.innerHTML = window.catalogData.styles.map(s =>
         `<option value="${s}">${s}</option>`
       ).join("");
 
-      chairSel.innerHTML = catalogData.chairs.map(c =>
+      chairSel.innerHTML = window.catalogData.chairs.map(c =>
         `<option value="${c.name}" data-price="${c.price}">${c.name} ${c.price > 0 ? `(+$${Number(c.price).toLocaleString()})` : ''}</option>`
       ).join("");
 
-      if (prevModel && catalogData.models.some(m => m.name === prevModel)) modelSel.value = prevModel;
-      if (prevStyle && catalogData.styles.includes(prevStyle)) styleSel.value = prevStyle;
-      if (prevChair && catalogData.chairs.some(c => c.name === prevChair)) chairSel.value = prevChair;
+      if (prevModel && window.catalogData.models.some(m => m.name === prevModel)) modelSel.value = prevModel;
+      if (prevStyle && window.catalogData.styles.includes(prevStyle)) styleSel.value = prevStyle;
+      if (prevChair && window.catalogData.chairs.some(c => c.name === prevChair)) chairSel.value = prevChair;
       recalculateTotal();
     }
 
@@ -1389,7 +1380,7 @@
       }
     }
 
-    // 7. RENDER VIEWS (PENDING, EMERGENCY, HISTORY, TECH WORKSPACE)
+    // 7. RENDER VIEWS
     function refreshAllViews() {
       const pendingAll = ordersList.filter(o => o.status !== "completed");
       const emergAll = pendingAll.filter(o => o.isEmergency === true);
@@ -1418,7 +1409,7 @@
 
     window.renderPendingOrders = function () {
       const container = document.getElementById("pending-orders-list");
-      const filterTech = document.getElementById("filter-pending-tech").value;
+      const filterTech = document.getElementById("filter-pending-tech").value || "ALL";
 
       let list = ordersList.filter(o => o.status !== "completed");
       if (filterTech !== "ALL") {
@@ -1552,13 +1543,16 @@
     window.clearAllEmergencyOrders = async function () {
       if (!confirm("確定要將所有進行中的緊急任務解除緊急狀態嗎？")) return;
       let count = 0;
-      ordersList.forEach(o => {
+      for (const o of ordersList) {
         if (o.isEmergency === true) {
           o.isEmergency = false;
           o.emergencyReason = "";
           count++;
+          if (isFirebaseReady && db) {
+            try { await setDoc(doc(db, "orders", o.id), o); } catch (e) {}
+          }
         }
-      });
+      }
       localStorage.setItem("mrmajong_orders_cache", JSON.stringify(ordersList));
       refreshAllViews();
       showToast(`🧹 已解除所有 (${count}) 筆緊急任務狀態`);
@@ -1567,7 +1561,6 @@
     window.renderTechWorkspace = function () {
       if (!currentUser || currentUser.role !== "tech") return;
       const container = document.getElementById("tech-orders-container");
-      // Strictly filter: Technician ONLY sees pending orders assigned to them, emergency orders sorted first
       const myOrders = ordersList
         .filter(o => o.status !== "completed" && o.assignedTech === currentUser.name)
         .sort((a, b) => (b.isEmergency ? 1 : 0) - (a.isEmergency ? 1 : 0));
@@ -1588,7 +1581,7 @@
     function formatTileColorsText(codes) {
       if (!codes || codes.length === 0) return "未指定";
       return codes.map(code => {
-        const obj = catalogData.colors.find(m => m.code === code);
+        const obj = window.catalogData.colors.find(m => m.code === code);
         return obj ? `${obj.code}(${obj.name})` : code;
       }).join("、");
     }
@@ -1732,12 +1725,8 @@
       if (!order) return;
 
       const confirmMsg = order.paymentMethod === "現金"
-        ? `確認【${order.customerName}】已安裝完成？
-
-💵 本筆為【現金單】，系統將自動記錄師傅（${order.assignedTech}）代收現金 NT$ ${Number(order.balanceAmount !== undefined ? order.balanceAmount : order.totalAmount).toLocaleString()} 並歸檔至歷史訂單。`
-        : `確認【${order.customerName}】已安裝完成？
-
-訂單將自動歸檔至歷史訂單查詢。`;
+        ? `確認【${order.customerName}】已安裝完成？\n\n💵 本筆為【現金單】，系統將自動記錄師傅（${order.assignedTech}）代收現金 NT$ ${Number(order.balanceAmount !== undefined ? order.balanceAmount : order.totalAmount).toLocaleString()} 並歸檔至歷史訂單。`
+        : `確認【${order.customerName}】已安裝完成？\n\n訂單將自動歸檔至歷史訂單查詢。`;
 
       if (!confirm(confirmMsg)) return;
 
@@ -1761,13 +1750,13 @@
       showToast("🗑️ 訂單已刪除");
     };
 
-    // 8. HISTORY ORDERS ARCHIVE RENDERING (Grouped by Region & Month Type, without splitting payment methods)
+    // 8. HISTORY ORDERS ARCHIVE RENDERING
     window.renderHistoryOrders = function () {
       const tbody = document.getElementById("history-orders-tbody");
       const keyword = document.getElementById("history-search").value.trim().toLowerCase();
       const regionFilter = document.getElementById("history-filter-region").value;
       const monthTypeFilter = document.getElementById("history-filter-month-type").value;
-      const techFilter = document.getElementById("history-filter-tech").value;
+      const techFilter = document.getElementById("history-filter-tech").value || "ALL";
       const onlyMissing = document.getElementById("history-only-missing").checked;
 
       const currentMonthPrefix = new Date().toISOString().slice(0, 7);
@@ -1838,10 +1827,10 @@
       }).join("");
     };
 
-    // 9. CASH DAILY & MONTHLY BOSS SETTLEMENT REPORT WITH DAILY DRILLDOWN
+    // 9. CASH DAILY & MONTHLY BOSS SETTLEMENT REPORT (DYNAMIC TECHNICIANS)
     window.renderSettlementReport = function () {
       const selectedMonth = document.getElementById("settlement-month").value;
-      const techFilter = document.getElementById("settlement-tech-filter").value;
+      const techFilter = document.getElementById("settlement-tech-filter").value || "ALL";
 
       const monthOrders = ordersList.filter(o => {
         if (o.status !== "completed") return false;
@@ -1849,40 +1838,65 @@
         return compDate.startsWith(selectedMonth);
       });
 
-      const calcTechStats = (techName) => {
-        const list = monthOrders.filter(o => o.assignedTech === techName);
+      const techs = getTechAccounts();
+      const cardThemes = [
+        { bg: "from-blue-900 to-slate-900", label: "text-blue-200", badge: "bg-blue-500 text-white" },
+        { bg: "from-emerald-900 to-slate-900", label: "text-emerald-200", badge: "bg-emerald-500 text-slate-950" },
+        { bg: "from-indigo-900 to-slate-900", label: "text-indigo-200", badge: "bg-indigo-500 text-white" }
+      ];
+
+      let allUnits = 0;
+      let allCash = 0;
+      let allStoreRev = 0;
+
+      const techCardsHTML = techs.map((t, idx) => {
+        const list = monthOrders.filter(o => o.assignedTech === t.name);
         const totalUnits = list.length;
         const cashOrders = list.filter(o => o.paymentMethod === "現金");
         const storeOrders = list.filter(o => o.paymentMethod !== "現金");
-
         const cashCollected = cashOrders.reduce((sum, o) => sum + Number(o.balanceAmount !== undefined ? o.balanceAmount : o.totalAmount), 0);
         const storeRevenue = storeOrders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
 
-        return {
-          totalUnits,
-          cashUnits: cashOrders.length,
-          cashCollected,
-          storeUnits: storeOrders.length,
-          storeRevenue
-        };
-      };
+        allUnits += totalUnits;
+        allCash += cashCollected;
+        allStoreRev += storeRevenue;
 
-      const ahJie = calcTechStats("阿傑");
-      const ahQi = calcTechStats("阿奇");
+        const theme = cardThemes[idx % cardThemes.length];
+        return `
+          <div class="rounded-2xl p-5 bg-gradient-to-br ${theme.bg} text-white shadow-md">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm font-bold ${theme.label}">🔧 ${t.name}${t.region ? `（${t.region}）` : ""}月結</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-black ${theme.badge}">本月總裝 ${totalUnits} 台</span>
+            </div>
+            <div class="mt-3">
+              <p class="text-xs text-slate-300">本月代收現金（月底應繳回老闆）</p>
+              <p class="text-3xl font-black text-amber-400 mt-0.5">NT$ ${cashCollected.toLocaleString()}</p>
+            </div>
+            <div class="mt-3 pt-3 border-t border-white/15 flex justify-between text-xs text-slate-300">
+              <span>現金單：${cashOrders.length} 台</span>
+              <span>門市入帳(刷/轉/分)：${storeOrders.length} 台</span>
+            </div>
+          </div>
+        `;
+      }).join("");
 
-      document.getElementById("stat-ahjie-total-units").textContent = `本月總裝 ${ahJie.totalUnits} 台`;
-      document.getElementById("stat-ahjie-cash").textContent = `NT$ ${ahJie.cashCollected.toLocaleString()}`;
-      document.getElementById("stat-ahjie-cash-units").textContent = `現金單：${ahJie.cashUnits} 台`;
-      document.getElementById("stat-ahjie-store-units").textContent = `門市入帳(刷/轉/分)：${ahJie.storeUnits} 台`;
+      const totalCardHTML = `
+        <div class="rounded-2xl p-5 bg-slate-100 border-2 border-slate-300 text-slate-900">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-black text-slate-700">🏢 全店本月完工總覽</span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-slate-800 text-white">總計 ${allUnits} 台</span>
+          </div>
+          <div class="mt-3">
+            <p class="text-xs text-slate-500 font-bold">全體師傅月底應繳回現金總額</p>
+            <p class="text-3xl font-black text-red-600 mt-0.5">NT$ ${allCash.toLocaleString()}</p>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-200 flex justify-between text-xs font-bold text-slate-600">
+            <span>門市帳號已收(轉/刷/分)：NT$ ${allStoreRev.toLocaleString()}</span>
+          </div>
+        </div>
+      `;
 
-      document.getElementById("stat-ahqi-total-units").textContent = `本月總裝 ${ahQi.totalUnits} 台`;
-      document.getElementById("stat-ahqi-cash").textContent = `NT$ ${ahQi.cashCollected.toLocaleString()}`;
-      document.getElementById("stat-ahqi-cash-units").textContent = `現金單：${ahQi.cashUnits} 台`;
-      document.getElementById("stat-ahqi-store-units").textContent = `門市入帳(刷/轉/分)：${ahQi.storeUnits} 台`;
-
-      document.getElementById("stat-all-units").textContent = `總計 ${ahJie.totalUnits + ahQi.totalUnits} 台`;
-      document.getElementById("stat-all-cash").textContent = `NT$ ${(ahJie.cashCollected + ahQi.cashCollected).toLocaleString()}`;
-      document.getElementById("stat-all-store-rev").textContent = `門市帳號已收(轉/刷/分)：NT$ ${(ahJie.storeRevenue + ahQi.storeRevenue).toLocaleString()}`;
+      document.getElementById("settlement-summary-cards").innerHTML = techCardsHTML + totalCardHTML;
 
       const filteredOrders = techFilter === "ALL" ? monthOrders : monthOrders.filter(o => o.assignedTech === techFilter);
       const dailyMap = {};
@@ -1959,7 +1973,7 @@
         const reg = o.regionLabel || detectRegionLabel(o.customerAddress);
         const collected = Number(o.balanceAmount !== undefined ? o.balanceAmount : o.totalAmount);
         return `
-          <div class="bg-white rounded-xl p-3.5 border-2 ${isCash ? 'border-amber-400' : 'border-slate-200'} shadow-xs space-y-1.5">
+          <div class="bg-white rounded-xl p-3.5 border-2 ${isCash ? 'border-amber-400' : 'border-slate-200'} shadow-sm space-y-1.5">
             <div class="flex items-center justify-between">
               <span class="px-2 py-0.5 rounded text-xs font-black ${isCash ? 'bg-amber-400 text-slate-950' : 'bg-emerald-100 text-emerald-800'}">
                 ${isCash ? '💵 現金單（師傅代收需繳回）' : `🏢 門市入帳（${o.paymentMethod}）`}
@@ -1982,7 +1996,7 @@
       panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
     };
 
-    // 10. DAILY ANNOUNCEMENT & ADMIN CATALOG SETTINGS (MODELS, STYLES, COLORS, CHAIRS)
+    // 10. DAILY ANNOUNCEMENT, CATALOG & INDEPENDENT ACCOUNT MANAGEMENT
     window.saveAnnouncement = async function () {
       const text = document.getElementById("admin-announcement-input").value.trim();
       updateAnnouncementBannerUI(text);
@@ -2009,34 +2023,34 @@
       const cList = document.getElementById("catalog-chairs-list");
       const colList = document.getElementById("catalog-colors-list");
 
-      mList.innerHTML = catalogData.models.map((m, idx) => `
+      mList.innerHTML = window.catalogData.models.map((m, idx) => `
         <div class="flex items-center gap-2">
-          <input type="text" value="${m.name}" onchange="catalogData.models[${idx}].name = this.value" class="flex-1 px-2.5 py-1.5 rounded border border-slate-300 bg-white text-xs font-bold" />
-          <input type="number" value="${m.price}" onchange="catalogData.models[${idx}].price = Number(this.value)" class="w-24 px-2.5 py-1.5 rounded border border-slate-300 bg-white text-xs font-bold text-right" />
+          <input type="text" value="${m.name}" onchange="window.catalogData.models[${idx}].name = this.value" class="flex-1 px-2.5 py-1.5 rounded border border-slate-300 bg-white text-xs font-bold" />
+          <input type="number" value="${m.price}" onchange="window.catalogData.models[${idx}].price = Number(this.value)" class="w-24 px-2.5 py-1.5 rounded border border-slate-300 bg-white text-xs font-bold text-right" />
           <button type="button" onclick="removeCatalogModel(${idx})" class="text-red-500 hover:text-red-700 text-xs font-black px-2">✕</button>
         </div>
       `).join("");
 
-      sList.innerHTML = catalogData.styles.map((s, idx) => `
+      sList.innerHTML = window.catalogData.styles.map((s, idx) => `
         <div class="flex items-center gap-2">
-          <input type="text" value="${s}" onchange="catalogData.styles[${idx}] = this.value" class="flex-1 px-2.5 py-1.5 rounded border border-slate-300 bg-white text-xs font-bold" />
+          <input type="text" value="${s}" onchange="window.catalogData.styles[${idx}] = this.value" class="flex-1 px-2.5 py-1.5 rounded border border-slate-300 bg-white text-xs font-bold" />
           <button type="button" onclick="removeCatalogStyle(${idx})" class="text-red-500 hover:text-red-700 text-xs font-black px-2">✕</button>
         </div>
       `).join("");
 
-      cList.innerHTML = catalogData.chairs.map((c, idx) => `
+      cList.innerHTML = window.catalogData.chairs.map((c, idx) => `
         <div class="flex items-center gap-2">
-          <input type="text" value="${c.name}" onchange="catalogData.chairs[${idx}].name = this.value" class="flex-1 px-2.5 py-1.5 rounded border border-slate-300 bg-white text-xs font-bold" />
-          <input type="number" value="${c.price}" onchange="catalogData.chairs[${idx}].price = Number(this.value)" class="w-24 px-2.5 py-1.5 rounded border border-slate-300 bg-white text-xs font-bold text-right" />
+          <input type="text" value="${c.name}" onchange="window.catalogData.chairs[${idx}].name = this.value" class="flex-1 px-2.5 py-1.5 rounded border border-slate-300 bg-white text-xs font-bold" />
+          <input type="number" value="${c.price}" onchange="window.catalogData.chairs[${idx}].price = Number(this.value)" class="w-24 px-2.5 py-1.5 rounded border border-slate-300 bg-white text-xs font-bold text-right" />
           <button type="button" onclick="removeCatalogChair(${idx})" class="text-red-500 hover:text-red-700 text-xs font-black px-2">✕</button>
         </div>
       `).join("");
 
-      colList.innerHTML = catalogData.colors.map((col, idx) => `
+      colList.innerHTML = window.catalogData.colors.map((col, idx) => `
         <div class="flex items-center gap-2">
-          <input type="text" value="${col.code}" onchange="catalogData.colors[${idx}].code = this.value" class="w-16 px-2 py-1 rounded border border-slate-300 bg-white text-xs font-bold text-center" />
-          <input type="text" value="${col.name}" onchange="catalogData.colors[${idx}].name = this.value" class="flex-1 px-2 py-1 rounded border border-slate-300 bg-white text-xs font-bold" />
-          <input type="color" value="${col.hex}" onchange="catalogData.colors[${idx}].hex = this.value" class="w-8 h-7 rounded border border-slate-300 bg-white cursor-pointer" />
+          <input type="text" value="${col.code}" onchange="window.catalogData.colors[${idx}].code = this.value" class="w-16 px-2 py-1 rounded border border-slate-300 bg-white text-xs font-bold text-center" />
+          <input type="text" value="${col.name}" onchange="window.catalogData.colors[${idx}].name = this.value" class="flex-1 px-2 py-1 rounded border border-slate-300 bg-white text-xs font-bold" />
+          <input type="color" value="${col.hex}" onchange="window.catalogData.colors[${idx}].hex = this.value" class="w-8 h-7 rounded border border-slate-300 bg-white cursor-pointer" />
           <button type="button" onclick="removeCatalogColor(${idx})" class="text-red-500 hover:text-red-700 text-xs font-black px-2">✕</button>
         </div>
       `).join("");
@@ -2046,7 +2060,7 @@
       const name = document.getElementById("new-model-name").value.trim();
       const price = Number(document.getElementById("new-model-price").value || 0);
       if (!name) return;
-      catalogData.models.push({ name, price });
+      window.catalogData.models.push({ name, price });
       document.getElementById("new-model-name").value = "";
       document.getElementById("new-model-price").value = "";
       renderCatalogSettingsUI();
@@ -2054,7 +2068,7 @@
     };
 
     window.removeCatalogModel = function (idx) {
-      catalogData.models.splice(idx, 1);
+      window.catalogData.models.splice(idx, 1);
       renderCatalogSettingsUI();
       renderCatalogDropdowns();
     };
@@ -2062,14 +2076,14 @@
     window.addCatalogStyle = function () {
       const name = document.getElementById("new-style-name").value.trim();
       if (!name) return;
-      catalogData.styles.push(name);
+      window.catalogData.styles.push(name);
       document.getElementById("new-style-name").value = "";
       renderCatalogSettingsUI();
       renderCatalogDropdowns();
     };
 
     window.removeCatalogStyle = function (idx) {
-      catalogData.styles.splice(idx, 1);
+      window.catalogData.styles.splice(idx, 1);
       renderCatalogSettingsUI();
       renderCatalogDropdowns();
     };
@@ -2078,7 +2092,7 @@
       const name = document.getElementById("new-chair-name").value.trim();
       const price = Number(document.getElementById("new-chair-price").value || 0);
       if (!name) return;
-      catalogData.chairs.push({ name, price });
+      window.catalogData.chairs.push({ name, price });
       document.getElementById("new-chair-name").value = "";
       document.getElementById("new-chair-price").value = "";
       renderCatalogSettingsUI();
@@ -2086,7 +2100,7 @@
     };
 
     window.removeCatalogChair = function (idx) {
-      catalogData.chairs.splice(idx, 1);
+      window.catalogData.chairs.splice(idx, 1);
       renderCatalogSettingsUI();
       renderCatalogDropdowns();
     };
@@ -2096,7 +2110,7 @@
       const name = document.getElementById("new-color-name").value.trim();
       const hex = document.getElementById("new-color-hex").value;
       if (!code || !name) return;
-      catalogData.colors.push({ code, name, hex });
+      window.catalogData.colors.push({ code, name, hex });
       document.getElementById("new-color-code").value = "";
       document.getElementById("new-color-name").value = "";
       renderCatalogSettingsUI();
@@ -2104,35 +2118,131 @@
     };
 
     window.removeCatalogColor = function (idx) {
-      catalogData.colors.splice(idx, 1);
+      window.catalogData.colors.splice(idx, 1);
       renderCatalogSettingsUI();
       renderMahjongColorChips();
     };
 
     window.saveCatalogToFirebase = async function () {
-      localStorage.setItem("mrmajong_catalog", JSON.stringify(catalogData));
+      localStorage.setItem("mrmajong_catalog", JSON.stringify(window.catalogData));
       renderCatalogDropdowns();
       renderMahjongColorChips();
       if (isFirebaseReady && db) {
-        try { await setDoc(doc(db, "settings", "catalog"), catalogData); } catch (e) {}
+        try { await setDoc(doc(db, "settings", "catalog"), window.catalogData); } catch (e) {}
       }
       showToast("💾 所有機型、款式、顏色與價格設定已儲存並同步！");
     };
 
-    function loadPasswordSettingsUI() {
-      document.getElementById("setting-admin-pass").value = authPasswords.admin;
-      document.getElementById("setting-ahjie-pass").value = authPasswords.tech_ahjie;
-      document.getElementById("setting-ahqi-pass").value = authPasswords.tech_ahqi;
+    // Independent Accounts Management UI & Actions
+    function renderAccountsManagementUI() {
+      const tbody = document.getElementById("accounts-management-tbody");
+      tbody.innerHTML = window.accountsList.map((acc, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 px-2">
+            <input type="text" value="${acc.username}" onchange="window.accountsList[${idx}].username = this.value.trim()"
+              class="w-full px-2 py-1.5 rounded border border-slate-300 font-mono font-bold text-slate-900" />
+          </td>
+          <td class="py-2 px-2">
+            <input type="text" value="${acc.password}" onchange="window.accountsList[${idx}].password = this.value.trim()"
+              class="w-full px-2 py-1.5 rounded border border-slate-300 font-mono font-bold text-slate-900" />
+          </td>
+          <td class="py-2 px-2">
+            <input type="text" value="${acc.name}" onchange="window.accountsList[${idx}].name = this.value.trim()"
+              class="w-full px-2 py-1.5 rounded border border-slate-300 font-bold text-slate-900" />
+          </td>
+          <td class="py-2 px-2">
+            <select onchange="window.accountsList[${idx}].role = this.value"
+              class="w-full px-2 py-1.5 rounded border border-slate-300 font-bold bg-white">
+              <option value="admin" ${acc.role === "admin" ? "selected" : ""}>👑 管理員</option>
+              <option value="tech" ${acc.role === "tech" ? "selected" : ""}>🔧 師傅</option>
+            </select>
+          </td>
+          <td class="py-2 px-2">
+            <input type="text" value="${acc.region || ""}" onchange="window.accountsList[${idx}].region = this.value.trim()"
+              class="w-full px-2 py-1.5 rounded border border-slate-300 font-medium text-slate-700" />
+          </td>
+          <td class="py-2 px-2 text-center">
+            <button type="button" onclick="removeUserAccount(${idx})" class="px-2 py-1 rounded bg-red-50 hover:bg-red-600 text-red-600 hover:text-white font-black">
+              刪除
+            </button>
+          </td>
+        </tr>
+      `).join("");
     }
 
-    window.savePasswordsConfig = function () {
-      authPasswords = {
-        admin: document.getElementById("setting-admin-pass").value.trim() || "0289518888",
-        tech_ahjie: document.getElementById("setting-ahjie-pass").value.trim() || "1111",
-        tech_ahqi: document.getElementById("setting-ahqi-pass").value.trim() || "2222"
-      };
-      localStorage.setItem("mrmajong_passwords", JSON.stringify(authPasswords));
-      showToast("🔐 登入密碼已更新！");
+    window.addUserAccount = function () {
+      const username = document.getElementById("new-acc-username").value.trim();
+      const password = document.getElementById("new-acc-password").value.trim();
+      const name = document.getElementById("new-acc-name").value.trim();
+      const role = document.getElementById("new-acc-role").value;
+      const region = document.getElementById("new-acc-region").value.trim();
+
+      if (!username || !password || !name) {
+        alert("請完整填寫「登入帳號」、「專屬密碼」與「顯示名稱」！");
+        return;
+      }
+
+      if (window.accountsList.some(a => a.username.toLowerCase() === username.toLowerCase())) {
+        alert(`帳號 "${username}" 已存在，請更換其他帳號名稱！`);
+        return;
+      }
+
+      window.accountsList.push({
+        id: "acc_" + Date.now(),
+        username,
+        password,
+        name,
+        role,
+        region: region || (role === "admin" ? "全權限" : "")
+      });
+
+      document.getElementById("new-acc-username").value = "";
+      document.getElementById("new-acc-password").value = "";
+      document.getElementById("new-acc-name").value = "";
+      document.getElementById("new-acc-region").value = "";
+
+      renderAccountsManagementUI();
+      renderTechnicianDropdowns();
+      saveAccountsToFirebase();
+    };
+
+    window.removeUserAccount = function (idx) {
+      const target = window.accountsList[idx];
+      if (!target) return;
+      const adminCount = window.accountsList.filter(a => a.role === "admin").length;
+      if (target.role === "admin" && adminCount <= 1) {
+        alert("系統至少需保留 1 組管理員帳號，無法刪除最後一組管理員！");
+        return;
+      }
+      if (!confirm(`確定要刪除帳號「${target.username}（${target.name}）」嗎？`)) return;
+      window.accountsList.splice(idx, 1);
+      renderAccountsManagementUI();
+      renderTechnicianDropdowns();
+      saveAccountsToFirebase();
+    };
+
+    window.saveAccountsToFirebase = async function () {
+      const usernames = window.accountsList.map(a => a.username.trim().toLowerCase());
+      if (usernames.some(u => !u)) {
+        alert("登入帳號不可為空，請確認所有欄位後再儲存！");
+        return;
+      }
+      if (new Set(usernames).size !== usernames.length) {
+        alert("偵測到重複的登入帳號，請確保每個人帳號皆不相同！");
+        return;
+      }
+      if (!window.accountsList.some(a => a.role === "admin")) {
+        alert("系統至少需保留 1 組管理員帳號！");
+        return;
+      }
+
+      localStorage.setItem("mrmajong_accounts", JSON.stringify(window.accountsList));
+      renderTechnicianDropdowns();
+      renderSettlementReport();
+      if (isFirebaseReady && db) {
+        try { await setDoc(doc(db, "settings", "accounts"), { list: window.accountsList, updatedAt: Date.now() }); } catch (e) {}
+      }
+      showToast("🔐 所有人員獨立帳號與密碼已儲存並同步！");
     };
 
     // 11. ONE-CLICK COPY & DOWNLOAD HTML FILE
@@ -2197,7 +2307,7 @@
 
       const colorBadgesHTML = (order.tileColors && order.tileColors.length > 0)
         ? order.tileColors.map(code => {
-            const cObj = catalogData.colors.find(m => m.code === code) || { code, name: "" };
+            const cObj = window.catalogData.colors.find(m => m.code === code) || { code, name: "" };
             return `<span style="display:inline-block; border:1px solid #000; padding:2px 8px; margin:2px 4px 2px 0; border-radius:4px; font-weight:700; font-size:13px; text-align:center; line-height:1.2;">${cObj.code}<br/><span style="font-size:11px;">(${cObj.name})</span></span>`;
           }).join("")
         : "依現場標準配色";
