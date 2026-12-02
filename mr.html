@@ -1,0 +1,3280 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Mr. 麻將（麻將先生）商品出貨單與訂單管理系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- Firebase Compat SDK（已內建核心設定，開啟即自動即時同步） -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F4F5F7;
+      color: #111827;
+      overflow-x: hidden;
+      width: 100%;
+    }
+    .paper-sheet {
+      background: #FFFFFF;
+      border: 2px solid #1E293B;
+      box-shadow: 0 12px 32px -8px rgba(15, 43, 91, 0.14);
+    }
+    .paper-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .paper-table td, .paper-table th {
+      border: 1.5px solid #1E293B;
+    }
+    .paper-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      padding: 6px 8px;
+      font-weight: 900;
+      color: #0F172A;
+    }
+    .paper-input:focus {
+      background-color: #FFFBEB;
+      box-shadow: inset 0 -2px 0 #FFC800;
+    }
+    .paper-input-lg {
+      font-size: 21px;
+      line-height: 1.35;
+      letter-spacing: 0.02em;
+    }
+    @media (min-width: 640px) {
+      .paper-input-lg {
+        font-size: 22px;
+      }
+    }
+    .field-error {
+      background-color: #FEF2F2 !important;
+      box-shadow: inset 0 0 0 2px #DC2626 !important;
+    }
+    .vertical-label-desktop {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      letter-spacing: 0.28em;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    @media (max-width: 639px) {
+      .vertical-label-desktop {
+        writing-mode: horizontal-tb;
+        letter-spacing: 0.12em;
+        padding: 8px 12px !important;
+        justify-content: flex-start;
+      }
+    }
+    .opt-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #CBD5E1;
+      background: #FFFFFF;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+    .opt-pill:hover {
+      border-color: #0F2B5B;
+      background: #F8FAFC;
+    }
+    .opt-pill.active {
+      border-color: #15803D;
+      background: #F0FDF4;
+      color: #14532D;
+      box-shadow: 0 2px 6px rgba(21, 128, 61, 0.16);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast 提示 -->
+  <div id="toast-box" class="fixed bottom-5 right-4 left-4 sm:left-auto sm:max-w-sm z-[10000] hidden">
+    <div class="bg-[#0F2B5B] text-white px-4 py-3 rounded-2xl shadow-2xl border-2 border-[#FFC800] flex items-center gap-3">
+      <span class="w-2.5 h-2.5 rounded-full bg-[#FFC800] shrink-0 animate-pulse"></span>
+      <span id="toast-msg" class="text-sm font-bold leading-snug">操作完成</span>
+    </div>
+  </div>
+
+  <!-- 通用提示彈窗 -->
+  <div id="alert-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[9500] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full border-2 border-[#0F2B5B] shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 bg-[#0F2B5B] text-white flex items-center justify-between">
+        <span id="alert-modal-title" class="font-black text-base text-[#FFC800]">系統提示</span>
+        <button type="button" onclick="closeModal('alert-modal')" class="text-slate-300 hover:text-white text-xl font-black px-2">&times;</button>
+      </div>
+      <div id="alert-modal-body" class="p-5 text-sm text-slate-700 font-bold leading-relaxed whitespace-pre-line max-h-[70vh] overflow-y-auto"></div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button type="button" onclick="closeModal('alert-modal')" class="px-5 py-2 rounded-xl font-black text-sm bg-[#FFC800] text-[#0F2B5B] border-2 border-[#0F2B5B]">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 1. 正式版獨立帳號密碼登入畫面（無預設帳密提示、無測試快捷鍵） ==================== -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4" style="background: radial-gradient(circle at top, #FFE047 0%, #FFC800 58%, #E5B000 100%);">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border-4 border-[#0F2B5B] overflow-hidden">
+      <div class="p-6 sm:p-8 text-center bg-[#0F2B5B] text-white relative">
+        <div class="inline-flex items-center justify-center mb-3" id="login-logo-holder"></div>
+        <h1 class="text-2xl sm:text-3xl font-black tracking-wider text-[#FFC800]">Mr. 麻將</h1>
+        <p class="text-xs sm:text-sm font-bold text-slate-200 mt-1">麻將先生商品出貨單與訂單管理系統</p>
+      </div>
+
+      <form id="login-form" onsubmit="handleLoginSubmit(event)" class="p-6 sm:p-8 space-y-4">
+        <div>
+          <label for="login-username" class="block text-sm font-black text-[#0F2B5B] mb-1.5">登入帳號</label>
+          <input id="login-username" type="text" autocomplete="username" required
+            placeholder="請輸入個人登入帳號"
+            class="w-full px-4 py-3 text-base font-black rounded-2xl border-2 border-slate-300 focus:border-[#0F2B5B] focus:bg-amber-50/40 outline-none transition" />
+        </div>
+
+        <div>
+          <label for="login-password" class="block text-sm font-black text-[#0F2B5B] mb-1.5">登入密碼</label>
+          <input id="login-password" type="password" autocomplete="current-password" required
+            placeholder="請輸入登入密碼"
+            class="w-full px-4 py-3 text-base font-black tracking-widest rounded-2xl border-2 border-slate-300 focus:border-[#0F2B5B] focus:bg-amber-50/40 outline-none transition" />
+        </div>
+
+        <!-- 記住此手機／下次自動登入勾選格 -->
+        <label for="remember-device-check" class="flex items-center gap-3 p-3 rounded-2xl bg-amber-50/80 border-2 border-amber-300 cursor-pointer select-none hover:bg-amber-100/70 transition">
+          <input id="remember-device-check" type="checkbox" checked
+            class="w-5 h-5 rounded border-2 border-[#0F2B5B] accent-[#0F2B5B] cursor-pointer shrink-0" />
+          <div class="text-xs sm:text-sm font-black text-[#0F2B5B] leading-snug">
+            下次自動登入（記住此手機／裝置，免重複輸入密碼）
+          </div>
+        </label>
+
+        <button type="submit"
+          class="w-full py-3.5 px-5 rounded-2xl font-black text-base text-white shadow-lg hover:opacity-95 active:scale-[0.99] transition flex items-center justify-center gap-2"
+          style="background-color: #0F2B5B;">
+          <span>登入門市系統</span>
+          <svg class="w-5 h-5 text-[#FFC800]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 2. 主系統操作介面 ==================== -->
+  <div id="app-shell" class="hidden min-h-screen flex-col">
+
+    <!-- 頂部導覽列 -->
+    <header class="sticky top-0 z-40 bg-[#0F2B5B] text-white shadow-lg border-b-4 border-[#FFC800]">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div id="nav-logo-holder" class="shrink-0"></div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-black text-base sm:text-lg tracking-wide text-[#FFC800]">Mr. 麻將</span>
+              <span id="header-user-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-white/15 text-white border border-white/25"></span>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="sync-status-text">即時同步</span>
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-300 font-medium hidden sm:block">麻將先生商品出貨單與訂單管理系統</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="logoutSystem()" title="登出並清除此手機的自動登入記憶"
+            class="px-3 py-1.5 rounded-xl text-xs font-black bg-rose-600/90 hover:bg-rose-600 text-white transition">
+            登出
+          </button>
+        </div>
+      </div>
+
+      <!-- 頁籤導覽列 -->
+      <nav class="bg-[#0A1F44] border-t border-white/10">
+        <div class="max-w-7xl mx-auto px-2 sm:px-6 flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar py-1.5">
+          <!-- 管理員頁籤 -->
+          <button type="button" id="tab-btn-create" onclick="switchTab('create')"
+            class="tab-nav-btn admin-nav hidden px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap transition bg-[#FFC800] text-[#0F2B5B]">
+            📝 新增商品出貨單
+          </button>
+          <button type="button" id="tab-btn-orders" onclick="switchTab('orders')"
+            class="tab-nav-btn admin-nav hidden px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap transition text-slate-200 hover:bg-white/10">
+            📋 訂單查詢 <span id="nav-order-count" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-white/20">0</span>
+          </button>
+          <button type="button" id="tab-btn-emergency" onclick="switchTab('emergency')"
+            class="tab-nav-btn admin-nav hidden px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap transition text-slate-200 hover:bg-white/10">
+            🚨 臨時改單緊急派工區 <span id="nav-emergency-count" class="hidden ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-rose-600 text-white">0</span>
+          </button>
+          <button type="button" id="tab-btn-settlement" onclick="switchTab('settlement')"
+            class="tab-nav-btn admin-nav hidden px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap transition text-slate-200 hover:bg-white/10">
+            💰 現金日報與月結算
+          </button>
+          <button type="button" id="tab-btn-admin" onclick="switchTab('admin')"
+            class="tab-nav-btn admin-nav hidden px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap transition text-slate-200 hover:bg-white/10">
+            ⚙️ 管理員後台
+          </button>
+
+          <!-- 師傅專屬頁籤 -->
+          <button type="button" id="tab-btn-tech" onclick="switchTab('tech')"
+            class="tab-nav-btn tech-nav hidden px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap transition bg-[#FFC800] text-[#0F2B5B]">
+            🔧 我的派工單與隨車庫存 <span id="nav-tech-count" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-[#0F2B5B] text-white">0</span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-6 py-4 sm:py-6">
+
+      <!-- 每日置頂公告橫幅（所有角色登入皆可見） -->
+      <div id="global-announcement-banner" class="hidden mb-4 rounded-2xl bg-gradient-to-r from-amber-500 via-[#FFC800] to-amber-500 text-[#0F2B5B] p-3.5 sm:p-4 shadow-md border-2 border-[#0F2B5B]">
+        <div class="flex items-start gap-2.5">
+          <span class="text-xl shrink-0">📢</span>
+          <div class="flex-1">
+            <div class="text-xs sm:text-sm font-black tracking-wide">今日門市公告與派工注意事項</div>
+            <div id="global-announcement-text" class="text-xs sm:text-sm font-bold mt-1 whitespace-pre-line leading-relaxed"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 1：新增商品出貨單 ==================== -->
+      <section id="view-create" class="space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+          <!-- 左側：實體《麻將先生商品出貨單》填單區 (8欄) -->
+          <div class="lg:col-span-8">
+            <div class="paper-sheet rounded-2xl p-3 sm:p-6 md:p-8">
+
+              <!-- 表頭：標題 + Mr. 麻將徽章 -->
+              <div class="flex items-center justify-between gap-2 pb-4 border-b-2 border-slate-800 mb-4">
+                <div class="w-8 sm:w-20"></div>
+                <h2 class="text-xl sm:text-3xl font-black tracking-[0.14em] text-slate-900 text-center">麻將先生商品出貨單</h2>
+                <div id="paper-header-logo" class="shrink-0"></div>
+              </div>
+
+              <!-- 區塊一：顧客訊息（梯形斜角標題 + 建單日期） -->
+              <div class="flex flex-wrap items-end justify-between gap-2">
+                <div class="inline-flex items-center bg-slate-200 border-t-2 border-l-2 border-r-2 border-slate-800 px-4 py-1.5 rounded-tr-2xl font-black text-sm sm:text-base tracking-widest text-slate-900">
+                  顧客訊息
+                </div>
+                <div class="flex items-center gap-1.5 text-xs sm:text-sm font-black text-slate-800 pb-1">
+                  <span>建單日期：</span>
+                  <input id="in-date-y" type="text" maxlength="4" class="w-14 text-center border-b-2 border-slate-800 font-black bg-transparent outline-none" />
+                  <span>年</span>
+                  <input id="in-date-m" type="text" maxlength="2" class="w-10 text-center border-b-2 border-slate-800 font-black bg-transparent outline-none" />
+                  <span>月</span>
+                  <input id="in-date-d" type="text" maxlength="2" class="w-10 text-center border-b-2 border-slate-800 font-black bg-transparent outline-none" />
+                  <span>日</span>
+                </div>
+              </div>
+
+              <table class="paper-table mb-5">
+                <tbody>
+                  <tr>
+                    <td class="w-24 sm:w-28 bg-slate-50 px-2.5 py-2 font-black text-xs sm:text-sm text-center">顧客姓名 <span class="text-rose-600">*</span></td>
+                    <td id="cell-customer-name" class="w-1/3">
+                      <input id="in-customer-name" type="text" placeholder="請輸入顧客姓名"
+                        class="paper-input paper-input-lg" oninput="clearFieldError('cell-customer-name')" />
+                    </td>
+                    <td class="w-20 sm:w-24 bg-slate-50 px-2.5 py-2 font-black text-xs sm:text-sm text-center">電　話 <span class="text-rose-600">*</span></td>
+                    <td id="cell-phone">
+                      <input id="in-phone" type="tel" placeholder="0912-345-678"
+                        class="paper-input paper-input-lg" oninput="clearFieldError('cell-phone')" />
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="bg-slate-50 px-2.5 py-2 font-black text-xs sm:text-sm text-center">安裝地址 <span class="text-rose-600">*</span></td>
+                    <td id="cell-address" colspan="3">
+                      <input id="in-address" type="text" placeholder="輸入縣市區域與完整安裝地址"
+                        class="paper-input paper-input-lg" oninput="handleAddressInput()" />
+                      <div id="address-region-hint" class="px-2 pb-1.5 text-xs font-extrabold text-[#0F2B5B] flex flex-wrap items-center justify-between gap-2">
+                        <span>輸入地址後自動判定區域與師傅，並同步切換右側該師傅的麻將顏色庫存</span>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="bg-slate-50 px-2.5 py-2 font-black text-xs sm:text-sm text-center">配送時間</td>
+                    <td colspan="3" class="p-2 sm:p-2.5">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-bold text-slate-500">指定日期(選填)：</span>
+                        <input id="in-install-date" type="date" onchange="updateLiveNotesPreview()"
+                          class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs sm:text-sm font-black text-slate-800 bg-white" />
+                        <div class="flex items-center gap-1.5">
+                          <button type="button" data-slot="早" onclick="toggleTimeSlot('早')" class="slot-btn opt-pill !py-1 !px-3 !text-xs">早</button>
+                          <button type="button" data-slot="中" onclick="toggleTimeSlot('中')" class="slot-btn opt-pill !py-1 !px-3 !text-xs">中</button>
+                          <button type="button" data-slot="晚" onclick="toggleTimeSlot('晚')" class="slot-btn opt-pill !py-1 !px-3 !text-xs">晚</button>
+                        </div>
+                        <div class="flex items-center gap-1 text-xs font-black">
+                          <input id="in-install-time" type="time" onchange="updateLiveNotesPreview()" class="px-2 py-1 rounded-lg border border-slate-300 font-black bg-white" />
+                          <span>~</span>
+                          <input id="in-install-end-time" type="time" onchange="updateLiveNotesPreview()" class="px-2 py-1 rounded-lg border border-slate-300 font-black bg-white" />
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <!-- 區塊二：商品內容（2x2 紙本規格格線） -->
+              <div class="inline-flex items-center bg-slate-200 border-t-2 border-l-2 border-r-2 border-slate-800 px-4 py-1.5 rounded-tr-2xl font-black text-sm sm:text-base tracking-widest text-slate-900">
+                商品內容
+              </div>
+              <table class="paper-table mb-5">
+                <tbody>
+                  <tr>
+                    <td class="w-24 sm:w-28 bg-slate-50 px-2 py-2.5 font-black text-xs sm:text-sm text-center">機　型 <span class="text-rose-600">*</span></td>
+                    <td id="cell-model" class="p-2">
+                      <div id="spec-model-group" class="flex flex-wrap gap-1.5"></div>
+                    </td>
+                    <td class="w-24 sm:w-28 bg-slate-50 px-2 py-2.5 font-black text-xs sm:text-sm text-center">顏　色 <span class="text-rose-600">*</span></td>
+                    <td id="cell-color" class="p-2">
+                      <div id="spec-color-group" class="flex flex-wrap gap-1.5"></div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="bg-slate-50 px-2 py-2.5 font-black text-xs sm:text-sm text-center">款　式 <span class="text-rose-600">*</span></td>
+                    <td id="cell-style" class="p-2">
+                      <div id="spec-style-group" class="flex flex-wrap gap-1.5"></div>
+                    </td>
+                    <td class="bg-slate-50 px-2 py-2.5 font-black text-xs sm:text-sm text-center">桌腳形式 <span class="text-rose-600">*</span></td>
+                    <td id="cell-leg" class="p-2">
+                      <div id="spec-leg-group" class="flex flex-wrap gap-1.5"></div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <!-- 區塊三：左右雙欄方框（左：可更改之附贈配件+麻將椅+商品總額 / 右：加購配件+付款方式含分期與折扣+備註） -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+
+                <!-- 左欄 -->
+                <div class="flex flex-col gap-4">
+                  <!-- 可更改的附贈配件 + 麻將椅 -->
+                  <table class="paper-table flex-1">
+                    <tbody>
+                      <tr>
+                        <td class="w-11 bg-slate-50 text-center font-black text-sm sm:text-base vertical-label-desktop py-3">
+                          附贈配件
+                        </td>
+                        <td class="p-3 align-top">
+                          <div class="flex flex-col sm:flex-row justify-between gap-3 h-full">
+                            <div class="flex-1 space-y-2">
+                              <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-black text-slate-500">點擊可勾選／取消附贈配件：</span>
+                                <button type="button" onclick="resetIncludedAccessoriesToDefault()" class="text-[11px] font-black text-[#0F2B5B] underline">全選預設</button>
+                              </div>
+                              <div id="included-accessories-group" class="flex flex-wrap gap-1.5"></div>
+                              <!-- 自訂新增本單附贈配件 -->
+                              <div class="flex items-center gap-1.5 pt-1 border-t border-dashed border-slate-200">
+                                <input id="custom-included-input" type="text" placeholder="輸入額外贈品..."
+                                  class="flex-1 min-w-0 px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold bg-slate-50 focus:bg-white outline-none" />
+                                <button type="button" onclick="addCustomIncludedAccessory()"
+                                  class="px-2.5 py-1 rounded-lg bg-[#0F2B5B] text-[#FFC800] font-black text-xs shrink-0">
+                                  + 新增贈品
+                                </button>
+                              </div>
+                            </div>
+
+                            <!-- 右下麻將椅選擇（包含「無」） -->
+                            <div id="cell-chair" class="sm:self-end border-t sm:border-t-0 sm:border-l border-slate-300 pt-2.5 sm:pt-0 sm:pl-3 shrink-0">
+                              <div class="text-xs font-black text-[#0F2B5B] mb-1.5">麻將椅 <span class="text-rose-600">*</span></div>
+                              <div id="spec-chair-group" class="flex flex-row sm:flex-col flex-wrap gap-1.5"></div>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  <!-- 商品總額 -->
+                  <table class="paper-table">
+                    <tbody>
+                      <tr>
+                        <td class="w-28 bg-slate-50 px-3 py-3 font-black text-sm sm:text-base text-center">商品總額</td>
+                        <td class="px-4 py-3 text-right">
+                          <span class="text-xs font-black text-slate-500 mr-1">NT$</span>
+                          <span id="live-total-display" class="text-2xl sm:text-3xl font-black text-[#0F2B5B]">0</span>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <!-- 右欄 -->
+                <div class="flex flex-col gap-4">
+                  <!-- 加購配件 -->
+                  <table class="paper-table">
+                    <tbody>
+                      <tr>
+                        <td class="w-11 bg-slate-50 text-center font-black text-sm sm:text-base vertical-label-desktop py-3">
+                          加購配件
+                        </td>
+                        <td class="p-3 align-top">
+                          <div id="spec-addons-group" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  <!-- 付款方式（現金 / 銀行轉帳 / 刷卡 +1600 / 分期 +2000 / 折扣按鈕） -->
+                  <table class="paper-table">
+                    <tbody>
+                      <tr>
+                        <td class="w-11 bg-slate-50 text-center font-black text-sm sm:text-base vertical-label-desktop py-3">
+                          付款方式
+                        </td>
+                        <td id="cell-payment" class="p-3 align-middle space-y-2.5">
+                          <div class="flex flex-wrap gap-2">
+                            <button type="button" data-pay="現金" onclick="selectPayment('現金')" class="pay-btn opt-pill">現金</button>
+                            <button type="button" data-pay="銀行轉帳" onclick="selectPayment('銀行轉帳')" class="pay-btn opt-pill">銀行轉帳</button>
+                            <button type="button" data-pay="刷卡" onclick="selectPayment('刷卡')" class="pay-btn opt-pill">
+                              <span>刷卡</span>
+                              <span id="card-surcharge-badge" class="text-[11px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-black">+$1,600</span>
+                            </button>
+                            <button type="button" data-pay="分期" onclick="selectPayment('分期')" class="pay-btn opt-pill">
+                              <span>分期</span>
+                              <span id="installment-surcharge-badge" class="text-[11px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-black">+$2,000</span>
+                            </button>
+                            <button type="button" id="btn-toggle-discount" onclick="toggleDiscountPanel()"
+                              class="opt-pill !border-rose-400 !text-rose-700 hover:!bg-rose-50">
+                              <span>💰 折扣</span>
+                            </button>
+                          </div>
+
+                          <!-- 客戶折扣輸入面板 -->
+                          <div id="discount-input-panel" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-300 space-y-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                              <label class="text-xs font-black text-rose-800 whitespace-nowrap">折扣金額 NT$</label>
+                              <input id="in-discount-amount" type="number" min="0" step="100" value="0"
+                                oninput="handleDiscountInput()"
+                                class="w-28 px-2.5 py-1 rounded-lg border-2 border-rose-400 bg-white font-black text-sm text-rose-700 outline-none" />
+                              <input id="in-discount-note" type="text" placeholder="折扣說明（選填，如：現場優惠）"
+                                oninput="handleDiscountInput()"
+                                class="flex-1 min-w-[120px] px-2.5 py-1 rounded-lg border border-rose-300 bg-white text-xs font-bold text-slate-800 outline-none" />
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  <!-- 備註欄 -->
+                  <table class="paper-table flex-1">
+                    <tbody>
+                      <tr>
+                        <td class="w-11 bg-slate-50 text-center font-black text-sm sm:text-base vertical-label-desktop py-3">
+                          備　　註
+                        </td>
+                        <td class="p-2.5 align-top space-y-2">
+                          <textarea id="in-notes" rows="2" placeholder="輸入其他特殊備註（選填）..."
+                            oninput="updateLiveNotesPreview()"
+                            class="w-full text-sm font-bold text-slate-800 border border-slate-200 rounded-xl p-2 focus:border-[#0F2B5B] outline-none resize-none"></textarea>
+                          <div class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-2.5 text-xs">
+                            <div class="text-[11px] font-black text-slate-400 mb-1">PDF 備註欄即時預覽：</div>
+                            <div id="live-notes-preview-box"></div>
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+              </div>
+
+              <!-- 區塊四：底部簽名欄 -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t-2 border-slate-800">
+                <div class="flex items-center gap-2">
+                  <label for="in-store-signer" class="font-black text-sm sm:text-base text-slate-900 whitespace-nowrap">店家簽名：</label>
+                  <select id="in-store-signer"
+                    class="flex-1 px-3 py-2 rounded-xl border-2 border-slate-800 bg-amber-50/60 font-black text-base text-[#0F2B5B] outline-none focus:bg-[#FFC800]/25 cursor-pointer">
+                  </select>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="font-black text-sm sm:text-base text-slate-900 whitespace-nowrap">顧客簽名：</span>
+                  <div class="flex-1 border-b-2 border-slate-800 h-8"></div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- 右側：連動該區師傅庫存之 23 色麻將選色盤、樓層費、內部派單與儲存匯出區 (4欄) -->
+          <div class="lg:col-span-4 space-y-4">
+
+            <!-- 麻將 23 色任選 2 色（自動同步顯示該地址負責師傅的隨車庫存） -->
+            <div class="bg-white rounded-2xl border-2 border-[#0F2B5B] shadow-sm p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <h3 class="font-black text-sm sm:text-base text-[#0F2B5B]">🀄 麻將 23 色任選 2 色</h3>
+                <span id="active-tech-stock-badge" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-amber-100 text-[#0F2B5B] border border-amber-300">
+                  顯示：【阿杰】隨車庫存
+                </span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-xs font-black text-slate-600 mb-1">第一副顏色</label>
+                  <select id="sel-tile-1" onchange="handleTileSelectChange(1, this.value)"
+                    class="w-full px-2.5 py-2 rounded-xl border-2 border-slate-300 font-black text-xs sm:text-sm text-[#0F2B5B] bg-white"></select>
+                </div>
+                <div>
+                  <label class="block text-xs font-black text-slate-600 mb-1">第二副顏色</label>
+                  <select id="sel-tile-2" onchange="handleTileSelectChange(2, this.value)"
+                    class="w-full px-2.5 py-2 rounded-xl border-2 border-slate-300 font-black text-xs sm:text-sm text-[#0F2B5B] bg-white"></select>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1.5">
+                  <span>點擊色票快速選色（灰底代表該師傅目前沒貨）：</span>
+                  <span id="tile-next-target" class="text-[#0F2B5B] font-black">目前點選：第1副</span>
+                </div>
+                <div id="tile-palette-grid" class="grid grid-cols-4 sm:grid-cols-5 gap-1.5"></div>
+              </div>
+            </div>
+
+            <!-- 樓層費與內部師傅指派 -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3.5">
+              <div>
+                <label for="sel-floor-fee" class="block text-xs sm:text-sm font-black text-[#0F2B5B] mb-1.5">🏢 樓層費設定（自動計入總額並顯示於備註）</label>
+                <select id="sel-floor-fee" onchange="handleFloorFeeChange(this.value)"
+                  class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 font-black text-sm text-slate-800 bg-white">
+                  <option value="0">電梯 / 1樓（免收樓層費 +$0）</option>
+                  <option value="200">無電梯 2樓（樓層+200）</option>
+                  <option value="600">無電梯 3樓（樓層+600）</option>
+                  <option value="800">無電梯 4樓（樓層+800）</option>
+                  <option value="1000">無電梯 5樓（樓層+1000）</option>
+                  <option value="custom">自訂樓層費金額...</option>
+                </select>
+                <div id="custom-floor-fee-wrap" class="hidden mt-2 flex items-center gap-2">
+                  <span class="text-xs font-black text-slate-600">自訂金額 NT$</span>
+                  <input id="in-custom-floor-fee" type="number" min="0" step="100" value="0"
+                    oninput="handleCustomFloorInput(this.value)"
+                    class="flex-1 px-3 py-1.5 rounded-xl border-2 border-[#0F2B5B] font-black text-sm" />
+                </div>
+              </div>
+
+              <!-- 門市內部派單師傅（絕不印在 PDF 上） -->
+              <div class="pt-2 border-t border-slate-200">
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="sel-assigned-tech" class="text-xs font-black text-slate-700">🚚 門市內部指派師傅（不印於 PDF）</label>
+                  <span class="text-[11px] font-black px-2 py-0.5 rounded bg-blue-50 text-[#0F2B5B]">依地址自動判定</span>
+                </div>
+                <select id="sel-assigned-tech" onchange="handleManualTechSelect(this.value)"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 font-black text-xs sm:text-sm text-slate-800 bg-slate-50">
+                  <option value="auto">自動依安裝地址判定（北南→阿杰 / 中宜→阿齊）</option>
+                  <option value="ajie">阿杰（北部／南部）</option>
+                  <option value="aqi">阿齊（中部／宜蘭）</option>
+                </select>
+              </div>
+
+              <!-- 費用明細摘要 -->
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-1 text-xs">
+                <div class="flex justify-between font-bold text-slate-600">
+                  <span>主機規格小計</span>
+                  <span id="sum-base-price">NT$ 0</span>
+                </div>
+                <div class="flex justify-between font-bold text-slate-600">
+                  <span>加購配件小計</span>
+                  <span id="sum-addons-price">NT$ 0</span>
+                </div>
+                <div class="flex justify-between font-bold text-slate-600">
+                  <span>樓層搬運費</span>
+                  <span id="sum-floor-price">NT$ 0</span>
+                </div>
+                <div class="flex justify-between font-bold text-slate-600">
+                  <span>刷卡／分期加價</span>
+                  <span id="sum-payment-fee">NT$ 0</span>
+                </div>
+                <div id="sum-discount-row" class="hidden flex justify-between font-black text-rose-600">
+                  <span>客戶優惠折扣</span>
+                  <span id="sum-discount-price">-NT$ 0</span>
+                </div>
+                <div class="flex justify-between font-black text-sm text-[#0F2B5B] pt-1.5 border-t border-slate-300">
+                  <span>應收商品總額</span>
+                  <span id="sum-grand-total">NT$ 0</span>
+                </div>
+              </div>
+
+              <!-- 儲存與匯出 A4 PDF 按鈕 -->
+              <div class="pt-1 space-y-2.5">
+                <button type="button" onclick="submitOrderForm('saveOnly')"
+                  class="w-full py-3.5 px-4 text-white font-black rounded-xl shadow-sm hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2 text-sm"
+                  style="background-color: #0F2B5B;">
+                  <svg class="w-4 h-4" style="color: #FFC800;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"></path></svg>
+                  <span>儲存訂單</span>
+                </button>
+
+                <button type="button" onclick="submitOrderForm('saveAndPdf')"
+                  class="w-full py-3.5 px-4 font-black rounded-xl shadow-md hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2 text-sm"
+                  style="background-color: #FFC800; color: #0F2B5B; border: 2px solid #0F2B5B;">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                  <span>儲存並匯出 PDF</span>
+                </button>
+
+                <div class="flex items-center justify-between pt-1 text-xs">
+                  <span class="text-emerald-700 font-bold">🔥 儲存即自動同步全店手機</span>
+                  <button type="button" onclick="resetOrderForm()" class="font-bold text-slate-500 hover:text-slate-800 py-1 px-2 shrink-0">
+                    清空重填
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2：訂單查詢與缺件追蹤 ==================== -->
+      <section id="view-orders" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="filter-tab-all" onclick="setOrderStatusFilter('all')"
+                class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black bg-[#0F2B5B] text-white transition">
+                全部狀態 (<span id="count-all-orders">0</span>)
+              </button>
+              <button type="button" id="filter-tab-pending" onclick="setOrderStatusFilter('pending')"
+                class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-amber-50 transition">
+                🚚 待安裝 (<span id="count-pending-orders">0</span>)
+              </button>
+              <button type="button" id="filter-tab-completed" onclick="setOrderStatusFilter('completed')"
+                class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-emerald-50 transition">
+                ✅ 已完工 (<span id="count-completed-orders">0</span>)
+              </button>
+              <button type="button" id="filter-tab-missing" onclick="setOrderStatusFilter('missing')"
+                class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-rose-50 transition">
+                ⚠️ 缺配件訂單 (<span id="count-missing-orders">0</span>)
+              </button>
+            </div>
+
+            <div id="quick-filter-bar" class="flex flex-wrap items-center gap-2"></div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="order-search-input" type="text" oninput="renderOrdersGrid()"
+              placeholder="搜尋顧客姓名、電話、地址、單號或店家簽名人員..."
+              class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:border-[#0F2B5B] outline-none" />
+            <button type="button" onclick="exportAllOrdersCSV()"
+              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-emerald-600 hover:bg-emerald-700 text-white transition shrink-0">
+              📥 匯出全部訂單 Excel (CSV)
+            </button>
+          </div>
+        </div>
+
+        <div id="orders-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- ==================== TAB 3：臨時改單緊急派工區 ==================== -->
+      <section id="view-emergency" class="hidden space-y-4">
+        <div class="bg-gradient-to-br from-rose-950 via-red-900 to-slate-900 text-white rounded-2xl border-2 border-[#FFC800] shadow-xl p-4 sm:p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-red-800 pb-4">
+            <div>
+              <span class="px-3 py-1 rounded-full text-xs font-black bg-[#FFC800] text-[#0F2B5B]">🚨 臨時改單與緊急插單派工區</span>
+              <h3 class="text-xl font-black mt-2">急單調度與師傅即時提醒</h3>
+              <p class="text-xs text-rose-200 mt-0.5">將臨時改為急單的訂單移入此區，該區負責師傅手機畫面將優先置頂高亮顯示</p>
+            </div>
+            <div class="bg-black/30 px-4 py-2 rounded-xl border border-red-700 text-center">
+              <span class="text-[11px] text-rose-200 block">當前急單數</span>
+              <span id="emergency-total-badge" class="text-2xl font-black text-[#FFC800]">0</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="bg-white/10 p-4 rounded-xl border border-red-700 space-y-3">
+              <h4 class="font-black text-sm text-[#FFC800]">➕ 拉入緊急派工單</h4>
+              <div>
+                <label class="block text-xs font-bold text-rose-100 mb-1">選擇待安裝訂單</label>
+                <select id="emergency-order-select" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-red-600 text-white text-xs font-bold">
+                  <option value="">-- 請選擇訂單 --</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-rose-100 mb-1">緊急調度注意事項</label>
+                <textarea id="emergency-reason-input" rows="2" placeholder="例如：客人改為今日下午急裝、臨時變更麻將色..."
+                  class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-red-600 text-white text-xs"></textarea>
+              </div>
+              <button type="button" onclick="flagSelectedOrderAsEmergency()"
+                class="w-full py-2.5 rounded-xl bg-[#FFC800] hover:bg-amber-400 text-[#0F2B5B] font-black text-xs shadow transition">
+                🚀 發布急單並通知該區師傅
+              </button>
+            </div>
+
+            <div class="md:col-span-2 space-y-2.5">
+              <div class="flex items-center justify-between text-xs font-black text-rose-100">
+                <span>📋 目前緊急任務清單</span>
+                <button type="button" onclick="clearAllEmergencyFlags()" class="underline hover:text-white">解除全部急單狀態</button>
+              </div>
+              <div id="emergency-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4：現金日報與月結算 ==================== -->
+      <section id="view-settlement" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-lg sm:text-xl font-black text-[#0F2B5B]">💰 師傅代收現金日報與月底結算</h3>
+              <p class="text-xs text-slate-500 mt-0.5">僅統計師傅已點擊「安裝完成」之訂單；【現金單】由師傅代收需於月底統一繳回老闆，【轉帳／刷卡／分期】直接入門市帳號</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="settlement-month-picker" class="text-xs sm:text-sm font-black text-slate-700">結算月份：</label>
+              <input id="settlement-month-picker" type="month" onchange="renderSettlementView()"
+                class="px-3 py-2 rounded-xl border-2 border-[#0F2B5B] font-black text-sm text-[#0F2B5B] bg-amber-50/40" />
+            </div>
+          </div>
+
+          <!-- 月結總覽卡片 -->
+          <div id="settlement-cards-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+          <!-- 每日裝機單量與代收現金明細表 -->
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-sm sm:text-base font-black text-[#0F2B5B]">📅 每日安裝台數與代收現金報表（點擊任一列可展開當日明細）</h4>
+              <select id="settlement-tech-filter" onchange="renderSettlementView()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-black">
+                <option value="ALL">全部師傅（阿杰 + 阿齊）</option>
+                <option value="ajie">僅看：阿杰（北部／南部）</option>
+                <option value="aqi">僅看：阿齊（中部／宜蘭）</option>
+              </select>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="bg-[#0F2B5B] text-white">
+                    <th class="py-2.5 px-3 font-black">完工日期</th>
+                    <th class="py-2.5 px-3 font-black">師傅</th>
+                    <th class="py-2.5 px-3 font-black text-center">當日總裝機數</th>
+                    <th class="py-2.5 px-3 font-black text-center">現金單台數</th>
+                    <th class="py-2.5 px-3 font-black text-right text-[#FFC800]">當日代收現金（應繳老闆）</th>
+                    <th class="py-2.5 px-3 font-black text-center">門市入帳台數</th>
+                    <th class="py-2.5 px-3 font-black text-right text-emerald-300">門市帳號已收</th>
+                    <th class="py-2.5 px-3 font-black text-center">明細</th>
+                  </tr>
+                </thead>
+                <tbody id="settlement-daily-tbody" class="divide-y divide-slate-200 bg-white"></tbody>
+              </table>
+            </div>
+
+            <!-- 當日單量明細展開區 -->
+            <div id="settlement-drilldown-box" class="hidden bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between border-b border-amber-200 pb-2">
+                <h5 id="settlement-drilldown-title" class="font-black text-sm text-[#0F2B5B]"></h5>
+                <button type="button" onclick="document.getElementById('settlement-drilldown-box').classList.add('hidden')"
+                  class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-xs font-black">關閉 &times;</button>
+              </div>
+              <div id="settlement-drilldown-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5：管理員後台 ==================== -->
+      <section id="view-admin" class="hidden space-y-5">
+
+        <!-- 1. 刷卡與分期加價設定（已移除 GitHub 複製與下載按鈕） -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-[#0F2B5B]">💳 刷卡與分期加價金額設定</h3>
+            <p class="text-xs text-slate-500 mt-0.5">儲存後將即時同步至所有裝置的開單計算器中</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div>
+              <label for="admin-card-surcharge" class="block text-xs font-black text-[#0F2B5B] mb-1">刷卡自動加價金額（NT$）</label>
+              <input id="admin-card-surcharge" type="number" step="100" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-black text-sm bg-white" />
+            </div>
+            <div>
+              <label for="admin-installment-surcharge" class="block text-xs font-black text-[#0F2B5B] mb-1">分期自動加價金額（NT$）</label>
+              <input id="admin-installment-surcharge" type="number" step="100" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-black text-sm bg-white" />
+            </div>
+            <div class="sm:col-span-2 flex justify-end">
+              <button type="button" onclick="saveSurchargeSettings()"
+                class="px-6 py-2.5 rounded-xl font-black text-sm text-white bg-[#0F2B5B] hover:opacity-95 transition">
+                儲存加價設定（同步至全店裝置）
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 最高權限專屬：帳號與密碼設定（僅 1234 最高權限可見，其餘 3 位管理員自動隱藏） -->
+        <div id="super-admin-accounts-card" class="hidden bg-white rounded-2xl border-2 border-[#0F2B5B] shadow-sm p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-[#FFC800] text-[#0F2B5B]">👑 最高權限專屬功能</span>
+              <h3 class="text-base sm:text-lg font-black text-[#0F2B5B] mt-1">🔐 帳號與密碼管理（最高權限 / 管理員 / 師傅）</h3>
+              <p class="text-xs text-slate-500">僅最高權限帳號可檢視與修改各人員登入帳號與密碼；其他 3 位管理員無法存取此區塊</p>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="py-2.5 px-3 font-black">角色權限</th>
+                  <th class="py-2.5 px-3 font-black">人員名稱</th>
+                  <th class="py-2.5 px-3 font-black">登入帳號</th>
+                  <th class="py-2.5 px-3 font-black">登入密碼</th>
+                </tr>
+              </thead>
+              <tbody id="admin-accounts-tbody" class="divide-y divide-slate-200 bg-white"></tbody>
+            </table>
+          </div>
+
+          <div class="flex justify-end">
+            <button type="button" onclick="saveAccountsSettings()"
+              class="px-6 py-2.5 rounded-xl font-black text-sm bg-[#FFC800] text-[#0F2B5B] border-2 border-[#0F2B5B] hover:opacity-95 transition">
+              儲存所有帳號與密碼設定
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. 每日公告發布 -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-3">
+          <h3 class="text-base font-black text-[#0F2B5B]">📢 發布每日門市公告（全體管理員與師傅首頁置頂顯示）</h3>
+          <textarea id="admin-announcement-textarea" rows="2" placeholder="輸入今日派工注意事項、公告內容..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold outline-none focus:border-[#0F2B5B]"></textarea>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="clearGlobalAnnouncement()" class="px-4 py-2 rounded-xl font-bold text-xs bg-slate-200 text-slate-700">清除公告</button>
+            <button type="button" onclick="saveGlobalAnnouncement()" class="px-5 py-2 rounded-xl font-black text-xs bg-[#0F2B5B] text-[#FFC800]">發布公告</button>
+          </div>
+        </div>
+
+        <!-- 4. 店家簽名人員管理 -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-3">
+          <h3 class="text-base font-black text-[#0F2B5B]">✍️ 出貨單「店家簽名」人員選單管理</h3>
+          <div class="flex flex-wrap gap-2" id="admin-signers-list"></div>
+          <div class="flex gap-2 max-w-md pt-1">
+            <input id="admin-new-signer" type="text" placeholder="輸入新增人員名稱..."
+              class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+            <button type="button" onclick="addStoreSigner()"
+              class="px-4 py-2 rounded-xl font-black text-xs bg-[#FFC800] text-[#0F2B5B] border-2 border-[#0F2B5B]">
+              + 新增人員
+            </button>
+          </div>
+        </div>
+
+        <!-- 5. 動態商品款式、預設附贈配件與配件價格管理 -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
+          <h3 class="text-base font-black text-[#0F2B5B]">💰 商品款式、椅型、附贈配件與加購配件價格管理</h3>
+          <div id="admin-catalog-editor" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- 6. 兩位師傅隨車麻將 23 色庫存總覽與開關 -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-black text-[#0F2B5B]">🀄 師傅隨車麻將 23 色庫存狀態（與師傅端即時雙向同步）</h3>
+              <p class="text-xs text-slate-500">師傅在自己手機切換有貨／沒貨後，此處與開單選色盤皆會即時同步更新</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="admin-stock-view-ajie" onclick="switchAdminStockTech('ajie')"
+                class="px-3 py-1.5 rounded-xl text-xs font-black bg-[#0F2B5B] text-white">阿杰（北／南）</button>
+              <button type="button" id="admin-stock-view-aqi" onclick="switchAdminStockTech('aqi')"
+                class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700">阿齊（中／宜）</button>
+            </div>
+          </div>
+          <div id="admin-tiles-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5"></div>
+        </div>
+
+      </section>
+
+      <!-- ==================== TAB 6：師傅專屬工作台（隨車麻將 23 色庫存切換 + 待安裝訂單） ==================== -->
+      <section id="view-tech" class="hidden space-y-5">
+
+        <!-- 師傅隨車麻將 23 色庫存即時切換面板 -->
+        <div class="bg-white rounded-2xl border-2 border-[#0F2B5B] shadow-sm p-4 sm:p-6 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 id="tech-stock-panel-title" class="text-base sm:text-lg font-black text-[#0F2B5B]">🀄 我的隨車麻將 23 色庫存（點擊切換 有貨 / 沒貨）</h3>
+              <p class="text-xs text-slate-500">點選沒貨後，門市人員填寫您區域的出貨單時，系統會自動標示該色沒貨</p>
+            </div>
+            <span id="tech-stock-summary-pill" class="px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800"></span>
+          </div>
+          <div id="tech-tiles-stock-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5"></div>
+        </div>
+
+        <!-- 師傅待安裝訂單列表 -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 id="tech-orders-heading" class="text-base sm:text-lg font-black text-[#0F2B5B]">🔧 我的待安裝任務單</h3>
+            <span class="text-xs font-bold text-slate-500">完成安裝後請點擊「✅ 安裝完成（歸檔）」</span>
+          </div>
+          <div id="tech-orders-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== 3. 出貨單 A4 預覽與匯出 Modal ==================== -->
+  <div id="preview-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-[9000] hidden items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-4xl w-full border-2 border-[#0F2B5B] shadow-2xl overflow-hidden my-auto">
+      <div class="px-4 py-3 bg-[#0F2B5B] text-white flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="font-black text-sm sm:text-base text-[#FFC800]">📄 A4 紙本出貨單預覽</span>
+          <span id="preview-modal-order-id" class="text-xs font-mono bg-white/15 px-2 py-0.5 rounded"></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="preview-modal-pdf-btn"
+            class="px-3.5 py-1.5 rounded-xl font-black text-xs bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]">
+            下載完整 A4 PDF
+          </button>
+          <button type="button" onclick="closeModal('preview-modal')" class="text-slate-300 hover:text-white text-2xl font-black px-2 leading-none">&times;</button>
+        </div>
+      </div>
+      <div class="p-3 sm:p-5 bg-slate-200 overflow-x-auto max-h-[80vh] flex justify-center">
+        <div id="preview-modal-canvas-holder" class="shadow-xl bg-white origin-top"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. 更改客人資料與訂單編輯 Modal ==================== -->
+  <div id="edit-order-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-[9100] hidden items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full border-2 border-[#0F2B5B] shadow-2xl overflow-hidden my-auto">
+      <div class="px-5 py-3.5 bg-[#0F2B5B] text-white flex items-center justify-between">
+        <span class="font-black text-base text-[#FFC800]">✏️ 更改客人資料與訂單內容</span>
+        <button type="button" onclick="closeModal('edit-order-modal')" class="text-slate-300 hover:text-white text-xl font-black px-2">&times;</button>
+      </div>
+      <div id="edit-order-body" class="p-5 space-y-3 max-h-[75vh] overflow-y-auto text-sm"></div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button type="button" onclick="closeModal('edit-order-modal')" class="px-4 py-2 rounded-xl font-bold text-slate-600 bg-slate-200">取消</button>
+        <button type="button" onclick="saveEditedOrder()" class="px-5 py-2 rounded-xl font-black bg-[#FFC800] text-[#0F2B5B] border-2 border-[#0F2B5B]">
+          儲存修改並自動同步
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== 寫入系統核心的 Firebase 資料庫設定 ====================
+    const CORE_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyART2CaesRPI3utRizskKiH3MMx-YyTAKY",
+      authDomain: "mr-majong.firebaseapp.com",
+      projectId: "mr-majong",
+      storageBucket: "mr-majong.firebasestorage.app",
+      messagingSenderId: "435057749445",
+      appId: "1:435057749445:web:4984470499141f04886fac",
+      measurementId: "G-642T0BSMP9"
+    };
+
+    // ==================== 安全儲存層 ====================
+    const memoryFallbackStore = {};
+    const safeStorage = {
+      getItem(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (e) {
+          return Object.prototype.hasOwnProperty.call(memoryFallbackStore, key) ? memoryFallbackStore[key] : null;
+        }
+      },
+      setItem(key, val) {
+        memoryFallbackStore[key] = String(val);
+        try {
+          window.localStorage.setItem(key, String(val));
+        } catch (e) {}
+      },
+      removeItem(key) {
+        delete memoryFallbackStore[key];
+        try {
+          window.localStorage.removeItem(key);
+        } catch (e) {}
+      }
+    };
+
+    const KEYS = {
+      ACCOUNTS: 'mrmj_accounts_prod_v1',
+      SESSION: 'mrmj_session_prod_v1',
+      ORDERS: 'mrmj_orders_prod_v1',
+      CATALOG: 'mrmj_catalog_prod_v1',
+      TECH_TILES: 'mrmj_tech_tiles_prod_v1',
+      SIGNERS: 'mrmj_signers_prod_v1',
+      CARD_FEE: 'mrmj_card_fee_prod_v1',
+      INSTALLMENT_FEE: 'mrmj_installment_fee_prod_v1',
+      ANNOUNCEMENT: 'mrmj_announcement_prod_v1'
+    };
+
+    // ==================== 1～23 號麻將牌色票資料庫 ====================
+    const DEFAULT_TILES_23 = [
+      { num: 1, name: '紫', hex: '#9D85D6', textLight: true },
+      { num: 2, name: '灰', hex: '#7D848D', textLight: true },
+      { num: 3, name: '牙黃', hex: '#F3E8C8', textLight: false },
+      { num: 4, name: '金黃', hex: '#E5A93B', textLight: false },
+      { num: 5, name: '奶茶', hex: '#C2A385', textLight: false },
+      { num: 6, name: '藏青', hex: '#1B3B6F', textLight: true },
+      { num: 7, name: '粉紫', hex: '#C6B1E1', textLight: false },
+      { num: 8, name: '桃粉', hex: '#D95B96', textLight: true },
+      { num: 9, name: '碧玉', hex: '#8FD6B8', textLight: false },
+      { num: 10, name: '粉玉', hex: '#F4B6D2', textLight: false },
+      { num: 11, name: '青玉', hex: '#B5E2E2', textLight: false },
+      { num: 12, name: '翠綠', hex: '#239B56', textLight: true },
+      { num: 13, name: '果綠', hex: '#82D649', textLight: false },
+      { num: 14, name: '粉', hex: '#F7A8C4', textLight: false },
+      { num: 15, name: 'Tiffany綠', hex: '#76D7D4', textLight: false },
+      { num: 16, name: '藍', hex: '#5482D6', textLight: true },
+      { num: 17, name: '綠', hex: '#689F45', textLight: true },
+      { num: 18, name: '黑', hex: '#17191C', textLight: true },
+      { num: 19, name: '白', hex: '#F8FAFC', textLight: false },
+      { num: 20, name: '紅', hex: '#C82829', textLight: true },
+      { num: 21, name: '橘', hex: '#F28522', textLight: true },
+      { num: 22, name: '藍玉', hex: '#9EC5E8', textLight: false },
+      { num: 23, name: '白玉', hex: '#EAECEF', textLight: false }
+    ];
+
+    const DEFAULT_INCLUDED_ACCESSORIES = [
+      '麻將兩副', '牌尺一副', '撲克牌一副', '抽位卡一副',
+      '風向球一顆', '清潔刷一支', '防塵巾一塊', '專用茶几一對',
+      '鋼化玻璃桌板', '麻將專用收納袋', '連莊骰一顆', '籌碼一套'
+    ];
+
+    const DEFAULT_CATALOG = {
+      models: [
+        { name: '過山車', price: 26800 },
+        { name: '斜口機', price: 22800 }
+      ],
+      colors: [
+        { name: '黑色', price: 0 },
+        { name: '灰色', price: 0 },
+        { name: '白色', price: 0 }
+      ],
+      styles: [
+        { name: '折疊款', price: 0 },
+        { name: '餐桌款', price: 1000 }
+      ],
+      legs: [
+        { name: '迷你腳', price: 0 },
+        { name: '餐桌輪', price: 500 }
+      ],
+      chairs: [
+        { name: '無', price: 0 },
+        { name: '一般椅', price: 0 },
+        { name: '六號椅', price: 1200 },
+        { name: '七號椅', price: 1600 }
+      ],
+      addons: [
+        { name: '麻將椅', price: 1500 },
+        { name: '大桌板', price: 1200 },
+        { name: '小桌板', price: 800 },
+        { name: '邊框燈', price: 1500 },
+        { name: '旋轉茶几', price: 1800 }
+      ],
+      includedAccessories: [...DEFAULT_INCLUDED_ACCESSORIES]
+    };
+
+    const DEFAULT_STORE_SIGNERS = ['BOSS', '雋弘', 'LISA~', '小蔣'];
+
+    // 1 隻最高權限 (1234/1234) + 3 隻管理員 (除密碼設定外皆可見) + 2 隻師傅 (阿杰/阿齊)
+    const DEFAULT_ACCOUNTS = [
+      { id: 'super_admin', role: 'super_admin', roleLabel: '👑 最高權限（全系統＋帳密管理）', name: '最高管理員', username: '1234', password: '1234', techKey: '' },
+      { id: 'mgr_1', role: 'manager', roleLabel: '🛡️ 管理員 01（除帳密設定外全權限）', name: '管理員 01', username: 'admin1', password: '1234', techKey: '' },
+      { id: 'mgr_2', role: 'manager', roleLabel: '🛡️ 管理員 02（除帳密設定外全權限）', name: '管理員 02', username: 'admin2', password: '1234', techKey: '' },
+      { id: 'mgr_3', role: 'manager', roleLabel: '🛡️ 管理員 03（除帳密設定外全權限）', name: '管理員 03', username: 'admin3', password: '1234', techKey: '' },
+      { id: 'tech_ajie', role: 'tech', roleLabel: '🔧 安裝師傅（北部／南部）', name: '阿杰', username: 'ajie', password: '1111', techKey: 'ajie' },
+      { id: 'tech_aqi', role: 'tech', roleLabel: '🔧 安裝師傅（中部／宜蘭）', name: '阿齊', username: 'aqi', password: '2222', techKey: 'aqi' }
+    ];
+
+    function buildDefaultTechTileStock() {
+      const map = {};
+      DEFAULT_TILES_23.forEach(t => { map[t.num] = true; });
+      return {
+        ajie: { ...map },
+        aqi: { ...map }
+      };
+    }
+
+    // ==================== 全域狀態 ====================
+    let accountsList = JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
+    let currentUser = null;
+    let cardSurcharge = 1600;
+    let installmentSurcharge = 2000;
+    let catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+    let techTileStock = buildDefaultTechTileStock();
+    let storeSigners = [...DEFAULT_STORE_SIGNERS];
+    let globalAnnouncement = '';
+    let orders = [];
+    let tileClickTarget = 1;
+    let adminStockViewTech = 'ajie';
+
+    let currentStatusFilter = 'all';
+    let currentQuickFilter = 'all';
+    let editingOrderId = null;
+
+    let firestoreDb = null;
+    let syncChannel = null;
+
+    let orderDraft = {
+      model: '過山車',
+      color: '黑色',
+      style: '折疊款',
+      leg: '迷你腳',
+      chairModel: '一般椅',
+      includedAccessories: [...DEFAULT_INCLUDED_ACCESSORIES],
+      addons: [],
+      tile1: '15號 Tiffany綠',
+      tile2: '4號 金黃',
+      floorFee: 0,
+      payment: '現金',
+      discountOpen: false,
+      discountAmount: 0,
+      discountNote: '',
+      timeSlots: [],
+      manualTech: 'auto'
+    };
+
+    // ==================== Mr. 麻將品牌 SVG 徽章 ====================
+    function getMrMahjongLogoSVG(widthPx = 64, darkBg = false) {
+      const stroke = darkBg ? '#FFD100' : '#0F2B5B';
+      const fill = darkBg ? '#FFD100' : '#0F2B5B';
+      return (
+        '<svg width="' + widthPx + '" height="' + Math.round(widthPx * 0.72) + '" viewBox="0 0 140 100" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+          '<rect x="6" y="18" width="128" height="54" rx="6" stroke="' + stroke + '" stroke-width="3"/>' +
+          '<path d="M58 10L82 26M82 10L58 26" stroke="' + stroke + '" stroke-width="3.2" stroke-linecap="round"/>' +
+          '<circle cx="70" cy="18" r="6" fill="' + (darkBg ? '#0F2B5B' : '#FFFFFF') + '" stroke="' + stroke + '" stroke-width="2.5"/>' +
+          '<text x="70" y="55" text-anchor="middle" fill="' + fill + '" font-family="Noto Sans TC, sans-serif" font-weight="900" font-size="25" letter-spacing="1">Mr.麻將</text>' +
+          '<path d="M28 80Q70 68 112 80" stroke="' + stroke + '" stroke-width="2.2" fill="none"/>' +
+          '<text x="70" y="92" text-anchor="middle" fill="' + fill + '" font-family="Inter, sans-serif" font-weight="800" font-size="10" letter-spacing="2">SHOP • SERVICE</text>' +
+        '</svg>'
+      );
+    }
+
+    // ==================== 工具函式 ====================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const txt = document.getElementById('toast-msg');
+      if (!box || !txt) return;
+      txt.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => box.classList.add('hidden'), 3400);
+    }
+
+    function showAlertModal(title, body) {
+      document.getElementById('alert-modal-title').textContent = title;
+      document.getElementById('alert-modal-body').textContent = body;
+      const m = document.getElementById('alert-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (!m) return;
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function getTodayParts() {
+      const now = new Date();
+      return {
+        y: String(now.getFullYear()),
+        m: String(now.getMonth() + 1).padStart(2, '0'),
+        d: String(now.getDate()).padStart(2, '0')
+      };
+    }
+
+    function classifyOrderMonth(y, m) {
+      const now = new Date();
+      const curY = String(now.getFullYear());
+      const curM = String(now.getMonth() + 1).padStart(2, '0');
+      const yy = String(y).padStart(4, '0');
+      const mm = String(m).padStart(2, '0');
+      if (yy === curY && mm === curM) {
+        return {
+          folderType: 'current',
+          folderName: yy + '年' + mm + '月（本月單）'
+        };
+      }
+      return {
+        folderType: 'cross',
+        folderName: '跨月單（' + yy + '年' + mm + '月）'
+      };
+    }
+
+    // 地址自動判定師傅：北部／南部 → 阿杰 (ajie)；中部／宜蘭 → 阿齊 (aqi)
+    function detectRegionAndTech(address) {
+      const addr = String(address || '').trim();
+      const centralYilanKeywords = ['宜蘭', '台中', '臺中', '彰化', '南投', '雲林', '苗栗'];
+      for (const kw of centralYilanKeywords) {
+        if (addr.includes(kw)) {
+          return {
+            regionLabel: '中部／宜蘭（' + kw + '）',
+            assignedTech: '阿齊（中部／宜蘭）',
+            techKey: 'aqi'
+          };
+        }
+      }
+      return {
+        regionLabel: '北部／南部',
+        assignedTech: '阿杰（北部／南部）',
+        techKey: 'ajie'
+      };
+    }
+
+    function getActiveOrderTechKey() {
+      if (orderDraft.manualTech === 'ajie' || orderDraft.manualTech === 'aqi') {
+        return orderDraft.manualTech;
+      }
+      const addr = document.getElementById('in-address')?.value || '';
+      return detectRegionAndTech(addr).techKey;
+    }
+
+    function parseTileDisplayParts(tileStr) {
+      const raw = String(tileStr || '').trim();
+      const m = raw.match(/^(\d+號)\s*(.+)$/);
+      if (m) {
+        return { numLabel: m[1], colorName: m[2].trim() };
+      }
+      return { numLabel: raw, colorName: '' };
+    }
+
+    function buildStructuredNotes(o) {
+      const p1 = parseTileDisplayParts(o.tile1);
+      const p2 = parseTileDisplayParts(o.tile2);
+      const ff = Number(o.floorFee || 0);
+      const discAmt = Number(o.discountAmount || 0);
+      const discNote = String(o.discountNote || '').trim();
+      const extraNote = String(o.notes || '').trim();
+
+      const timeParts = [];
+      if (o.installDate) timeParts.push(o.installDate.replace(/-/g, '/'));
+      if (Array.isArray(o.timeSlots) && o.timeSlots.length > 0) timeParts.push(o.timeSlots.join('、'));
+      if (o.installTime) {
+        timeParts.push(o.installEndTime ? (o.installTime + '~' + o.installEndTime) : o.installTime);
+      }
+      const redScheduleLine = timeParts.length > 0 ? ('★ 指定裝機日期：' + timeParts.join(' ')) : '';
+
+      return { p1, p2, ff, discAmt, discNote, extraNote, redScheduleLine };
+    }
+
+    // ==================== 正式版資料載入與 Firebase 核心即時同步（無範例假訂單） ====================
+    function loadAllState() {
+      try {
+        const savedAccs = JSON.parse(safeStorage.getItem(KEYS.ACCOUNTS));
+        if (Array.isArray(savedAccs) && savedAccs.length > 0) {
+          accountsList = savedAccs;
+        }
+      } catch (e) {}
+
+      const savedCardFee = safeStorage.getItem(KEYS.CARD_FEE);
+      cardSurcharge = savedCardFee !== null ? Number(savedCardFee) : 1600;
+
+      const savedInstFee = safeStorage.getItem(KEYS.INSTALLMENT_FEE);
+      installmentSurcharge = savedInstFee !== null ? Number(savedInstFee) : 2000;
+
+      try {
+        const c = JSON.parse(safeStorage.getItem(KEYS.CATALOG));
+        if (c && Array.isArray(c.models)) {
+          catalog = c;
+          if (!Array.isArray(catalog.includedAccessories)) {
+            catalog.includedAccessories = [...DEFAULT_INCLUDED_ACCESSORIES];
+          }
+          if (Array.isArray(catalog.chairs) && !catalog.chairs.some(ch => ch.name === '無')) {
+            catalog.chairs.unshift({ name: '無', price: 0 });
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const st = JSON.parse(safeStorage.getItem(KEYS.TECH_TILES));
+        if (st && st.ajie && st.aqi) {
+          techTileStock = st;
+        }
+      } catch (e) {}
+
+      try {
+        const s = JSON.parse(safeStorage.getItem(KEYS.SIGNERS));
+        if (Array.isArray(s) && s.length > 0) storeSigners = s;
+      } catch (e) {}
+
+      globalAnnouncement = safeStorage.getItem(KEYS.ANNOUNCEMENT) || '';
+
+      try {
+        const o = JSON.parse(safeStorage.getItem(KEYS.ORDERS));
+        if (Array.isArray(o)) {
+          orders = o.map(item => ({
+            ...item,
+            status: item.status || 'pending',
+            storeSigner: item.storeSigner || storeSigners[0] || 'BOSS',
+            includedAccessories: Array.isArray(item.includedAccessories) ? item.includedAccessories : [...catalog.includedAccessories],
+            missingAccessories: Array.isArray(item.missingAccessories) ? item.missingAccessories : [],
+            floorFee: Number(item.floorFee || 0),
+            discountAmount: Number(item.discountAmount || 0),
+            discountNote: item.discountNote || ''
+          }));
+        } else {
+          orders = [];
+        }
+      } catch (e) {
+        orders = [];
+      }
+
+      orderDraft.includedAccessories = [...catalog.includedAccessories];
+      updateGlobalAnnouncementBanner();
+      initCoreFirebaseRealtime();
+      initBroadcastSync();
+    }
+
+    function initBroadcastSync() {
+      try {
+        if ('BroadcastChannel' in window) {
+          syncChannel = new BroadcastChannel('mr_mahjong_oms_prod_sync');
+          syncChannel.onmessage = (ev) => {
+            if (!ev.data) return;
+            if (ev.data.type === 'ORDERS_UPDATED') {
+              orders = JSON.parse(safeStorage.getItem(KEYS.ORDERS) || '[]');
+              refreshAllRoleViews();
+            } else if (ev.data.type === 'STOCK_UPDATED') {
+              techTileStock = JSON.parse(safeStorage.getItem(KEYS.TECH_TILES)) || buildDefaultTechTileStock();
+              renderTileSelectors();
+              renderTechStockPanel();
+              renderAdminControls();
+            } else if (ev.data.type === 'SETTINGS_UPDATED') {
+              loadAllState();
+              refreshAllRoleViews();
+            }
+          };
+        }
+      } catch (e) {}
+    }
+
+    function initCoreFirebaseRealtime() {
+      try {
+        if (!CORE_FIREBASE_CONFIG || !CORE_FIREBASE_CONFIG.apiKey || !window.firebase) return;
+        const app = window.firebase.apps && window.firebase.apps.length > 0
+          ? window.firebase.app()
+          : window.firebase.initializeApp(CORE_FIREBASE_CONFIG);
+        firestoreDb = window.firebase.firestore(app);
+
+        firestoreDb.collection('mr_mahjong_orders').orderBy('createdAt', 'desc').onSnapshot((snap) => {
+          const remoteOrders = [];
+          snap.forEach(doc => remoteOrders.push(doc.data()));
+          orders = remoteOrders.map(item => ({
+            ...item,
+            status: item.status || 'pending',
+            storeSigner: item.storeSigner || storeSigners[0] || 'BOSS',
+            includedAccessories: Array.isArray(item.includedAccessories) ? item.includedAccessories : [...catalog.includedAccessories],
+            missingAccessories: Array.isArray(item.missingAccessories) ? item.missingAccessories : [],
+            floorFee: Number(item.floorFee || 0),
+            discountAmount: Number(item.discountAmount || 0),
+            discountNote: item.discountNote || ''
+          }));
+          safeStorage.setItem(KEYS.ORDERS, JSON.stringify(orders));
+          refreshAllRoleViews();
+          const statusEl = document.getElementById('sync-status-text');
+          if (statusEl) statusEl.textContent = '即時同步';
+        }, (err) => {
+          console.warn('Firestore 訂單監聽提示:', err);
+        });
+
+        firestoreDb.collection('mr_mahjong_meta').doc('settings').onSnapshot((docSnap) => {
+          if (docSnap.exists) {
+            const d = docSnap.data();
+            if (Array.isArray(d.accountsList) && d.accountsList.length > 0) {
+              accountsList = d.accountsList;
+              safeStorage.setItem(KEYS.ACCOUNTS, JSON.stringify(accountsList));
+            }
+            if (typeof d.cardSurcharge === 'number') {
+              cardSurcharge = d.cardSurcharge;
+              safeStorage.setItem(KEYS.CARD_FEE, String(cardSurcharge));
+            }
+            if (typeof d.installmentSurcharge === 'number') {
+              installmentSurcharge = d.installmentSurcharge;
+              safeStorage.setItem(KEYS.INSTALLMENT_FEE, String(installmentSurcharge));
+            }
+            if (Array.isArray(d.storeSigners) && d.storeSigners.length > 0) {
+              storeSigners = d.storeSigners;
+              safeStorage.setItem(KEYS.SIGNERS, JSON.stringify(storeSigners));
+            }
+            if (d.catalog && Array.isArray(d.catalog.models)) {
+              catalog = d.catalog;
+              if (!Array.isArray(catalog.includedAccessories)) catalog.includedAccessories = [...DEFAULT_INCLUDED_ACCESSORIES];
+              safeStorage.setItem(KEYS.CATALOG, JSON.stringify(catalog));
+            }
+            if (d.techTileStock && d.techTileStock.ajie && d.techTileStock.aqi) {
+              techTileStock = d.techTileStock;
+              safeStorage.setItem(KEYS.TECH_TILES, JSON.stringify(techTileStock));
+            }
+            if (typeof d.globalAnnouncement === 'string') {
+              globalAnnouncement = d.globalAnnouncement;
+              safeStorage.setItem(KEYS.ANNOUNCEMENT, globalAnnouncement);
+              updateGlobalAnnouncementBanner();
+            }
+            refreshAllRoleViews();
+          }
+        }, (err) => {
+          console.warn('Firestore 設定監聽提示:', err);
+        });
+      } catch (err) {
+        console.warn('Firebase 核心初始化略過:', err);
+      }
+    }
+
+    async function persistOrdersAndSync(changedOrder, isDeleted) {
+      safeStorage.setItem(KEYS.ORDERS, JSON.stringify(orders));
+      if (syncChannel) syncChannel.postMessage({ type: 'ORDERS_UPDATED' });
+      if (firestoreDb && changedOrder) {
+        try {
+          if (isDeleted) {
+            await firestoreDb.collection('mr_mahjong_orders').doc(changedOrder.id).delete();
+          } else {
+            await firestoreDb.collection('mr_mahjong_orders').doc(changedOrder.id).set({
+              ...changedOrder,
+              createdAt: changedOrder.createdAt || Date.now()
+            });
+          }
+        } catch (err) {
+          console.warn('Firestore 訂單寫入異常:', err);
+        }
+      }
+    }
+
+    async function syncSettingsToFirebase() {
+      if (syncChannel) syncChannel.postMessage({ type: 'SETTINGS_UPDATED' });
+      if (!firestoreDb) return;
+      try {
+        await firestoreDb.collection('mr_mahjong_meta').doc('settings').set({
+          accountsList,
+          cardSurcharge,
+          installmentSurcharge,
+          storeSigners,
+          catalog,
+          techTileStock,
+          globalAnnouncement,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (err) {
+        console.warn('Firestore 設定同步異常:', err);
+      }
+    }
+
+    // ==================== 獨立帳號密碼登入與權限控制 ====================
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      const inputUser = document.getElementById('login-username').value.trim();
+      const inputPwd = document.getElementById('login-password').value.trim();
+      const rememberMe = document.getElementById('remember-device-check').checked;
+
+      const matched = accountsList.find(
+        a => a.username.toLowerCase() === inputUser.toLowerCase() && a.password === inputPwd
+      );
+
+      if (!matched) {
+        showAlertModal('登入失敗', '帳號或密碼錯誤，請重新確認後再試。');
+        return;
+      }
+
+      currentUser = { ...matched };
+      if (rememberMe) {
+        safeStorage.setItem(KEYS.SESSION, JSON.stringify({ id: matched.id, username: matched.username, password: matched.password }));
+      } else {
+        safeStorage.removeItem(KEYS.SESSION);
+      }
+      enterAppWorkspace(false);
+    }
+
+    function enterAppWorkspace(isAutoLogin) {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      document.getElementById('app-shell').classList.add('flex');
+
+      const badge = document.getElementById('header-user-badge');
+      const adminNavs = document.querySelectorAll('.admin-nav');
+      const techNavs = document.querySelectorAll('.tech-nav');
+
+      if (currentUser.role === 'tech') {
+        badge.textContent = '🔧 師傅：' + currentUser.name;
+        adminNavs.forEach(el => el.classList.add('hidden'));
+        techNavs.forEach(el => el.classList.remove('hidden'));
+        ['create', 'orders', 'emergency', 'settlement', 'admin'].forEach(t => document.getElementById('view-' + t).classList.add('hidden'));
+        document.getElementById('view-tech').classList.remove('hidden');
+        renderTechWorkspace();
+      } else {
+        const isSuper = currentUser.role === 'super_admin';
+        badge.textContent = (isSuper ? '👑 ' : '🛡️ ') + currentUser.name + ' (' + currentUser.username + ')';
+        adminNavs.forEach(el => el.classList.remove('hidden'));
+        techNavs.forEach(el => el.classList.add('hidden'));
+        document.getElementById('view-tech').classList.add('hidden');
+
+        // 僅 1234 最高權限可見「帳號與密碼管理」，其餘 3 個管理員隱藏此區塊
+        const superAccCard = document.getElementById('super-admin-accounts-card');
+        if (isSuper) superAccCard.classList.remove('hidden');
+        else superAccCard.classList.add('hidden');
+
+        syncSystemDateToForm();
+        const todayStr = new Date().toISOString().slice(0, 7);
+        const monthPicker = document.getElementById('settlement-month-picker');
+        if (monthPicker && !monthPicker.value) monthPicker.value = todayStr;
+
+        switchTab('create');
+        refreshAllRoleViews();
+      }
+
+      showToast(isAutoLogin ? '📱 已自動登入：' + currentUser.name : '歡迎登入：' + currentUser.name);
+    }
+
+    function logoutSystem() {
+      safeStorage.removeItem(KEYS.SESSION);
+      currentUser = null;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('flex');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('login-username').value = '';
+      document.getElementById('login-password').value = '';
+      showToast('已登出並清除此手機的自動登入記憶');
+    }
+
+    function switchTab(tabName) {
+      if (currentUser && currentUser.role === 'tech') return;
+      ['create', 'orders', 'emergency', 'settlement', 'admin'].forEach(t => {
+        const view = document.getElementById('view-' + t);
+        const btn = document.getElementById('tab-btn-' + t);
+        if (!view || !btn) return;
+        if (t === tabName) {
+          view.classList.remove('hidden');
+          btn.style.backgroundColor = '#FFC800';
+          btn.style.color = '#0F2B5B';
+        } else {
+          view.classList.add('hidden');
+          btn.style.backgroundColor = 'transparent';
+          btn.style.color = '#E2E8F0';
+        }
+      });
+
+      if (tabName === 'create') renderOrderFormControls();
+      if (tabName === 'orders') { renderQuickFilterBar(); renderOrdersGrid(); }
+      if (tabName === 'emergency') renderEmergencyZone();
+      if (tabName === 'settlement') renderSettlementView();
+      if (tabName === 'admin') renderAdminControls();
+    }
+
+    function refreshAllRoleViews() {
+      updateGlobalAnnouncementBanner();
+      const emergCount = orders.filter(o => o.status !== 'completed' && o.isEmergency).length;
+      const navEmBadge = document.getElementById('nav-emergency-count');
+      if (navEmBadge) {
+        navEmBadge.textContent = emergCount;
+        if (emergCount > 0) navEmBadge.classList.remove('hidden');
+        else navEmBadge.classList.add('hidden');
+      }
+
+      if (!currentUser) return;
+      if (currentUser.role === 'tech') {
+        renderTechWorkspace();
+      } else {
+        renderOrderFormControls();
+        renderQuickFilterBar();
+        renderOrdersGrid();
+        renderEmergencyZone();
+        renderSettlementView();
+        renderAdminControls();
+      }
+    }
+
+    function updateGlobalAnnouncementBanner() {
+      const banner = document.getElementById('global-announcement-banner');
+      const txt = document.getElementById('global-announcement-text');
+      if (!banner || !txt) return;
+      if (globalAnnouncement && globalAnnouncement.trim()) {
+        txt.textContent = globalAnnouncement;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    // ==================== 填單區渲染與互動（含可改附贈配件、折扣、師傅庫存連動） ====================
+    function syncSystemDateToForm() {
+      const { y, m, d } = getTodayParts();
+      document.getElementById('in-date-y').value = y;
+      document.getElementById('in-date-m').value = m;
+      document.getElementById('in-date-d').value = d;
+    }
+
+    function renderStoreSignerDropdown() {
+      const sel = document.getElementById('in-store-signer');
+      if (!sel) return;
+      const prevVal = sel.value;
+      sel.innerHTML = storeSigners.map(name =>
+        '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + '</option>'
+      ).join('');
+      if (prevVal && storeSigners.includes(prevVal)) sel.value = prevVal;
+      else if (storeSigners.length > 0) sel.value = storeSigners[0];
+    }
+
+    function renderIncludedAccessoriesSection() {
+      const box = document.getElementById('included-accessories-group');
+      if (!box) return;
+      const allPool = Array.from(new Set([...catalog.includedAccessories, ...orderDraft.includedAccessories]));
+      box.innerHTML = allPool.map(item => {
+        const active = orderDraft.includedAccessories.includes(item);
+        return '<button type="button" onclick="toggleIncludedAccessory(\'' + escapeHtml(item) + '\')" ' +
+          'class="opt-pill !py-1 !px-2 !text-xs ' + (active ? 'active' : 'opacity-50 line-through') + '">' +
+          '<span>' + (active ? '✓' : '✕') + '</span>' +
+          '<span>' + escapeHtml(item) + '</span>' +
+        '</button>';
+      }).join('');
+    }
+
+    function toggleIncludedAccessory(item) {
+      const idx = orderDraft.includedAccessories.indexOf(item);
+      if (idx === -1) orderDraft.includedAccessories.push(item);
+      else orderDraft.includedAccessories.splice(idx, 1);
+      renderIncludedAccessoriesSection();
+    }
+
+    function addCustomIncludedAccessory() {
+      const inp = document.getElementById('custom-included-input');
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!orderDraft.includedAccessories.includes(val)) {
+        orderDraft.includedAccessories.push(val);
+      }
+      inp.value = '';
+      renderIncludedAccessoriesSection();
+      showToast('已加入附贈配件：' + val);
+    }
+
+    function resetIncludedAccessoriesToDefault() {
+      orderDraft.includedAccessories = [...catalog.includedAccessories];
+      renderIncludedAccessoriesSection();
+    }
+
+    function renderOrderFormControls() {
+      document.getElementById('spec-model-group').innerHTML = catalog.models.map(item => {
+        const active = orderDraft.model === item.name;
+        return '<button type="button" onclick="selectSpec(\'model\', \'' + escapeHtml(item.name) + '\')" class="opt-pill ' + (active ? 'active' : '') + '">' +
+          '<span>' + escapeHtml(item.name) + '</span>' +
+          '<span class="text-xs text-slate-500">$' + item.price.toLocaleString() + '</span>' +
+        '</button>';
+      }).join('');
+
+      document.getElementById('spec-color-group').innerHTML = catalog.colors.map(item => {
+        const active = orderDraft.color === item.name;
+        return '<button type="button" onclick="selectSpec(\'color\', \'' + escapeHtml(item.name) + '\')" class="opt-pill ' + (active ? 'active' : '') + '">' +
+          escapeHtml(item.name) +
+        '</button>';
+      }).join('');
+
+      document.getElementById('spec-style-group').innerHTML = catalog.styles.map(item => {
+        const active = orderDraft.style === item.name;
+        const extra = item.price > 0 ? ' (+$' + item.price.toLocaleString() + ')' : '';
+        return '<button type="button" onclick="selectSpec(\'style\', \'' + escapeHtml(item.name) + '\')" class="opt-pill ' + (active ? 'active' : '') + '">' +
+          escapeHtml(item.name) + extra +
+        '</button>';
+      }).join('');
+
+      document.getElementById('spec-leg-group').innerHTML = catalog.legs.map(item => {
+        const active = orderDraft.leg === item.name;
+        const extra = item.price > 0 ? ' (+$' + item.price.toLocaleString() + ')' : '';
+        return '<button type="button" onclick="selectSpec(\'leg\', \'' + escapeHtml(item.name) + '\')" class="opt-pill ' + (active ? 'active' : '') + '">' +
+          escapeHtml(item.name) + extra +
+        '</button>';
+      }).join('');
+
+      document.getElementById('spec-chair-group').innerHTML = catalog.chairs.map(item => {
+        const active = orderDraft.chairModel === item.name;
+        const extra = item.price > 0 ? ' (+$' + item.price.toLocaleString() + ')' : '';
+        return '<button type="button" onclick="selectSpec(\'chairModel\', \'' + escapeHtml(item.name) + '\')" class="opt-pill !py-1 !px-2.5 !text-xs ' + (active ? 'active' : '') + '">' +
+          escapeHtml(item.name) + extra +
+        '</button>';
+      }).join('');
+
+      document.getElementById('spec-addons-group').innerHTML = catalog.addons.map(item => {
+        const active = orderDraft.addons.includes(item.name);
+        return '<button type="button" onclick="toggleAddon(\'' + escapeHtml(item.name) + '\')" class="opt-pill !text-xs justify-between ' + (active ? 'active' : '') + '">' +
+          '<span>' + escapeHtml(item.name) + '</span>' +
+          '<span class="text-slate-500">+$' + item.price.toLocaleString() + '</span>' +
+        '</button>';
+      }).join('');
+
+      document.getElementById('card-surcharge-badge').textContent = '+$' + cardSurcharge.toLocaleString();
+      document.getElementById('installment-surcharge-badge').textContent = '+$' + installmentSurcharge.toLocaleString();
+
+      document.querySelectorAll('.pay-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.pay === orderDraft.payment);
+      });
+
+      const discBtn = document.getElementById('btn-toggle-discount');
+      const discPanel = document.getElementById('discount-input-panel');
+      if (orderDraft.discountOpen || Number(orderDraft.discountAmount) > 0) {
+        discPanel.classList.remove('hidden');
+        discBtn.classList.add('active');
+      } else {
+        discPanel.classList.add('hidden');
+        discBtn.classList.remove('active');
+      }
+
+      document.querySelectorAll('.slot-btn').forEach(btn => {
+        btn.classList.toggle('active', orderDraft.timeSlots.includes(btn.dataset.slot));
+      });
+
+      renderIncludedAccessoriesSection();
+      renderStoreSignerDropdown();
+      renderTileSelectors();
+      recalculateFormTotals();
+      updateLiveNotesPreview();
+    }
+
+    // 依據當前地址或指派師傅，顯示該師傅的隨車 23 色庫存
+    function renderTileSelectors() {
+      const activeTechKey = getActiveOrderTechKey();
+      const techLabel = activeTechKey === 'aqi' ? '阿齊（中部／宜蘭）' : '阿杰（北部／南部）';
+      const stockMap = techTileStock[activeTechKey] || {};
+
+      const badge = document.getElementById('active-tech-stock-badge');
+      if (badge) {
+        badge.textContent = '顯示：【' + techLabel + '】隨車庫存';
+      }
+
+      const s1 = document.getElementById('sel-tile-1');
+      const s2 = document.getElementById('sel-tile-2');
+      const optsHtml = DEFAULT_TILES_23.map(t => {
+        const val = t.num + '號 ' + t.name;
+        const inStock = stockMap[t.num] !== false;
+        const label = t.num + '. ' + t.name + (inStock ? '（有貨）' : '（沒貨）');
+        return '<option value="' + escapeHtml(val) + '">' + escapeHtml(label) + '</option>';
+      }).join('');
+      s1.innerHTML = optsHtml;
+      s2.innerHTML = optsHtml;
+      s1.value = orderDraft.tile1;
+      s2.value = orderDraft.tile2;
+
+      const grid = document.getElementById('tile-palette-grid');
+      grid.innerHTML = DEFAULT_TILES_23.map(t => {
+        const val = t.num + '號 ' + t.name;
+        const inStock = stockMap[t.num] !== false;
+        const isSel1 = orderDraft.tile1 === val;
+        const isSel2 = orderDraft.tile2 === val;
+        const ring = (isSel1 || isSel2) ? 'ring-2 ring-[#0F2B5B] scale-[1.03]' : 'opacity-95 hover:opacity-100';
+        const stockMark = !inStock ? ' opacity-40 grayscale relative' : '';
+        return '<button type="button" onclick="pickTileFromPalette(\'' + escapeHtml(val) + '\')" ' +
+          'style="background-color:' + t.hex + '; color:' + (t.textLight ? '#FFFFFF' : '#111827') + ';" ' +
+          'class="rounded-xl p-1.5 text-center border border-slate-400/60 shadow-xs transition ' + ring + stockMark + '">' +
+          '<div class="text-[10px] font-black leading-tight truncate">' + escapeHtml(t.name) + '</div>' +
+          '<div class="text-sm font-black leading-none mt-0.5">' + t.num + '</div>' +
+          (!inStock ? '<div class="text-[9px] font-black bg-rose-600 text-white rounded px-1 mt-0.5">沒貨</div>' : '') +
+        '</button>';
+      }).join('');
+    }
+
+    function handleTileSelectChange(idx, val) {
+      if (idx === 1) orderDraft.tile1 = val;
+      else orderDraft.tile2 = val;
+      renderTileSelectors();
+      updateLiveNotesPreview();
+    }
+
+    function pickTileFromPalette(val) {
+      if (tileClickTarget === 1) {
+        orderDraft.tile1 = val;
+        tileClickTarget = 2;
+        document.getElementById('tile-next-target').textContent = '目前點選：第2副';
+      } else {
+        orderDraft.tile2 = val;
+        tileClickTarget = 1;
+        document.getElementById('tile-next-target').textContent = '目前點選：第1副';
+      }
+      renderTileSelectors();
+      updateLiveNotesPreview();
+    }
+
+    function selectSpec(key, val) {
+      orderDraft[key] = val;
+      renderOrderFormControls();
+    }
+
+    function toggleAddon(name) {
+      const idx = orderDraft.addons.indexOf(name);
+      if (idx === -1) orderDraft.addons.push(name);
+      else orderDraft.addons.splice(idx, 1);
+      renderOrderFormControls();
+    }
+
+    function selectPayment(pay) {
+      orderDraft.payment = pay;
+      renderOrderFormControls();
+    }
+
+    function toggleDiscountPanel() {
+      orderDraft.discountOpen = !orderDraft.discountOpen;
+      if (!orderDraft.discountOpen) {
+        orderDraft.discountAmount = 0;
+        orderDraft.discountNote = '';
+        document.getElementById('in-discount-amount').value = '0';
+        document.getElementById('in-discount-note').value = '';
+      }
+      renderOrderFormControls();
+    }
+
+    function handleDiscountInput() {
+      orderDraft.discountAmount = Math.max(0, Number(document.getElementById('in-discount-amount').value || 0));
+      orderDraft.discountNote = document.getElementById('in-discount-note').value.trim();
+      recalculateFormTotals();
+      updateLiveNotesPreview();
+    }
+
+    function toggleTimeSlot(slot) {
+      const idx = orderDraft.timeSlots.indexOf(slot);
+      if (idx === -1) orderDraft.timeSlots.push(slot);
+      else orderDraft.timeSlots.splice(idx, 1);
+      renderOrderFormControls();
+    }
+
+    function handleFloorFeeChange(val) {
+      const customWrap = document.getElementById('custom-floor-fee-wrap');
+      if (val === 'custom') {
+        customWrap.classList.remove('hidden');
+        orderDraft.floorFee = Number(document.getElementById('in-custom-floor-fee').value || 0);
+      } else {
+        customWrap.classList.add('hidden');
+        orderDraft.floorFee = Number(val || 0);
+      }
+      recalculateFormTotals();
+      updateLiveNotesPreview();
+    }
+
+    function handleCustomFloorInput(val) {
+      orderDraft.floorFee = Math.max(0, Number(val || 0));
+      recalculateFormTotals();
+      updateLiveNotesPreview();
+    }
+
+    function handleManualTechSelect(val) {
+      orderDraft.manualTech = val;
+      renderTileSelectors();
+    }
+
+    function handleAddressInput() {
+      clearFieldError('cell-address');
+      const addr = document.getElementById('in-address').value.trim();
+      const hint = document.getElementById('address-region-hint');
+      if (!addr) {
+        hint.innerHTML = '<span>輸入地址後自動判定區域與師傅，並同步切換右側該師傅的麻將顏色庫存</span>';
+        renderTileSelectors();
+        return;
+      }
+      const info = detectRegionAndTech(addr);
+      hint.innerHTML = '<span>📍 判定區域：<strong>' + escapeHtml(info.regionLabel) + '</strong> → 派單師傅：<strong>' + escapeHtml(info.assignedTech) + '</strong>（已同步該師傅隨車庫存）</span>';
+      renderTileSelectors();
+    }
+
+    function recalculateFormTotals() {
+      const mObj = catalog.models.find(x => x.name === orderDraft.model);
+      const cObj = catalog.colors.find(x => x.name === orderDraft.color);
+      const sObj = catalog.styles.find(x => x.name === orderDraft.style);
+      const lObj = catalog.legs.find(x => x.name === orderDraft.leg);
+      const chObj = catalog.chairs.find(x => x.name === orderDraft.chairModel);
+
+      const basePrice = (mObj ? mObj.price : 0) + (cObj ? cObj.price : 0) + (sObj ? sObj.price : 0) + (lObj ? lObj.price : 0) + (chObj ? chObj.price : 0);
+      const addonsPrice = orderDraft.addons.reduce((acc, name) => {
+        const aObj = catalog.addons.find(x => x.name === name);
+        return acc + (aObj ? aObj.price : 0);
+      }, 0);
+      const floorPrice = Number(orderDraft.floorFee || 0);
+      let paymentFee = 0;
+      if (orderDraft.payment === '刷卡') paymentFee = cardSurcharge;
+      else if (orderDraft.payment === '分期') paymentFee = installmentSurcharge;
+
+      const discountAmount = Math.max(0, Number(orderDraft.discountAmount || 0));
+      const grandTotal = Math.max(0, basePrice + addonsPrice + floorPrice + paymentFee - discountAmount);
+
+      document.getElementById('sum-base-price').textContent = 'NT$ ' + basePrice.toLocaleString();
+      document.getElementById('sum-addons-price').textContent = 'NT$ ' + addonsPrice.toLocaleString();
+      document.getElementById('sum-floor-price').textContent = 'NT$ ' + floorPrice.toLocaleString();
+      document.getElementById('sum-payment-fee').textContent = 'NT$ ' + paymentFee.toLocaleString();
+
+      const discRow = document.getElementById('sum-discount-row');
+      if (discountAmount > 0) {
+        discRow.classList.remove('hidden');
+        document.getElementById('sum-discount-price').textContent = '-NT$ ' + discountAmount.toLocaleString();
+      } else {
+        discRow.classList.add('hidden');
+      }
+
+      document.getElementById('sum-grand-total').textContent = 'NT$ ' + grandTotal.toLocaleString();
+      document.getElementById('live-total-display').textContent = grandTotal.toLocaleString();
+
+      return { basePrice, addonsPrice, floorPrice, paymentFee, discountAmount, grandTotal };
+    }
+
+    function updateLiveNotesPreview() {
+      const box = document.getElementById('live-notes-preview-box');
+      if (!box) return;
+      const tempObj = {
+        tile1: orderDraft.tile1,
+        tile2: orderDraft.tile2,
+        floorFee: orderDraft.floorFee,
+        discountAmount: orderDraft.discountAmount,
+        discountNote: orderDraft.discountNote,
+        notes: document.getElementById('in-notes')?.value || '',
+        installDate: document.getElementById('in-install-date')?.value || '',
+        timeSlots: orderDraft.timeSlots,
+        installTime: document.getElementById('in-install-time')?.value || '',
+        installEndTime: document.getElementById('in-install-end-time')?.value || ''
+      };
+      const { p1, p2, ff, discAmt, discNote, extraNote, redScheduleLine } = buildStructuredNotes(tempObj);
+
+      let html = '';
+      if (extraNote) {
+        html += '<div style="margin-bottom:4px; font-weight:700; color:#0F172A;">' + escapeHtml(extraNote) + '</div>';
+      }
+
+      html +=
+        '<div style="display:flex; align-items:flex-start; gap:8px; margin-bottom:4px;">' +
+          '<span style="font-weight:900; white-space:nowrap;">麻將顏色：</span>' +
+          '<div style="text-align:center; line-height:1.25;">' +
+            '<div style="font-weight:900; color:#0F2B5B;">' + escapeHtml(p1.numLabel) + '</div>' +
+            '<div style="font-size:12px; font-weight:800; color:#334155;">' + (p1.colorName ? '(' + escapeHtml(p1.colorName) + ')' : '') + '</div>' +
+          '</div>' +
+          '<span style="font-weight:900; color:#64748B;">/</span>' +
+          '<div style="text-align:center; line-height:1.25;">' +
+            '<div style="font-weight:900; color:#0F2B5B;">' + escapeHtml(p2.numLabel) + '</div>' +
+            '<div style="font-size:12px; font-weight:800; color:#334155;">' + (p2.colorName ? '(' + escapeHtml(p2.colorName) + ')' : '') + '</div>' +
+          '</div>' +
+        '</div>';
+
+      if (ff > 0) {
+        html += '<div style="margin-bottom:3px; font-weight:900;">樓層+' + ff + '</div>';
+      }
+      if (discAmt > 0) {
+        html += '<div style="margin-bottom:3px; font-weight:900; color:#BE123C;">折扣：-NT$ ' + discAmt.toLocaleString() + (discNote ? '（' + escapeHtml(discNote) + '）' : '') + '</div>';
+      }
+      if (redScheduleLine) {
+        html += '<div style="color:#DC2626; font-weight:900; margin-top:4px; padding-top:3px; border-top:1px dashed #FCA5A5;">' + escapeHtml(redScheduleLine) + '</div>';
+      }
+      box.innerHTML = html;
+    }
+
+    function clearFieldError(cellId) {
+      const el = document.getElementById(cellId);
+      if (el) el.classList.remove('field-error');
+    }
+
+    function resetOrderForm() {
+      document.getElementById('in-customer-name').value = '';
+      document.getElementById('in-phone').value = '';
+      document.getElementById('in-address').value = '';
+      document.getElementById('in-install-date').value = '';
+      document.getElementById('in-install-time').value = '';
+      document.getElementById('in-install-end-time').value = '';
+      document.getElementById('in-notes').value = '';
+      document.getElementById('sel-floor-fee').value = '0';
+      document.getElementById('custom-floor-fee-wrap').classList.add('hidden');
+      document.getElementById('in-custom-floor-fee').value = '0';
+      document.getElementById('in-discount-amount').value = '0';
+      document.getElementById('in-discount-note').value = '';
+      document.getElementById('sel-assigned-tech').value = 'auto';
+
+      ['cell-customer-name', 'cell-phone', 'cell-address'].forEach(clearFieldError);
+      syncSystemDateToForm();
+
+      orderDraft = {
+        model: catalog.models[0]?.name || '過山車',
+        color: catalog.colors[0]?.name || '黑色',
+        style: catalog.styles[0]?.name || '折疊款',
+        leg: catalog.legs[0]?.name || '迷你腳',
+        chairModel: catalog.chairs.some(c => c.name === '一般椅') ? '一般椅' : (catalog.chairs[0]?.name || '無'),
+        includedAccessories: [...catalog.includedAccessories],
+        addons: [],
+        tile1: '15號 Tiffany綠',
+        tile2: '4號 金黃',
+        floorFee: 0,
+        payment: '現金',
+        discountOpen: false,
+        discountAmount: 0,
+        discountNote: '',
+        timeSlots: [],
+        manualTech: 'auto'
+      };
+      handleAddressInput();
+      renderOrderFormControls();
+    }
+
+    // ==================== 儲存訂單與匯出完整 A4 PDF ====================
+    async function submitOrderForm(actionType) {
+      const customerName = document.getElementById('in-customer-name').value.trim();
+      const phone = document.getElementById('in-phone').value.trim();
+      const address = document.getElementById('in-address').value.trim();
+
+      const missing = [];
+      if (!customerName) {
+        document.getElementById('cell-customer-name').classList.add('field-error');
+        missing.push('• 顧客姓名');
+      }
+      if (!phone) {
+        document.getElementById('cell-phone').classList.add('field-error');
+        missing.push('• 顧客電話');
+      }
+      if (!address) {
+        document.getElementById('cell-address').classList.add('field-error');
+        missing.push('• 安裝地址');
+      }
+
+      if (missing.length > 0) {
+        showAlertModal('請填寫必填欄位', '以下欄位尚未填寫，請補齊後再儲存：\n\n' + missing.join('\n'));
+        return;
+      }
+
+      const y = document.getElementById('in-date-y').value.trim() || getTodayParts().y;
+      const m = (document.getElementById('in-date-m').value.trim() || getTodayParts().m).padStart(2, '0');
+      const d = (document.getElementById('in-date-d').value.trim() || getTodayParts().d).padStart(2, '0');
+      const orderDateStr = y + '-' + m + '-' + d;
+
+      const folderInfo = classifyOrderMonth(y, m);
+      const autoInfo = detectRegionAndTech(address);
+
+      let finalTechKey = autoInfo.techKey;
+      let finalTechName = autoInfo.assignedTech;
+      if (orderDraft.manualTech === 'ajie') {
+        finalTechKey = 'ajie';
+        finalTechName = '阿杰（北部／南部）';
+      } else if (orderDraft.manualTech === 'aqi') {
+        finalTechKey = 'aqi';
+        finalTechName = '阿齊（中部／宜蘭）';
+      }
+
+      const { paymentFee, discountAmount, grandTotal } = recalculateFormTotals();
+      const seqNum = String(orders.filter(x => x.date === orderDateStr).length + 1).padStart(3, '0');
+      const orderId = 'MR-' + y + m + d + '-' + seqNum;
+      const selectedSigner = document.getElementById('in-store-signer').value || storeSigners[0] || 'BOSS';
+
+      const newOrder = {
+        id: orderId,
+        dateY: y, dateM: m, dateD: d,
+        date: orderDateStr,
+        folderType: folderInfo.folderType,
+        folderName: folderInfo.folderName,
+        customerName: customerName,
+        phone: phone,
+        address: address,
+        regionLabel: autoInfo.regionLabel,
+        assignedTech: finalTechName,
+        techKey: finalTechKey,
+        installDate: document.getElementById('in-install-date').value || '',
+        timeSlots: [...orderDraft.timeSlots],
+        installTime: document.getElementById('in-install-time').value || '',
+        installEndTime: document.getElementById('in-install-end-time').value || '',
+        model: orderDraft.model,
+        style: orderDraft.style,
+        color: orderDraft.color,
+        leg: orderDraft.leg,
+        tile1: orderDraft.tile1,
+        tile2: orderDraft.tile2,
+        chairModel: orderDraft.chairModel,
+        includedAccessories: [...orderDraft.includedAccessories],
+        addons: [...orderDraft.addons],
+        floorFee: Number(orderDraft.floorFee || 0),
+        payment: orderDraft.payment,
+        paymentFee: paymentFee,
+        discountAmount: discountAmount,
+        discountNote: orderDraft.discountNote || '',
+        storeSigner: selectedSigner,
+        notes: document.getElementById('in-notes').value.trim(),
+        missingAccessories: [],
+        status: 'pending',
+        completedDate: '',
+        isEmergency: false,
+        emergencyReason: '',
+        total: grandTotal,
+        createdAt: Date.now()
+      };
+
+      orders.unshift(newOrder);
+      await persistOrdersAndSync(newOrder, false);
+      refreshAllRoleViews();
+      resetOrderForm();
+
+      showToast('✅ 訂單 ' + orderId + ' 已儲存並派發給 ' + finalTechName);
+      openOrderPreviewModal(orderId);
+      if (actionType === 'saveAndPdf') {
+        setTimeout(() => exportOrderAsPDF(orderId), 240);
+      }
+    }
+
+    // ==================== 完整不裁切 A4 紙本出貨單 HTML 建構器 ====================
+    function svgCheckbox(checked) {
+      if (checked) {
+        return (
+          '<span style="display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border:2px solid #15803D; background:#DCFCE7; border-radius:3px; vertical-align:middle; margin-right:6px;">' +
+            '<svg width="15" height="15" viewBox="0 0 20 20" fill="none">' +
+              '<path d="M4 10.5L8.2 14.5L16.5 5.5" stroke="#15803D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '</svg>' +
+          '</span>'
+        );
+      }
+      return '<span style="display:inline-block; width:20px; height:20px; border:2px solid #111111; background:#FFFFFF; border-radius:3px; vertical-align:middle; margin-right:6px;"></span>';
+    }
+
+    function verticalStack(text) {
+      return text.split('').map(ch => '<div>' + escapeHtml(ch) + '</div>').join('');
+    }
+
+    function buildPrintablePaperHTML(o) {
+      const { p1, p2, ff, discAmt, discNote, extraNote, redScheduleLine } = buildStructuredNotes(o);
+
+      const extraNoteHtml = extraNote
+        ? '<div style="font-size:17px; font-weight:800; color:#111111; margin-bottom:6px; line-height:1.35;">' + escapeHtml(extraNote) + '</div>'
+        : '';
+
+      const tileDualLineHtml =
+        '<div style="display:flex; align-items:flex-start; gap:10px; margin-bottom:6px; font-size:18px;">' +
+          '<span style="font-weight:900; color:#111111; white-space:nowrap;">麻將顏色：</span>' +
+          '<div style="text-align:center; line-height:1.2;">' +
+            '<div style="font-weight:900; color:#0F2B5B; font-size:19px;">' + escapeHtml(p1.numLabel) + '</div>' +
+            '<div style="font-size:15px; font-weight:800; color:#334155;">' + (p1.colorName ? '(' + escapeHtml(p1.colorName) + ')' : '') + '</div>' +
+          '</div>' +
+          '<span style="font-weight:900; color:#475569;">/</span>' +
+          '<div style="text-align:center; line-height:1.2;">' +
+            '<div style="font-weight:900; color:#0F2B5B; font-size:19px;">' + escapeHtml(p2.numLabel) + '</div>' +
+            '<div style="font-size:15px; font-weight:800; color:#334155;">' + (p2.colorName ? '(' + escapeHtml(p2.colorName) + ')' : '') + '</div>' +
+          '</div>' +
+        '</div>';
+
+      const floorHtml = ff > 0
+        ? '<div style="font-size:18px; font-weight:900; color:#111111; margin-bottom:4px;">樓層+' + ff + '</div>'
+        : '';
+
+      const discountHtml = discAmt > 0
+        ? '<div style="font-size:18px; font-weight:900; color:#BE123C; margin-bottom:4px;">優惠折扣：-NT$ ' + discAmt.toLocaleString() + (discNote ? '（' + escapeHtml(discNote) + '）' : '') + '</div>'
+        : '';
+
+      const bottomRedScheduleHtml = redScheduleLine
+        ? '<div style="font-size:17px; font-weight:900; color:#DC2626; border-top:1.5px dashed #FCA5A5; padding-top:5px; margin-top:6px;">' + escapeHtml(redScheduleLine) + '</div>'
+        : '';
+
+      const modelOpts = catalog.models.map(m =>
+        '<span style="display:inline-flex; align-items:center; margin-right:16px; font-size:19px; font-weight:900;">' +
+          svgCheckbox(o.model === m.name) + escapeHtml(m.name) +
+        '</span>'
+      ).join('');
+
+      const colorOpts = catalog.colors.map(c =>
+        '<span style="display:inline-flex; align-items:center; margin-right:14px; font-size:19px; font-weight:900;">' +
+          svgCheckbox(o.color === c.name) + escapeHtml(c.name) +
+        '</span>'
+      ).join('');
+
+      const styleOpts = catalog.styles.map(s =>
+        '<span style="display:inline-flex; align-items:center; margin-right:16px; font-size:19px; font-weight:900;">' +
+          svgCheckbox(o.style === s.name) + escapeHtml(s.name) +
+        '</span>'
+      ).join('');
+
+      const legOpts = catalog.legs.map(l =>
+        '<span style="display:inline-flex; align-items:center; margin-right:14px; font-size:19px; font-weight:900;">' +
+          svgCheckbox(o.leg === l.name) + escapeHtml(l.name) +
+        '</span>'
+      ).join('');
+
+      const chairOpts = catalog.chairs.map(ch =>
+        '<div style="display:flex; align-items:center; margin-bottom:7px; font-size:17px; font-weight:900;">' +
+          svgCheckbox(o.chairModel === ch.name) + escapeHtml(ch.name) +
+        '</div>'
+      ).join('');
+
+      const orderIncludedList = Array.isArray(o.includedAccessories) && o.includedAccessories.length > 0
+        ? o.includedAccessories
+        : catalog.includedAccessories;
+
+      const addonsOpts = catalog.addons.map(ad =>
+        '<div style="display:inline-flex; align-items:center; width:48%; margin-bottom:9px; font-size:18px; font-weight:900;">' +
+          svgCheckbox(Array.isArray(o.addons) && o.addons.includes(ad.name)) + escapeHtml(ad.name) +
+        '</div>'
+      ).join('');
+
+      const payOpts = ['現金', '銀行轉帳', '刷卡', '分期'].map(p =>
+        '<div style="display:inline-flex; align-items:center; width:48%; margin-bottom:8px; font-size:18px; font-weight:900;">' +
+          svgCheckbox(o.payment === p) + escapeHtml(p) +
+        '</div>'
+      ).join('');
+
+      const slotList = ['早', '中', '晚'].map(sl =>
+        '<span style="display:inline-flex; align-items:center; margin-right:16px; font-size:18px; font-weight:900;">' +
+          svgCheckbox(Array.isArray(o.timeSlots) && o.timeSlots.includes(sl)) + sl +
+        '</span>'
+      ).join('');
+
+      const timeRangeText = o.installTime
+        ? (o.installEndTime ? (o.installTime + ' ~ ' + o.installEndTime) : o.installTime)
+        : '____ : ____ ~ ____ : ____';
+
+      const signerText = escapeHtml(o.storeSigner || '');
+
+      return (
+        '<div style="width:794px; background:#FFFFFF; color:#111111; padding:26px 34px 48px 34px; font-family:\'Noto Sans TC\', \'Inter\', sans-serif; box-sizing:border-box;">' +
+          '<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">' +
+            '<div style="width:104px;"></div>' +
+            '<div style="font-size:33px; font-weight:900; letter-spacing:6px; color:#111111;">麻將先生商品出貨單</div>' +
+            '<div>' + getMrMahjongLogoSVG(98, false) + '</div>' +
+          '</div>' +
+
+          '<div style="display:flex; align-items:flex-end; justify-content:space-between;">' +
+            '<div style="background:#E5E7EB; border-top:2px solid #111111; border-left:2px solid #111111; border-right:2px solid #111111; border-top-right-radius:18px; padding:4px 22px; font-size:19px; font-weight:900; letter-spacing:4px;">顧客訊息</div>' +
+            '<div style="font-size:18px; font-weight:900; padding-bottom:4px;">建單日期：&nbsp;' + escapeHtml(o.dateY) + '&nbsp;年&nbsp;&nbsp;' + escapeHtml(o.dateM) + '&nbsp;月&nbsp;&nbsp;' + escapeHtml(o.dateD) + '&nbsp;日</div>' +
+          '</div>' +
+
+          '<table style="width:100%; border-collapse:collapse; border:2px solid #111111; margin-bottom:14px; table-layout:fixed;">' +
+            '<tr>' +
+              '<td style="width:120px; border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:18px; font-weight:900; padding:9px 6px;">顧客姓名</td>' +
+              '<td style="width:250px; border:1.8px solid #111111; font-size:28px; font-weight:900; padding:7px 14px; color:#0F2B5B;">' + escapeHtml(o.customerName) + '</td>' +
+              '<td style="width:96px; border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:18px; font-weight:900; padding:9px 6px;">電　話</td>' +
+              '<td style="border:1.8px solid #111111; font-size:24px; font-weight:900; padding:7px 14px;">' + escapeHtml(o.phone) + '</td>' +
+            '</tr>' +
+            '<tr>' +
+              '<td style="border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:18px; font-weight:900; padding:9px 6px;">安裝地址</td>' +
+              '<td colspan="3" style="border:1.8px solid #111111; font-size:24px; font-weight:900; padding:8px 14px; line-height:1.3;">' + escapeHtml(o.address) + '</td>' +
+            '</tr>' +
+            '<tr>' +
+              '<td style="border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:18px; font-weight:900; padding:9px 6px;">配送時間</td>' +
+              '<td colspan="3" style="border:1.8px solid #111111; padding:8px 14px; font-size:18px; font-weight:900;">' +
+                slotList + '<span style="margin-left:10px;">' + escapeHtml(timeRangeText) + '</span>' +
+              '</td>' +
+            '</tr>' +
+          '</table>' +
+
+          '<div style="display:inline-block; background:#E5E7EB; border-top:2px solid #111111; border-left:2px solid #111111; border-right:2px solid #111111; border-top-right-radius:18px; padding:4px 22px; font-size:19px; font-weight:900; letter-spacing:4px;">商品內容</div>' +
+
+          '<table style="width:100%; border-collapse:collapse; border:2px solid #111111; margin-bottom:14px; table-layout:fixed;">' +
+            '<tr>' +
+              '<td style="width:108px; border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:18px; font-weight:900; padding:10px 6px;">機　型</td>' +
+              '<td style="width:252px; border:1.8px solid #111111; padding:9px 12px;">' + modelOpts + '</td>' +
+              '<td style="width:108px; border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:18px; font-weight:900; padding:10px 6px;">顏　色</td>' +
+              '<td style="border:1.8px solid #111111; padding:9px 10px;">' + colorOpts + '</td>' +
+            '</tr>' +
+            '<tr>' +
+              '<td style="border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:18px; font-weight:900; padding:10px 6px;">款　式</td>' +
+              '<td style="border:1.8px solid #111111; padding:9px 12px;">' + styleOpts + '</td>' +
+              '<td style="border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:18px; font-weight:900; padding:10px 6px;">桌腳形式</td>' +
+              '<td style="border:1.8px solid #111111; padding:9px 10px;">' + legOpts + '</td>' +
+            '</tr>' +
+          '</table>' +
+
+          '<table style="width:100%; border-collapse:collapse; table-layout:fixed; margin-bottom:18px;">' +
+            '<tr>' +
+              '<td style="width:48.5%; vertical-align:top; padding-right:8px;">' +
+                '<table style="width:100%; border-collapse:collapse; border:2px solid #111111; margin-bottom:12px;">' +
+                  '<tr>' +
+                    '<td style="width:44px; border-right:1.8px solid #111111; background:#F8FAFC; text-align:center; vertical-align:middle; font-size:19px; font-weight:900; line-height:2.0; padding:10px 2px;">' + verticalStack('附贈配件') + '</td>' +
+                    '<td style="padding:10px 12px; vertical-align:top;">' +
+                      '<table style="width:100%; border-collapse:collapse;">' +
+                        '<tr>' +
+                          '<td style="vertical-align:top; font-size:16px; font-weight:800; line-height:1.72; color:#111111;">' +
+                            orderIncludedList.map(acc => '<div>• ' + escapeHtml(acc) + '</div>').join('') +
+                          '</td>' +
+                          '<td style="width:124px; vertical-align:bottom; border-left:1.5px dashed #CBD5E1; padding-left:10px;">' +
+                            '<div style="font-size:16px; font-weight:900; color:#0F2B5B; margin-bottom:8px;">麻將椅</div>' +
+                            chairOpts +
+                          '</td>' +
+                        '</tr>' +
+                      '</table>' +
+                    '</td>' +
+                  '</tr>' +
+                '</table>' +
+
+                '<table style="width:100%; border-collapse:collapse; border:2px solid #111111;">' +
+                  '<tr>' +
+                    '<td style="width:116px; height:68px; border-right:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:19px; font-weight:900;">商品總額</td>' +
+                    '<td style="padding:8px 14px; text-align:right; font-size:32px; font-weight:900; color:#0F2B5B;">NT$ ' + Number(o.total || 0).toLocaleString() + '</td>' +
+                  '</tr>' +
+                '</table>' +
+              '</td>' +
+
+              '<td style="width:51.5%; vertical-align:top; padding-left:8px;">' +
+                '<table style="width:100%; border-collapse:collapse; border:2px solid #111111; margin-bottom:12px;">' +
+                  '<tr>' +
+                    '<td style="width:44px; border-right:1.8px solid #111111; background:#F8FAFC; text-align:center; vertical-align:middle; font-size:19px; font-weight:900; line-height:1.65; padding:10px 2px;">' + verticalStack('加購配件') + '</td>' +
+                    '<td style="padding:10px 12px; vertical-align:middle;">' + addonsOpts + '</td>' +
+                  '</tr>' +
+                '</table>' +
+
+                '<table style="width:100%; border-collapse:collapse; border:2px solid #111111; margin-bottom:12px;">' +
+                  '<tr>' +
+                    '<td style="width:44px; border-right:1.8px solid #111111; background:#F8FAFC; text-align:center; vertical-align:middle; font-size:19px; font-weight:900; line-height:1.65; padding:10px 2px;">' + verticalStack('付款方式') + '</td>' +
+                    '<td style="padding:10px 14px; vertical-align:middle;">' + payOpts + '</td>' +
+                  '</tr>' +
+                '</table>' +
+
+                '<table style="width:100%; border-collapse:collapse; border:2px solid #111111;">' +
+                  '<tr>' +
+                    '<td style="width:44px; border-right:1.8px solid #111111; background:#F8FAFC; text-align:center; vertical-align:middle; padding:10px 2px; font-size:19px; font-weight:900; line-height:2.0;">' + verticalStack('備註') + '</td>' +
+                    '<td style="min-height:175px; padding:10px 14px; vertical-align:top; word-break:break-all;">' +
+                      '<div style="display:flex; flex-direction:column; justify-content:space-between; min-height:155px;">' +
+                        '<div>' + extraNoteHtml + tileDualLineHtml + floorHtml + discountHtml + '</div>' +
+                        bottomRedScheduleHtml +
+                      '</div>' +
+                    '</td>' +
+                  '</tr>' +
+                '</table>' +
+              '</td>' +
+            '</tr>' +
+          '</table>' +
+
+          '<table style="width:100%; border-collapse:collapse; font-size:20px; font-weight:900; color:#111111; table-layout:fixed; margin-top:4px; padding-bottom:12px;">' +
+            '<tr>' +
+              '<td style="width:48.5%; padding:6px 0 12px 0;">店家簽名：<span style="display:inline-block; width:215px; border-bottom:2.5px solid #111111; text-align:center; font-size:22px; color:#0F2B5B; padding-bottom:3px;">' + signerText + '</span></td>' +
+              '<td style="width:3%;"></td>' +
+              '<td style="width:48.5%; padding:6px 0 12px 0;">顧客簽名：<span style="display:inline-block; width:215px; border-bottom:2.5px solid #111111; vertical-align:bottom; height:26px;"></span></td>' +
+            '</tr>' +
+          '</table>' +
+        '</div>'
+      );
+    }
+
+    async function exportOrderAsPDF(orderId) {
+      const order = orders.find(x => x.id === orderId);
+      if (!order) {
+        showToast('找不到訂單資料');
+        return;
+      }
+
+      const overlay = document.createElement('div');
+      overlay.style.cssText = 'position:fixed; inset:0; background:rgba(15,43,91,0.78); z-index:99999; display:flex; align-items:center; justify-content:center; color:#ffffff; padding:16px;';
+      overlay.innerHTML =
+        '<div style="background:#0F2B5B; border:2px solid #FFC800; padding:22px 28px; border-radius:16px; text-align:center;">' +
+          '<div style="font-size:16px; font-weight:900; color:#FFC800; margin-bottom:6px;">正在產生完整不裁切 A4 出貨單 PDF...</div>' +
+          '<div style="font-size:12px; color:#e2e8f0;">自動適配 A4 比例並保留底部簽名區</div>' +
+        '</div>';
+
+      const container = document.createElement('div');
+      container.style.cssText = 'position:fixed; top:0; left:-10000px; width:794px; background:#ffffff; z-index:99990; pointer-events:none;';
+      container.innerHTML = buildPrintablePaperHTML(order);
+
+      document.body.appendChild(container);
+      document.body.appendChild(overlay);
+
+      try {
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
+        await new Promise(resolve => setTimeout(resolve, 250));
+
+        const actualHeight = Math.max(1123, container.scrollHeight + 16);
+
+        const canvas = await window.html2canvas(container, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          scrollX: 0,
+          scrollY: 0,
+          x: 0,
+          y: 0,
+          width: 794,
+          height: actualHeight,
+          windowWidth: 794,
+          windowHeight: actualHeight
+        });
+
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pageW = 210;
+        const pageH = 297;
+
+        const scaleRatio = Math.min(pageW / canvas.width, pageH / canvas.height);
+        const renderW = canvas.width * scaleRatio;
+        const renderH = canvas.height * scaleRatio;
+        const offsetX = (pageW - renderW) / 2;
+        const offsetY = (pageH - renderH) / 2;
+
+        const imgData = canvas.toDataURL('image/jpeg', 0.96);
+        pdf.addImage(imgData, 'JPEG', offsetX, offsetY, renderW, renderH);
+
+        const safeName = (order.customerName || '顧客').replace(/[\\/:*?"<>|]/g, '');
+        const filename = '麻將先生出貨單_' + order.id + '_' + safeName + '.pdf';
+        pdf.save(filename);
+
+        showToast('📄 已成功匯出完整 A4 出貨單 PDF：' + filename);
+      } catch (err) {
+        console.error('PDF 匯出失敗:', err);
+        showToast('PDF 匯出發生異常，請重試');
+      } finally {
+        if (container.parentNode) container.parentNode.removeChild(container);
+        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      }
+    }
+
+    function openOrderPreviewModal(orderId) {
+      const order = orders.find(x => x.id === orderId);
+      if (!order) return;
+      document.getElementById('preview-modal-order-id').textContent = order.id;
+      const holder = document.getElementById('preview-modal-canvas-holder');
+      holder.innerHTML = buildPrintablePaperHTML(order);
+
+      const scaleRatio = Math.min(1, (window.innerWidth - 48) / 794);
+      holder.style.transform = scaleRatio < 1 ? 'scale(' + scaleRatio + ')' : 'none';
+      const naturalH = holder.scrollHeight || 1150;
+      holder.style.marginBottom = scaleRatio < 1 ? '-' + Math.round(naturalH * (1 - scaleRatio)) + 'px' : '0px';
+
+      document.getElementById('preview-modal-pdf-btn').onclick = () => exportOrderAsPDF(order.id);
+      const modal = document.getElementById('preview-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    // ==================== 訂單查詢、缺配件追蹤與編輯 ====================
+    function setOrderStatusFilter(status) {
+      currentStatusFilter = status;
+      const btnMap = {
+        all: document.getElementById('filter-tab-all'),
+        pending: document.getElementById('filter-tab-pending'),
+        completed: document.getElementById('filter-tab-completed'),
+        missing: document.getElementById('filter-tab-missing')
+      };
+      Object.keys(btnMap).forEach(k => {
+        if (!btnMap[k]) return;
+        if (k === status) {
+          btnMap[k].className = k === 'missing'
+            ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-black bg-rose-600 text-white transition'
+            : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-black bg-[#0F2B5B] text-white transition';
+        } else {
+          btnMap[k].className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        }
+      });
+      renderOrdersGrid();
+    }
+
+    function setQuickFilter(val) {
+      currentQuickFilter = val;
+      renderQuickFilterBar();
+      renderOrdersGrid();
+    }
+
+    function renderQuickFilterBar() {
+      const bar = document.getElementById('quick-filter-bar');
+      if (!bar) return;
+      const filters = [
+        { key: 'all', label: '全部區域/月份' },
+        { key: 'ajie', label: '阿杰（北／南）' },
+        { key: 'aqi', label: '阿齊（中／宜）' },
+        { key: 'current', label: '本月單' },
+        { key: 'cross', label: '跨月單' }
+      ];
+      bar.innerHTML = filters.map(f => {
+        const active = currentQuickFilter === f.key;
+        return '<button type="button" onclick="setQuickFilter(\'' + f.key + '\')" ' +
+          'class="px-2.5 py-1.5 rounded-xl text-xs font-black border transition ' +
+          (active ? 'bg-[#FFC800] text-[#0F2B5B] border-[#0F2B5B]' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100') + '">' +
+          f.label + '</button>';
+      }).join('');
+    }
+
+    function renderOrdersGrid() {
+      const totalCount = orders.length;
+      const pendingCount = orders.filter(o => o.status !== 'completed').length;
+      const completedCount = orders.filter(o => o.status === 'completed').length;
+      const missingCount = orders.filter(o => Array.isArray(o.missingAccessories) && o.missingAccessories.length > 0).length;
+
+      document.getElementById('nav-order-count').textContent = totalCount;
+      document.getElementById('count-all-orders').textContent = totalCount;
+      document.getElementById('count-pending-orders').textContent = pendingCount;
+      document.getElementById('count-completed-orders').textContent = completedCount;
+      document.getElementById('count-missing-orders').textContent = missingCount;
+
+      const kw = (document.getElementById('order-search-input')?.value || '').trim().toLowerCase();
+      const filtered = orders.filter(o => {
+        const hasMissing = Array.isArray(o.missingAccessories) && o.missingAccessories.length > 0;
+        if (currentStatusFilter === 'pending' && o.status === 'completed') return false;
+        if (currentStatusFilter === 'completed' && o.status !== 'completed') return false;
+        if (currentStatusFilter === 'missing' && !hasMissing) return false;
+        if (currentQuickFilter === 'ajie' && o.techKey !== 'ajie') return false;
+        if (currentQuickFilter === 'aqi' && o.techKey !== 'aqi') return false;
+        if (currentQuickFilter === 'current' && o.folderType !== 'current') return false;
+        if (currentQuickFilter === 'cross' && o.folderType !== 'cross') return false;
+
+        if (kw) {
+          const hay = [o.id, o.customerName, o.phone, o.address, o.assignedTech, o.storeSigner].join(' ').toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      const grid = document.getElementById('orders-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = '<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-400 font-bold">目前沒有符合條件的訂單資料</div>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map(o => {
+        const missingList = Array.isArray(o.missingAccessories) ? o.missingAccessories : [];
+        const hasMissing = missingList.length > 0;
+        const isCompleted = o.status === 'completed';
+        const folderBadgeCls = o.folderType === 'current'
+          ? 'bg-amber-50 text-amber-800 border-amber-300'
+          : 'bg-indigo-50 text-indigo-800 border-indigo-300';
+
+        const incList = Array.isArray(o.includedAccessories) && o.includedAccessories.length > 0 ? o.includedAccessories : catalog.includedAccessories;
+        const checklistItems = [...incList, ...(Array.isArray(o.addons) ? o.addons : [])];
+        const checklistHtml = checklistItems.map(acc => {
+          const isMissing = missingList.includes(acc);
+          return '<label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none ' +
+            (isMissing ? 'bg-rose-100 border-rose-400 text-rose-800' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100') + '">' +
+            '<input type="checkbox" ' + (isMissing ? 'checked' : '') + ' onchange="toggleMissingAccessory(\'' + escapeHtml(o.id) + '\', \'' + escapeHtml(acc) + '\')" class="accent-rose-600" />' +
+            '<span>' + escapeHtml(acc) + (isMissing ? ' (缺)' : '') + '</span>' +
+          '</label>';
+        }).join('');
+
+        return (
+          '<div class="bg-white rounded-2xl border-2 ' + (hasMissing ? 'border-rose-400' : (isCompleted ? 'border-emerald-300' : 'border-slate-200')) + ' shadow-sm p-4 flex flex-col justify-between gap-3">' +
+            '<div class="space-y-2.5">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<div class="flex flex-wrap items-center gap-1.5">' +
+                  '<span class="text-xs font-black text-[#0F2B5B]">' + escapeHtml(o.id) + '</span>' +
+                  '<span class="px-2 py-0.5 rounded border text-[11px] font-black ' + folderBadgeCls + '">' + escapeHtml(o.folderName) + '</span>' +
+                '</div>' +
+                '<div class="flex items-center gap-1.5">' +
+                  (isCompleted
+                    ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-800">✅ 已完工 (' + escapeHtml(o.completedDate || '') + ')</span>'
+                    : '<span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-100 text-amber-800">🚚 待安裝</span>') +
+                  (hasMissing
+                    ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-rose-100 text-rose-700 border border-rose-300">⚠️ 缺件 (' + missingList.length + ')</span>'
+                    : '') +
+                '</div>' +
+              '</div>' +
+
+              '<div class="flex items-baseline justify-between gap-2 border-b border-slate-100 pb-2">' +
+                '<div>' +
+                  '<span class="text-lg font-black text-slate-900 mr-2">' + escapeHtml(o.customerName) + '</span>' +
+                  '<span class="text-sm font-bold text-slate-600">' + escapeHtml(o.phone) + '</span>' +
+                '</div>' +
+                '<div class="text-lg font-black text-[#0F2B5B]">NT$ ' + Number(o.total || 0).toLocaleString() + '</div>' +
+              '</div>' +
+
+              '<div class="text-xs sm:text-sm font-bold text-slate-700 space-y-1">' +
+                '<div>📍 ' + escapeHtml(o.address) + '</div>' +
+                '<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">' +
+                  '<span>🚚 指派：<strong>' + escapeHtml(o.assignedTech) + '</strong></span>' +
+                  '<span>✍️ 店家簽名：<strong>' + escapeHtml(o.storeSigner || '未填') + '</strong></span>' +
+                  '<span>💳 付款：<strong>' + escapeHtml(o.payment) + '</strong></span>' +
+                '</div>' +
+                '<div class="text-xs text-slate-600">🀄 規格：' + escapeHtml(o.model) + ' / ' + escapeHtml(o.color) + ' / ' + escapeHtml(o.style) + ' / ' + escapeHtml(o.leg) + ' / 麻將椅：' + escapeHtml(o.chairModel) + '（' + escapeHtml(o.tile1) + '、' + escapeHtml(o.tile2) + '）</div>' +
+              '</div>' +
+
+              '<details class="bg-slate-50 rounded-xl p-2.5 border border-slate-200" ' + (hasMissing ? 'open' : '') + '>' +
+                '<summary class="text-xs font-black text-slate-700 cursor-pointer select-none">📦 缺件登記 / 配件核對（勾選客人未收到的配件以便追蹤補發）</summary>' +
+                '<div class="flex flex-wrap gap-1.5 mt-2">' + checklistHtml + '</div>' +
+              '</details>' +
+            '</div>' +
+
+            '<div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">' +
+              '<div class="flex flex-wrap gap-1.5">' +
+                '<button type="button" onclick="openOrderPreviewModal(\'' + escapeHtml(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 hover:bg-slate-200 text-slate-800">預覽出貨單</button>' +
+                '<button type="button" onclick="exportOrderAsPDF(\'' + escapeHtml(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]">匯出 PDF</button>' +
+                '<button type="button" onclick="openEditOrderModal(\'' + escapeHtml(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-blue-50 hover:bg-blue-100 text-[#0F2B5B]">更改客人資料</button>' +
+                (!isCompleted
+                  ? '<button type="button" onclick="completeOrderById(\'' + escapeHtml(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-600 text-white">✅ 完工歸檔</button>'
+                  : '') +
+              '</div>' +
+              '<button type="button" onclick="deleteOrderById(\'' + escapeHtml(o.id) + '\')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50">刪除</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    async function completeOrderById(orderId) {
+      const o = orders.find(x => x.id === orderId);
+      if (!o) return;
+      const { y, m, d } = getTodayParts();
+      o.status = 'completed';
+      o.completedDate = y + '-' + m + '-' + d;
+      o.isEmergency = false;
+      await persistOrdersAndSync(o, false);
+      refreshAllRoleViews();
+      showToast('✅ 訂單 ' + orderId + ' 已完工並計入報表！');
+    }
+
+    async function toggleMissingAccessory(orderId, accName) {
+      const o = orders.find(x => x.id === orderId);
+      if (!o) return;
+      if (!Array.isArray(o.missingAccessories)) o.missingAccessories = [];
+      const idx = o.missingAccessories.indexOf(accName);
+      if (idx === -1) o.missingAccessories.push(accName);
+      else o.missingAccessories.splice(idx, 1);
+
+      await persistOrdersAndSync(o, false);
+      refreshAllRoleViews();
+      showToast('已更新缺件登記並同步至資料庫');
+    }
+
+    async function deleteOrderById(orderId) {
+      const idx = orders.findIndex(x => x.id === orderId);
+      if (idx === -1) return;
+      const removed = orders[idx];
+      orders.splice(idx, 1);
+      await persistOrdersAndSync(removed, true);
+      refreshAllRoleViews();
+      showToast('已刪除訂單 ' + orderId);
+    }
+
+    function openEditOrderModal(orderId) {
+      const o = orders.find(x => x.id === orderId);
+      if (!o) return;
+      editingOrderId = orderId;
+
+      const signerOpts = storeSigners.map(s =>
+        '<option value="' + escapeHtml(s) + '" ' + (o.storeSigner === s ? 'selected' : '') + '>' + escapeHtml(s) + '</option>'
+      ).join('');
+
+      const chairOpts = catalog.chairs.map(ch =>
+        '<option value="' + escapeHtml(ch.name) + '" ' + (o.chairModel === ch.name ? 'selected' : '') + '>' + escapeHtml(ch.name) + '</option>'
+      ).join('');
+
+      document.getElementById('edit-order-body').innerHTML =
+        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+          '<div><label class="block text-xs font-black mb-1">顧客姓名</label><input id="ed-name" value="' + escapeHtml(o.customerName) + '" class="w-full px-3 py-2 rounded-xl border font-bold" /></div>' +
+          '<div><label class="block text-xs font-black mb-1">顧客電話</label><input id="ed-phone" value="' + escapeHtml(o.phone) + '" class="w-full px-3 py-2 rounded-xl border font-bold" /></div>' +
+          '<div class="sm:col-span-2"><label class="block text-xs font-black mb-1">安裝地址</label><input id="ed-address" value="' + escapeHtml(o.address) + '" class="w-full px-3 py-2 rounded-xl border font-bold" /></div>' +
+          '<div><label class="block text-xs font-black mb-1">麻將椅</label><select id="ed-chair" class="w-full px-3 py-2 rounded-xl border font-bold">' + chairOpts + '</select></div>' +
+          '<div><label class="block text-xs font-black mb-1">店家簽名人員</label><select id="ed-signer" class="w-full px-3 py-2 rounded-xl border font-bold">' + signerOpts + '</select></div>' +
+          '<div><label class="block text-xs font-black mb-1">指定裝機日期</label><input id="ed-install-date" type="date" value="' + escapeHtml(o.installDate || '') + '" class="w-full px-3 py-2 rounded-xl border font-bold" /></div>' +
+          '<div><label class="block text-xs font-black mb-1">樓層費（NT$）</label><input id="ed-floor" type="number" step="100" value="' + Number(o.floorFee || 0) + '" class="w-full px-3 py-2 rounded-xl border font-bold" /></div>' +
+          '<div><label class="block text-xs font-black mb-1">折扣金額（NT$）</label><input id="ed-discount" type="number" step="100" value="' + Number(o.discountAmount || 0) + '" class="w-full px-3 py-2 rounded-xl border font-bold" /></div>' +
+          '<div><label class="block text-xs font-black mb-1">商品總額（NT$）</label><input id="ed-total" type="number" step="100" value="' + Number(o.total || 0) + '" class="w-full px-3 py-2 rounded-xl border font-bold" /></div>' +
+          '<div class="sm:col-span-2"><label class="block text-xs font-black mb-1">特殊備註</label><textarea id="ed-notes" rows="2" class="w-full px-3 py-2 rounded-xl border font-bold">' + escapeHtml(o.notes || '') + '</textarea></div>' +
+        '</div>';
+
+      const m = document.getElementById('edit-order-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    async function saveEditedOrder() {
+      if (!editingOrderId) return;
+      const idx = orders.findIndex(x => x.id === editingOrderId);
+      if (idx === -1) return;
+
+      const updatedAddr = document.getElementById('ed-address').value.trim();
+      const autoRegion = detectRegionAndTech(updatedAddr);
+
+      const editDraft = {
+        ...orders[idx],
+        customerName: document.getElementById('ed-name').value.trim(),
+        phone: document.getElementById('ed-phone').value.trim(),
+        address: updatedAddr,
+        regionLabel: autoRegion.regionLabel,
+        assignedTech: autoRegion.assignedTech,
+        techKey: autoRegion.techKey,
+        chairModel: document.getElementById('ed-chair').value,
+        installDate: document.getElementById('ed-install-date').value,
+        storeSigner: document.getElementById('ed-signer').value,
+        floorFee: Number(document.getElementById('ed-floor').value || 0),
+        discountAmount: Number(document.getElementById('ed-discount').value || 0),
+        total: Number(document.getElementById('ed-total').value || 0),
+        notes: document.getElementById('ed-notes').value.trim()
+      };
+
+      orders[idx] = editDraft;
+      await persistOrdersAndSync(editDraft, false);
+      refreshAllRoleViews();
+
+      closeModal('edit-order-modal');
+      showToast('✅ 已更新訂單 ' + editingOrderId + ' 並自動同步至全店手機！');
+    }
+
+    function exportAllOrdersCSV() {
+      const headers = ['訂單編號', '建單日期', '月份分類', '狀態', '顧客姓名', '電話', '安裝地址', '指派師傅', '機型', '顏色', '款式', '桌腳', '麻將椅', '麻將顏色', '附贈配件', '加購配件', '樓層費', '折扣金額', '付款方式', '商品總額', '店家簽名', '缺配件清單', '備註'];
+      const rows = orders.map(o => [
+        o.id, o.date, o.folderName, o.status === 'completed' ? '已完工' : '待安裝',
+        o.customerName, o.phone, o.address, o.assignedTech,
+        o.model, o.color, o.style, o.leg, o.chairModel,
+        (o.tile1 + ' / ' + o.tile2),
+        (o.includedAccessories || []).join('、'),
+        (o.addons || []).join('、'),
+        o.floorFee || 0,
+        o.discountAmount || 0,
+        o.payment,
+        o.total || 0,
+        o.storeSigner || '',
+        (o.missingAccessories || []).join('、'),
+        (o.notes || '').replace(/\n/g, ' ')
+      ]);
+      const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'Mr麻將_全部訂單匯出_' + getTodayParts().y + getTodayParts().m + getTodayParts().d + '.csv';
+      a.click();
+    }
+
+    // ==================== 臨時改單緊急派工區 ====================
+    function renderEmergencyZone() {
+      const sel = document.getElementById('emergency-order-select');
+      const grid = document.getElementById('emergency-cards-grid');
+      const badge = document.getElementById('emergency-total-badge');
+      if (!sel || !grid) return;
+
+      const pending = orders.filter(o => o.status !== 'completed');
+      sel.innerHTML = '<option value="">-- 請選擇待安裝訂單 (' + pending.length + ' 筆) --</option>' +
+        pending.map(o => '<option value="' + escapeHtml(o.id) + '">' + escapeHtml(o.id + '｜' + o.customerName + '（' + o.assignedTech + '）') + '</option>').join('');
+
+      const emergList = pending.filter(o => o.isEmergency);
+      if (badge) badge.textContent = emergList.length;
+
+      if (emergList.length === 0) {
+        grid.innerHTML = '<div class="col-span-full p-6 text-center rounded-xl border border-dashed border-red-600 text-rose-200 text-xs font-bold">目前無急單任務</div>';
+        return;
+      }
+
+      grid.innerHTML = emergList.map(o =>
+        '<div class="bg-red-950 border-2 border-[#FFC800] rounded-xl p-3.5 text-white space-y-2">' +
+          '<div class="flex items-center justify-between">' +
+            '<span class="px-2 py-0.5 rounded bg-[#FFC800] text-[#0F2B5B] text-[11px] font-black">🚨 急單任務</span>' +
+            '<span class="font-mono text-xs text-amber-300">' + escapeHtml(o.id) + '</span>' +
+          '</div>' +
+          '<div class="text-xs space-y-1">' +
+            '<div><strong>師傅：</strong><span class="text-[#FFC800]">' + escapeHtml(o.assignedTech) + '</span></div>' +
+            '<div><strong>顧客：</strong>' + escapeHtml(o.customerName) + '（' + escapeHtml(o.phone) + '）</div>' +
+            '<div><strong>地址：</strong>' + escapeHtml(o.address) + '</div>' +
+            '<div class="bg-red-900/80 p-2 rounded border border-red-600 text-amber-200 font-bold">⚠️ ' + escapeHtml(o.emergencyReason || '管理員緊急插單') + '</div>' +
+          '</div>' +
+          '<div class="flex gap-2 pt-1">' +
+            '<button type="button" onclick="removeEmergencyFlag(\'' + escapeHtml(o.id) + '\')" class="w-full py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-xs font-black">✓ 解除緊急狀態</button>' +
+          '</div>' +
+        '</div>'
+      ).join('');
+    }
+
+    async function flagSelectedOrderAsEmergency() {
+      const id = document.getElementById('emergency-order-select').value;
+      const reason = document.getElementById('emergency-reason-input').value.trim();
+      if (!id) {
+        showAlertModal('請選擇訂單', '請先從下拉選單選擇要改為急單的訂單。');
+        return;
+      }
+      const o = orders.find(x => x.id === id);
+      if (!o) return;
+      o.isEmergency = true;
+      o.emergencyReason = reason || '管理員臨時改急單，請優先安排安裝';
+      await persistOrdersAndSync(o, false);
+      document.getElementById('emergency-reason-input').value = '';
+      refreshAllRoleViews();
+      showToast('🚨 已發布急單並通知 ' + o.assignedTech);
+    }
+
+    async function removeEmergencyFlag(orderId) {
+      const o = orders.find(x => x.id === orderId);
+      if (!o) return;
+      o.isEmergency = false;
+      o.emergencyReason = '';
+      await persistOrdersAndSync(o, false);
+      refreshAllRoleViews();
+      showToast('已解除急單狀態');
+    }
+
+    async function clearAllEmergencyFlags() {
+      for (const o of orders) {
+        if (o.isEmergency) {
+          o.isEmergency = false;
+          o.emergencyReason = '';
+          await persistOrdersAndSync(o, false);
+        }
+      }
+      refreshAllRoleViews();
+      showToast('已解除全部急單狀態');
+    }
+
+    // ==================== 現金日報與月結算 ====================
+    function renderSettlementView() {
+      const picker = document.getElementById('settlement-month-picker');
+      const cardsGrid = document.getElementById('settlement-cards-grid');
+      const tbody = document.getElementById('settlement-daily-tbody');
+      if (!picker || !cardsGrid || !tbody) return;
+
+      const selectedMonth = picker.value || new Date().toISOString().slice(0, 7);
+      const techFilter = document.getElementById('settlement-tech-filter')?.value || 'ALL';
+
+      const monthCompleted = orders.filter(o => {
+        if (o.status !== 'completed') return false;
+        const d = o.completedDate || o.date || '';
+        return d.startsWith(selectedMonth);
+      });
+
+      const calcForTech = (tKey) => {
+        const list = monthCompleted.filter(o => o.techKey === tKey);
+        const cashList = list.filter(o => o.payment === '現金');
+        const storeList = list.filter(o => o.payment !== '現金');
+        return {
+          totalUnits: list.length,
+          cashUnits: cashList.length,
+          cashSum: cashList.reduce((acc, o) => acc + Number(o.total || 0), 0),
+          storeUnits: storeList.length,
+          storeSum: storeList.reduce((acc, o) => acc + Number(o.total || 0), 0)
+        };
+      };
+
+      const aj = calcForTech('ajie');
+      const aq = calcForTech('aqi');
+
+      cardsGrid.innerHTML =
+        '<div class="rounded-2xl p-5 bg-[#0F2B5B] text-white shadow-md">' +
+          '<div class="flex items-center justify-between"><span class="text-sm font-black text-blue-200">🔧 阿杰（北部／南部）月結</span><span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-blue-500">總裝 ' + aj.totalUnits + ' 台</span></div>' +
+          '<div class="mt-3"><div class="text-xs text-slate-300">本月代收現金（月底應繳回老闆）</div><div class="text-3xl font-black text-[#FFC800] mt-0.5">NT$ ' + aj.cashSum.toLocaleString() + '</div></div>' +
+          '<div class="mt-3 pt-2.5 border-t border-white/15 flex justify-between text-xs text-slate-300"><span>現金單：' + aj.cashUnits + ' 台</span><span>門市入帳(轉/刷/分)：' + aj.storeUnits + ' 台</span></div>' +
+        '</div>' +
+        '<div class="rounded-2xl p-5 bg-emerald-900 text-white shadow-md">' +
+          '<div class="flex items-center justify-between"><span class="text-sm font-black text-emerald-200">🔧 阿齊（中部／宜蘭）月結</span><span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-500 text-slate-950">總裝 ' + aq.totalUnits + ' 台</span></div>' +
+          '<div class="mt-3"><div class="text-xs text-slate-300">本月代收現金（月底應繳回老闆）</div><div class="text-3xl font-black text-[#FFC800] mt-0.5">NT$ ' + aq.cashSum.toLocaleString() + '</div></div>' +
+          '<div class="mt-3 pt-2.5 border-t border-white/15 flex justify-between text-xs text-slate-300"><span>現金單：' + aq.cashUnits + ' 台</span><span>門市入帳(轉/刷/分)：' + aq.storeUnits + ' 台</span></div>' +
+        '</div>' +
+        '<div class="rounded-2xl p-5 bg-slate-100 border-2 border-slate-300 text-slate-900">' +
+          '<div class="flex items-center justify-between"><span class="text-sm font-black text-slate-700">🏢 全店本月完工總覽</span><span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#0F2B5B] text-white">總計 ' + (aj.totalUnits + aq.totalUnits) + ' 台</span></div>' +
+          '<div class="mt-3"><div class="text-xs text-slate-500 font-bold">兩位師傅月底應繳回現金總額</div><div class="text-3xl font-black text-rose-600 mt-0.5">NT$ ' + (aj.cashSum + aq.cashSum).toLocaleString() + '</div></div>' +
+          '<div class="mt-3 pt-2.5 border-t border-slate-200 text-xs font-bold text-slate-600">門市帳號已收(轉/刷/分)：NT$ ' + (aj.storeSum + aq.storeSum).toLocaleString() + '</div>' +
+        '</div>';
+
+      const filtered = techFilter === 'ALL' ? monthCompleted : monthCompleted.filter(o => o.techKey === techFilter);
+      const dailyMap = {};
+      filtered.forEach(o => {
+        const d = o.completedDate || o.date;
+        const k = d + '__' + o.techKey;
+        if (!dailyMap[k]) {
+          dailyMap[k] = {
+            date: d,
+            techKey: o.techKey,
+            techName: o.techKey === 'aqi' ? '阿齊' : '阿杰',
+            totalUnits: 0,
+            cashUnits: 0,
+            cashSum: 0,
+            storeUnits: 0,
+            storeSum: 0
+          };
+        }
+        dailyMap[k].totalUnits += 1;
+        if (o.payment === '現金') {
+          dailyMap[k].cashUnits += 1;
+          dailyMap[k].cashSum += Number(o.total || 0);
+        } else {
+          dailyMap[k].storeUnits += 1;
+          dailyMap[k].storeSum += Number(o.total || 0);
+        }
+      });
+
+      const rows = Object.values(dailyMap).sort((a, b) => b.date.localeCompare(a.date));
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-400 font-bold">此月份尚無師傅回報安裝完成的訂單</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r =>
+        '<tr class="hover:bg-amber-50/60 cursor-pointer" onclick="openSettlementDrilldown(\'' + r.date + '\',\'' + r.techKey + '\')">' +
+          '<td class="py-2.5 px-3 font-bold text-slate-800">' + r.date + '</td>' +
+          '<td class="py-2.5 px-3 font-black text-[#0F2B5B]">' + r.techName + '</td>' +
+          '<td class="py-2.5 px-3 text-center font-black">' + r.totalUnits + ' 台</td>' +
+          '<td class="py-2.5 px-3 text-center font-bold text-amber-700">' + r.cashUnits + ' 台</td>' +
+          '<td class="py-2.5 px-3 text-right font-black text-rose-600">NT$ ' + r.cashSum.toLocaleString() + '</td>' +
+          '<td class="py-2.5 px-3 text-center text-slate-600">' + r.storeUnits + ' 台</td>' +
+          '<td class="py-2.5 px-3 text-right font-bold text-emerald-700">NT$ ' + r.storeSum.toLocaleString() + '</td>' +
+          '<td class="py-2.5 px-3 text-center"><span class="px-2.5 py-1 rounded-lg bg-[#FFC800] text-[#0F2B5B] font-black text-xs">🔍 查看明細</span></td>' +
+        '</tr>'
+      ).join('');
+    }
+
+    function openSettlementDrilldown(dateStr, techKey) {
+      const box = document.getElementById('settlement-drilldown-box');
+      const title = document.getElementById('settlement-drilldown-title');
+      const listEl = document.getElementById('settlement-drilldown-list');
+      const techName = techKey === 'aqi' ? '阿齊' : '阿杰';
+
+      const dayOrders = orders.filter(o =>
+        o.status === 'completed' &&
+        (o.completedDate || o.date) === dateStr &&
+        o.techKey === techKey
+      );
+
+      title.textContent = '🔍 ' + dateStr + ' 【' + techName + '】當日安裝明細（共 ' + dayOrders.length + ' 台）';
+      listEl.innerHTML = dayOrders.map(o => {
+        const isCash = o.payment === '現金';
+        return (
+          '<div class="bg-white rounded-xl p-3 border-2 ' + (isCash ? 'border-amber-400' : 'border-slate-200') + ' space-y-1">' +
+            '<div class="flex items-center justify-between">' +
+              '<span class="px-2 py-0.5 rounded text-xs font-black ' + (isCash ? 'bg-[#FFC800] text-[#0F2B5B]' : 'bg-emerald-100 text-emerald-800') + '">' +
+                (isCash ? '💵 現金單（師傅代收需繳回）' : '🏢 門市入帳（' + escapeHtml(o.payment) + '）') +
+              '</span>' +
+              '<span class="text-xs font-black text-slate-600">' + escapeHtml(o.regionLabel) + '</span>' +
+            '</div>' +
+            '<div class="flex justify-between items-baseline pt-1">' +
+              '<span class="font-black text-sm text-slate-900">' + escapeHtml(o.customerName) + ' (' + escapeHtml(o.id) + ')</span>' +
+              '<span class="font-black text-base ' + (isCash ? 'text-rose-600' : 'text-emerald-700') + '">NT$ ' + Number(o.total || 0).toLocaleString() + '</span>' +
+            '</div>' +
+            '<div class="text-xs text-slate-600">📍 ' + escapeHtml(o.address) + '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      box.classList.remove('hidden');
+    }
+
+    // ==================== 管理員後台控制（含最高權限帳密設定、加價設定、商品與庫存） ====================
+    function switchAdminStockTech(tKey) {
+      adminStockViewTech = tKey;
+      const b1 = document.getElementById('admin-stock-view-ajie');
+      const b2 = document.getElementById('admin-stock-view-aqi');
+      if (tKey === 'ajie') {
+        b1.className = 'px-3 py-1.5 rounded-xl text-xs font-black bg-[#0F2B5B] text-white';
+        b2.className = 'px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700';
+      } else {
+        b2.className = 'px-3 py-1.5 rounded-xl text-xs font-black bg-[#0F2B5B] text-white';
+        b1.className = 'px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700';
+      }
+      renderAdminControls();
+    }
+
+    function renderAdminControls() {
+      const cardInp = document.getElementById('admin-card-surcharge');
+      const instInp = document.getElementById('admin-installment-surcharge');
+      const annInp = document.getElementById('admin-announcement-textarea');
+      if (cardInp) cardInp.value = cardSurcharge;
+      if (instInp) instInp.value = installmentSurcharge;
+      if (annInp) annInp.value = globalAnnouncement;
+
+      // 最高權限專屬：帳號與密碼管理表格
+      const accTbody = document.getElementById('admin-accounts-tbody');
+      if (accTbody && currentUser && currentUser.role === 'super_admin') {
+        accTbody.innerHTML = accountsList.map((acc, idx) =>
+          '<tr class="hover:bg-slate-50">' +
+            '<td class="py-2 px-3 font-black text-[#0F2B5B]">' + escapeHtml(acc.roleLabel) + '</td>' +
+            '<td class="py-2 px-3"><input type="text" value="' + escapeHtml(acc.name) + '" onchange="accountsList[' + idx + '].name = this.value.trim()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-bold text-xs" /></td>' +
+            '<td class="py-2 px-3"><input type="text" value="' + escapeHtml(acc.username) + '" onchange="accountsList[' + idx + '].username = this.value.trim()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono font-black text-xs" /></td>' +
+            '<td class="py-2 px-3"><input type="text" value="' + escapeHtml(acc.password) + '" onchange="accountsList[' + idx + '].password = this.value.trim()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono font-black text-xs" /></td>' +
+          '</tr>'
+        ).join('');
+      }
+
+      const signersEl = document.getElementById('admin-signers-list');
+      if (signersEl) {
+        signersEl.innerHTML = storeSigners.map((name, idx) =>
+          '<div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-300 font-black text-sm text-[#0F2B5B]">' +
+            '<span>' + escapeHtml(name) + '</span>' +
+            (storeSigners.length > 1
+              ? '<button type="button" onclick="removeStoreSigner(' + idx + ')" class="text-rose-600 hover:text-rose-800 font-black">&times;</button>'
+              : '') +
+          '</div>'
+        ).join('');
+      }
+
+      const groups = [
+        { key: 'models', title: '機型（主機基準價）', hasPrice: true },
+        { key: 'styles', title: '款式加價', hasPrice: true },
+        { key: 'legs', title: '桌腳形式加價', hasPrice: true },
+        { key: 'chairs', title: '麻將椅加價（含無）', hasPrice: true },
+        { key: 'addons', title: '加購配件單價', hasPrice: true },
+        { key: 'includedAccessories', title: '預設附贈配件清單', hasPrice: false }
+      ];
+      const catEditor = document.getElementById('admin-catalog-editor');
+      if (catEditor) {
+        catEditor.innerHTML = groups.map(g => {
+          const itemsHtml = g.hasPrice
+            ? catalog[g.key].map((item, idx) =>
+                '<div class="flex items-center gap-1.5">' +
+                  '<input type="text" value="' + escapeHtml(item.name) + '" onchange="updateCatalogItem(\'' + g.key + '\',' + idx + ',\'name\',this.value)" class="flex-1 min-w-0 px-2 py-1 rounded-lg border text-xs font-bold" />' +
+                  '<input type="number" step="100" value="' + item.price + '" onchange="updateCatalogItem(\'' + g.key + '\',' + idx + ',\'price\',this.value)" class="w-20 px-2 py-1 rounded-lg border text-xs font-black text-right" />' +
+                  '<button type="button" onclick="removeCatalogItem(\'' + g.key + '\',' + idx + ')" class="text-rose-600 font-black px-1">&times;</button>' +
+                '</div>'
+              ).join('')
+            : catalog.includedAccessories.map((name, idx) =>
+                '<div class="flex items-center gap-1.5">' +
+                  '<input type="text" value="' + escapeHtml(name) + '" onchange="updateIncludedCatalogItem(' + idx + ',this.value)" class="flex-1 min-w-0 px-2 py-1 rounded-lg border text-xs font-bold" />' +
+                  '<button type="button" onclick="removeIncludedCatalogItem(' + idx + ')" class="text-rose-600 font-black px-1">&times;</button>' +
+                '</div>'
+              ).join('');
+          return (
+            '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">' +
+              '<div class="flex items-center justify-between">' +
+                '<span class="text-xs font-black text-[#0F2B5B]">' + g.title + '</span>' +
+                '<button type="button" onclick="addCatalogItem(\'' + g.key + '\')" class="text-xs font-black text-emerald-700 hover:underline">+ 新增</button>' +
+              '</div>' +
+              '<div class="space-y-1.5 max-h-56 overflow-y-auto pr-1">' + itemsHtml + '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      const tilesGrid = document.getElementById('admin-tiles-grid');
+      if (tilesGrid) {
+        const stockMap = techTileStock[adminStockViewTech] || {};
+        tilesGrid.innerHTML = DEFAULT_TILES_23.map(t => {
+          const inStock = stockMap[t.num] !== false;
+          return '<button type="button" onclick="toggleTechTileStock(\'' + adminStockViewTech + '\',' + t.num + ')" ' +
+            'class="p-2 rounded-xl border-2 text-left transition flex items-center justify-between ' +
+            (inStock ? 'bg-white border-emerald-500' : 'bg-slate-100 border-slate-300 opacity-60') + '">' +
+            '<div class="flex items-center gap-2">' +
+              '<span class="w-4 h-4 rounded-full border border-slate-400 shrink-0" style="background:' + t.hex + ';"></span>' +
+              '<span class="text-xs font-black">' + t.num + '.' + escapeHtml(t.name) + '</span>' +
+            '</div>' +
+            '<span class="text-[10px] font-black px-1.5 py-0.5 rounded ' + (inStock ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700') + '">' +
+              (inStock ? '有貨' : '沒貨') +
+            '</span>' +
+          '</button>';
+        }).join('');
+      }
+    }
+
+    function saveSurchargeSettings() {
+      cardSurcharge = Number(document.getElementById('admin-card-surcharge').value || 0);
+      installmentSurcharge = Number(document.getElementById('admin-installment-surcharge').value || 0);
+      safeStorage.setItem(KEYS.CARD_FEE, String(cardSurcharge));
+      safeStorage.setItem(KEYS.INSTALLMENT_FEE, String(installmentSurcharge));
+      syncSettingsToFirebase();
+      renderOrderFormControls();
+      showToast('✅ 刷卡與分期加價設定已儲存並同步！');
+    }
+
+    function saveAccountsSettings() {
+      if (!currentUser || currentUser.role !== 'super_admin') return;
+      const usernames = accountsList.map(a => a.username.trim().toLowerCase());
+      if (usernames.some(u => !u) || accountsList.some(a => !a.password.trim())) {
+        showAlertModal('欄位不可為空', '所有帳號與密碼欄位皆不可為空白，請確認後再儲存。');
+        return;
+      }
+      if (new Set(usernames).size !== usernames.length) {
+        showAlertModal('帳號重複', '偵測到重複的登入帳號，請確保每組帳號皆不相同。');
+        return;
+      }
+      safeStorage.setItem(KEYS.ACCOUNTS, JSON.stringify(accountsList));
+      syncSettingsToFirebase();
+      showToast('🔐 所有帳號與密碼已更新並同步！');
+    }
+
+    function saveGlobalAnnouncement() {
+      globalAnnouncement = document.getElementById('admin-announcement-textarea').value.trim();
+      safeStorage.setItem(KEYS.ANNOUNCEMENT, globalAnnouncement);
+      updateGlobalAnnouncementBanner();
+      syncSettingsToFirebase();
+      showToast('📢 門市公告已發布！');
+    }
+
+    function clearGlobalAnnouncement() {
+      globalAnnouncement = '';
+      document.getElementById('admin-announcement-textarea').value = '';
+      safeStorage.setItem(KEYS.ANNOUNCEMENT, '');
+      updateGlobalAnnouncementBanner();
+      syncSettingsToFirebase();
+      showToast('已清除門市公告');
+    }
+
+    function addStoreSigner() {
+      const input = document.getElementById('admin-new-signer');
+      const val = input.value.trim();
+      if (!val) return;
+      if (!storeSigners.includes(val)) {
+        storeSigners.push(val);
+        safeStorage.setItem(KEYS.SIGNERS, JSON.stringify(storeSigners));
+        syncSettingsToFirebase();
+        renderStoreSignerDropdown();
+        renderAdminControls();
+        showToast('已新增店家簽名人員：' + val);
+      }
+      input.value = '';
+    }
+
+    function removeStoreSigner(idx) {
+      if (storeSigners.length <= 1) return;
+      storeSigners.splice(idx, 1);
+      safeStorage.setItem(KEYS.SIGNERS, JSON.stringify(storeSigners));
+      syncSettingsToFirebase();
+      renderStoreSignerDropdown();
+      renderAdminControls();
+    }
+
+    function updateCatalogItem(groupKey, idx, field, val) {
+      if (!catalog[groupKey][idx]) return;
+      catalog[groupKey][idx][field] = field === 'price' ? Number(val || 0) : val.trim();
+      safeStorage.setItem(KEYS.CATALOG, JSON.stringify(catalog));
+      syncSettingsToFirebase();
+      renderOrderFormControls();
+    }
+
+    function updateIncludedCatalogItem(idx, val) {
+      if (catalog.includedAccessories[idx] === undefined) return;
+      catalog.includedAccessories[idx] = val.trim();
+      orderDraft.includedAccessories = [...catalog.includedAccessories];
+      safeStorage.setItem(KEYS.CATALOG, JSON.stringify(catalog));
+      syncSettingsToFirebase();
+      renderOrderFormControls();
+    }
+
+    function removeIncludedCatalogItem(idx) {
+      if (catalog.includedAccessories.length <= 1) return;
+      catalog.includedAccessories.splice(idx, 1);
+      orderDraft.includedAccessories = [...catalog.includedAccessories];
+      safeStorage.setItem(KEYS.CATALOG, JSON.stringify(catalog));
+      syncSettingsToFirebase();
+      renderAdminControls();
+      renderOrderFormControls();
+    }
+
+    function addCatalogItem(groupKey) {
+      if (groupKey === 'includedAccessories') {
+        catalog.includedAccessories.push('新附贈配件');
+        orderDraft.includedAccessories = [...catalog.includedAccessories];
+      } else {
+        catalog[groupKey].push({ name: '新項目', price: 0 });
+      }
+      safeStorage.setItem(KEYS.CATALOG, JSON.stringify(catalog));
+      syncSettingsToFirebase();
+      renderAdminControls();
+      renderOrderFormControls();
+    }
+
+    function removeCatalogItem(groupKey, idx) {
+      if (catalog[groupKey].length <= 1) return;
+      catalog[groupKey].splice(idx, 1);
+      safeStorage.setItem(KEYS.CATALOG, JSON.stringify(catalog));
+      syncSettingsToFirebase();
+      renderAdminControls();
+      renderOrderFormControls();
+    }
+
+    // ==================== 師傅專屬工作台（隨車麻將 23 色庫存切換 + 待安裝訂單） ====================
+    function toggleTechTileStock(tKey, tileNum) {
+      if (!techTileStock[tKey]) techTileStock[tKey] = {};
+      const cur = techTileStock[tKey][tileNum] !== false;
+      techTileStock[tKey][tileNum] = !cur;
+      safeStorage.setItem(KEYS.TECH_TILES, JSON.stringify(techTileStock));
+      if (syncChannel) syncChannel.postMessage({ type: 'STOCK_UPDATED' });
+      syncSettingsToFirebase();
+
+      renderTileSelectors();
+      renderTechStockPanel();
+      renderAdminControls();
+      const tObj = DEFAULT_TILES_23.find(x => x.num === tileNum);
+      showToast('🀄 ' + tileNum + '號 ' + (tObj ? tObj.name : '') + ' 已切換為【' + (!cur ? '有貨' : '沒貨') + '】');
+    }
+
+    function renderTechStockPanel() {
+      if (!currentUser || currentUser.role !== 'tech') return;
+      const tKey = currentUser.techKey;
+      const stockMap = techTileStock[tKey] || {};
+      const grid = document.getElementById('tech-tiles-stock-grid');
+      const pill = document.getElementById('tech-stock-summary-pill');
+      const title = document.getElementById('tech-stock-panel-title');
+      if (!grid) return;
+
+      title.textContent = '🀄 【' + currentUser.name + '】隨車麻將 23 色庫存（點擊切換 有貨 / 沒貨）';
+      const inStockCount = DEFAULT_TILES_23.filter(t => stockMap[t.num] !== false).length;
+      pill.textContent = '有貨 ' + inStockCount + ' 色 / 沒貨 ' + (23 - inStockCount) + ' 色';
+
+      grid.innerHTML = DEFAULT_TILES_23.map(t => {
+        const inStock = stockMap[t.num] !== false;
+        return '<button type="button" onclick="toggleTechTileStock(\'' + tKey + '\',' + t.num + ')" ' +
+          'class="p-2.5 rounded-xl border-2 text-left transition flex items-center justify-between ' +
+          (inStock ? 'bg-white border-emerald-500 shadow-xs' : 'bg-slate-100 border-rose-300 opacity-70') + '">' +
+          '<div class="flex items-center gap-2">' +
+            '<span class="w-5 h-5 rounded-full border border-slate-400 shrink-0" style="background:' + t.hex + ';"></span>' +
+            '<span class="text-xs font-black text-slate-900">' + t.num + '號 ' + escapeHtml(t.name) + '</span>' +
+          '</div>' +
+          '<span class="text-[11px] font-black px-2 py-0.5 rounded ' + (inStock ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-600 text-white') + '">' +
+            (inStock ? '有貨' : '沒貨') +
+          '</span>' +
+        '</button>';
+      }).join('');
+    }
+
+    function renderTechWorkspace() {
+      if (!currentUser || currentUser.role !== 'tech') return;
+      renderTechStockPanel();
+
+      const tKey = currentUser.techKey;
+      const myOrders = orders
+        .filter(o => o.status !== 'completed' && o.techKey === tKey)
+        .sort((a, b) => (b.isEmergency ? 1 : 0) - (a.isEmergency ? 1 : 0));
+
+      const navBadge = document.getElementById('nav-tech-count');
+      if (navBadge) navBadge.textContent = myOrders.length;
+
+      const heading = document.getElementById('tech-orders-heading');
+      if (heading) heading.textContent = '🔧 【' + currentUser.name + '】待安裝任務單（共 ' + myOrders.length + ' 件）';
+
+      const grid = document.getElementById('tech-orders-grid');
+      if (!grid) return;
+
+      if (myOrders.length === 0) {
+        grid.innerHTML = '<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-400 font-bold">目前沒有指派給您的待安裝訂單 🎉</div>';
+        return;
+      }
+
+      grid.innerHTML = myOrders.map(o => {
+        const isCash = o.payment === '現金';
+        const incList = Array.isArray(o.includedAccessories) && o.includedAccessories.length > 0 ? o.includedAccessories : catalog.includedAccessories;
+        return (
+          '<div class="bg-white rounded-2xl border-2 ' + (o.isEmergency ? 'border-rose-500 ring-2 ring-rose-200' : 'border-[#0F2B5B]') + ' shadow-sm p-4 flex flex-col justify-between gap-3">' +
+            '<div class="space-y-2">' +
+              (o.isEmergency
+                ? '<div class="bg-rose-600 text-white px-3 py-1.5 rounded-xl text-xs font-black">🚨 急單通知：' + escapeHtml(o.emergencyReason || '優先安裝') + '</div>'
+                : '') +
+              '<div class="flex items-center justify-between border-b border-slate-100 pb-2">' +
+                '<span class="font-mono text-xs font-black text-[#0F2B5B]">' + escapeHtml(o.id) + '</span>' +
+                '<span class="text-xs font-black text-rose-600">' + (o.installDate ? '★ 指定日期：' + escapeHtml(o.installDate) : '建單日：' + escapeHtml(o.date)) + '</span>' +
+              '</div>' +
+              '<div class="flex items-baseline justify-between">' +
+                '<span class="text-lg font-black text-slate-900">' + escapeHtml(o.customerName) + '</span>' +
+                '<a href="tel:' + escapeHtml(o.phone) + '" class="text-sm font-black text-blue-600 underline">' + escapeHtml(o.phone) + '</a>' +
+              '</div>' +
+              '<div class="text-sm font-bold text-slate-800 bg-slate-50 p-2 rounded-xl border border-slate-200">📍 ' + escapeHtml(o.address) + '</div>' +
+              '<div class="text-xs text-slate-700 space-y-1">' +
+                '<div><strong>機型規格：</strong>' + escapeHtml(o.model) + ' / ' + escapeHtml(o.color) + ' / ' + escapeHtml(o.style) + ' / ' + escapeHtml(o.leg) + '</div>' +
+                '<div><strong>麻將椅：</strong>' + escapeHtml(o.chairModel) + '</div>' +
+                '<div><strong>麻將顏色：</strong><span class="font-black text-[#0F2B5B]">' + escapeHtml(o.tile1 + '、' + o.tile2) + '</span></div>' +
+                '<div><strong>附贈配件：</strong>' + escapeHtml(incList.join('、')) + '</div>' +
+                (o.notes ? '<div class="text-amber-800 bg-amber-50 p-2 rounded-lg"><strong>備註：</strong>' + escapeHtml(o.notes) + '</div>' : '') +
+              '</div>' +
+            '</div>' +
+            '<div class="space-y-2 pt-2 border-t border-slate-200">' +
+              '<div class="flex items-center justify-between bg-[#0F2B5B] text-white px-3.5 py-2.5 rounded-xl">' +
+                '<span class="text-xs font-black">' + (isCash ? '💵 現場代收現金' : '🏢 門市已收（' + escapeHtml(o.payment) + '）') + '</span>' +
+                '<span class="text-base font-black text-[#FFC800]">NT$ ' + Number(o.total || 0).toLocaleString() + '</span>' +
+              '</div>' +
+              '<button type="button" onclick="completeOrderById(\'' + escapeHtml(o.id) + '\')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow transition">' +
+                '✅ 安裝完成（歸檔並送出結算）' +
+              '</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    // ==================== 啟動初始化（含裝置自動登入檢查） ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('login-logo-holder').innerHTML = getMrMahjongLogoSVG(96, true);
+      document.getElementById('nav-logo-holder').innerHTML = getMrMahjongLogoSVG(48, true);
+      document.getElementById('paper-header-logo').innerHTML = getMrMahjongLogoSVG(74, false);
+      loadAllState();
+
+      try {
+        const savedSession = JSON.parse(safeStorage.getItem(KEYS.SESSION));
+        if (savedSession && savedSession.username) {
+          const matched = accountsList.find(
+            a => a.username.toLowerCase() === savedSession.username.toLowerCase() && a.password === savedSession.password
+          );
+          if (matched) {
+            currentUser = { ...matched };
+            enterAppWorkspace(true);
+          }
+        }
+      } catch (e) {}
+    });
+  </script>
+</body>
+</html>
