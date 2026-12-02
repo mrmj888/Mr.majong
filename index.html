@@ -597,7 +597,7 @@
                   <span id="sum-manual-discount-val">-NT$ 0</span>
                 </div>
                 <div class="pt-1.5 border-t border-slate-300 space-y-1">
-                  <div class="text-[11px] font-black text-slate-500">明細算式 (款式+桌腳形式+加購配件)+(運費+樓層費)=總額：</div>
+                  <div class="text-[11px] font-black text-slate-500">明細算式 1(款式+桌腳+加購) + 2(運費+樓層費) = 總額：</div>
                   <div id="sum-formula-detail" class="font-black text-xs text-[#0F2B5B] break-all"></div>
                 </div>
                 <div class="flex justify-between font-black text-sm text-[#0F2B5B] pt-1 border-t border-slate-200">
@@ -708,7 +708,10 @@
           <!-- 每日完工單量與現金明細報表 -->
           <div class="pt-3 border-t border-slate-200 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="text-base font-black text-[#0F2B5B]">📅 每日安裝單量與現金明細（點擊可展開當日各區明細）</h3>
+              <div>
+                <h3 class="text-base font-black text-[#0F2B5B]">📅 每日安裝單量與現金明細（點擊可展開當日各區裝機客人明細）</h3>
+                <p class="text-xs text-slate-500">點擊任意日期列或「🔍 查看當日明細」，立即展開當天裝了哪幾位客人、分區與現金／入帳區分</p>
+              </div>
               <select id="settlement-tech-select" onchange="renderSettlementAndSalesView()"
                 class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-black">
                 <option value="ALL">全部師傅（阿杰 + 阿齊）</option>
@@ -727,10 +730,23 @@
                     <th class="py-2.5 px-3 font-black text-center">現金單</th>
                     <th class="py-2.5 px-3 font-black text-right text-amber-300">代收現金（繳回老闆）</th>
                     <th class="py-2.5 px-3 font-black text-right text-emerald-300">門市入帳(轉/刷/分)</th>
+                    <th class="py-2.5 px-3 font-black text-center">當日明細</th>
                   </tr>
                 </thead>
                 <tbody id="daily-settlement-tbody" class="divide-y divide-slate-200 bg-white"></tbody>
               </table>
+            </div>
+
+            <!-- 當日裝機客人明細展開區 -->
+            <div id="daily-drilldown-panel" class="hidden bg-amber-50/80 border-2 border-amber-400 rounded-2xl p-4 sm:p-5 space-y-3">
+              <div class="flex items-center justify-between border-b border-amber-200 pb-2.5">
+                <h4 id="drilldown-title" class="font-black text-base text-[#0F2B5B]">🔍 當日安裝訂單明細</h4>
+                <button type="button" onclick="document.getElementById('daily-drilldown-panel').classList.add('hidden')"
+                  class="text-xs font-black text-slate-700 hover:text-slate-950 bg-white px-3 py-1 rounded-lg border border-slate-300">
+                  關閉明細 ✕
+                </button>
+              </div>
+              <div id="drilldown-orders-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
             </div>
           </div>
         </div>
@@ -820,6 +836,21 @@
             <button type="button" onclick="saveAnnouncementText('')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 text-slate-700">清除公告</button>
             <button type="button" onclick="saveAnnouncementText(document.getElementById('admin-announcement-input').value)" class="px-5 py-2 rounded-xl text-xs font-black bg-[#0F2B5B] text-[#FFC800]">發布公告</button>
           </div>
+        </div>
+
+        <!-- 麻將顏色有貨／缺貨選擇器 -->
+        <div class="bg-white rounded-2xl border-2 border-[#0F2B5B] shadow-sm p-4 sm:p-6 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-black text-[#0F2B5B]">🀄 麻將顏色有貨／缺貨選擇器</h3>
+              <p class="text-xs text-slate-500">切換任一師傅（阿杰／阿齊）的 23 色麻將有貨／缺貨狀態，即時同步全店</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="admin-stock-tab-ajie" onclick="setAdminStockTech('ajie')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-[#0F2B5B] text-[#FFC800]">阿杰（北/南）</button>
+              <button type="button" id="admin-stock-tab-aqi" onclick="setAdminStockTech('aqi')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700">阿齊（中/宜/新北）</button>
+            </div>
+          </div>
+          <div id="admin-tiles-stock-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2"></div>
         </div>
 
         <!-- 5. 動態商品款式與配件價格管理 -->
@@ -2176,23 +2207,10 @@
 
       const grandTotal = Math.max(0, machineAndChair + styleLegAddonsNet + shipAndFloor + paySurcharge - manualDiscount);
 
-      // 明細算式字串：(款式+桌腳形式+加購配件)+(運費+樓層費)=X
-      const styleTotalWithBase = machineAndChair + stylePrice;
-      const addonsNetDisplay = addonsPrice - comboRes.totalDiscount;
-      const addonsDisplayList = orderDraft.addons.map(n => {
-        const q = getAddonQty(n, orderDraft.addons, orderDraft.addonQuantities);
-        return (isCountableAddon(n) || q > 1) ? (n + 'x' + q) : n;
-      });
-      const addonsLabel = addonsDisplayList.length > 0
-        ? (addonsDisplayList.join('、') + (comboRes.totalDiscount > 0 ? '套組折後' : '') + ' $' + addonsNetDisplay.toLocaleString())
-        : '加購 $0';
-      const partsA = orderDraft.model + '/' + orderDraft.style + (chairPrice > 0 ? '+' + orderDraft.chairModel : '') + ' $' + styleTotalWithBase.toLocaleString() +
-        ' + ' + orderDraft.leg + ' $' + legPrice.toLocaleString() +
-        ' + ' + addonsLabel;
-      const partsB = '運費 $' + shipPrice.toLocaleString() + ' + 樓層費 $' + floorPrice.toLocaleString();
-      const extraSuffix = (paySurcharge > 0 ? (' + ' + orderDraft.payment + ' $' + paySurcharge.toLocaleString()) : '') +
-                          (manualDiscount > 0 ? (' - 折扣 $' + manualDiscount.toLocaleString()) : '');
-      const formulaStr = '(' + partsA + ') + (' + partsB + ')' + extraSuffix + ' = ' + grandTotal.toLocaleString();
+      // 簡化算式：1 (款式+桌腳形式+加購配件) + 2 (運費+樓層費) = X
+      const part1Val = stylePrice + legPrice + addonsPrice - comboRes.totalDiscount;
+      const part2Val = shipPrice + floorPrice;
+      const formulaStr = part1Val.toLocaleString() + ' + ' + part2Val.toLocaleString() + ' = ' + grandTotal.toLocaleString();
 
       document.getElementById('sum-machine-price').textContent = 'NT$ ' + machineAndChair.toLocaleString();
       document.getElementById('sum-combo-group-price').textContent = 'NT$ ' + (stylePrice + legPrice + addonsPrice).toLocaleString();
@@ -3176,19 +3194,9 @@
       const addonsNet = adPrice - comboRes.totalDiscount;
       const newTotal = Math.max(0, styleTotalWithBase + lPrice + addonsNet + selShip + selFloor + paySur - selDisc);
 
-      const addonsDisplayList = selAddons.map(n => {
-        const q = getAddonQty(n, selAddons, qtyMap);
-        return (isCountableAddon(n) || q > 1) ? (n + 'x' + q) : n;
-      });
-      const addonsLabel = addonsDisplayList.length > 0
-        ? (addonsDisplayList.join('、') + (comboRes.totalDiscount > 0 ? '套組折後' : '') + ' $' + addonsNet.toLocaleString())
-        : '加購 $0';
-      const partsA = selModel + '/' + selStyle + (chPrice > 0 ? '+' + selChair : '') + ' $' + styleTotalWithBase.toLocaleString() +
-        ' + ' + selLeg + ' $' + lPrice.toLocaleString() + ' + ' + addonsLabel;
-      const partsB = '運費 $' + selShip.toLocaleString() + ' + 樓層費 $' + selFloor.toLocaleString();
-      const extraSuffix = (paySur > 0 ? (' + ' + selPay + ' $' + paySur.toLocaleString()) : '') +
-                          (selDisc > 0 ? (' - 折扣 $' + selDisc.toLocaleString()) : '');
-      const formulaStr = '(' + partsA + ') + (' + partsB + ')' + extraSuffix + ' = ' + newTotal.toLocaleString();
+      const edPart1 = sPrice + lPrice + adPrice - comboRes.totalDiscount;
+      const edPart2 = selShip + selFloor;
+      const formulaStr = edPart1.toLocaleString() + ' + ' + edPart2.toLocaleString() + ' = ' + newTotal.toLocaleString();
 
       return { selModel, selColor, selStyle, selLeg, selChair, selAddons, qtyMap, selShip, selFloor, selPay, selDisc, comboRes, paySur, newTotal, formulaStr };
     }
@@ -3398,15 +3406,15 @@
         );
       }).join('');
 
-      // 3. 每日報表（分開本月單與跨月單）
+      // 3. 每日報表（分開本月單與跨月單，點擊可展開當日各區裝機客人明細）
       const filtered = techFilter === 'ALL' ? completedMonthOrders : completedMonthOrders.filter(o => o.techKey === techFilter);
       const dailyMap = {};
       filtered.forEach(o => {
         const d = o.completedDate || o.date;
         const fType = o.folderType === 'cross' ? '跨月單' : '本月單';
-        const key = d + '__' + fType + '__' + o.assignedTech;
+        const key = d + '__' + fType + '__' + o.techKey;
         if (!dailyMap[key]) {
-          dailyMap[key] = { date: d, fType, tech: o.assignedTech, units: 0, cashUnits: 0, cashAmt: 0, storeAmt: 0 };
+          dailyMap[key] = { date: d, fType, techKey: o.techKey, tech: o.assignedTech, units: 0, cashUnits: 0, cashAmt: 0, storeAmt: 0 };
         }
         dailyMap[key].units += 1;
         if (o.payment === '現金') {
@@ -3420,12 +3428,12 @@
       const rows = Object.values(dailyMap).sort((a, b) => b.date.localeCompare(a.date));
       const tbody = document.getElementById('daily-settlement-tbody');
       if (rows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-400 font-bold">此月份尚無已完工的安裝紀錄</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-400 font-bold">此月份尚無已完工的安裝紀錄</td></tr>';
         return;
       }
 
       tbody.innerHTML = rows.map(r =>
-        '<tr class="hover:bg-slate-50">' +
+        '<tr class="hover:bg-amber-50/70 cursor-pointer transition" onclick="openDailyDrilldown(\'' + escapeHtml(r.date) + '\', \'' + escapeHtml(r.fType) + '\', \'' + escapeHtml(r.techKey) + '\')">' +
           '<td class="py-2.5 px-3 font-bold">' + escapeHtml(r.date) + '</td>' +
           '<td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-xs font-black ' + (r.fType === '本月單' ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800') + '">' + r.fType + '</span></td>' +
           '<td class="py-2.5 px-3 font-black">' + escapeHtml(r.tech) + '</td>' +
@@ -3433,8 +3441,59 @@
           '<td class="py-2.5 px-3 text-center font-bold text-amber-700">' + r.cashUnits + ' 台</td>' +
           '<td class="py-2.5 px-3 text-right font-black text-rose-600">NT$ ' + r.cashAmt.toLocaleString() + '</td>' +
           '<td class="py-2.5 px-3 text-right font-bold text-emerald-700">NT$ ' + r.storeAmt.toLocaleString() + '</td>' +
+          '<td class="py-2.5 px-3 text-center">' +
+            '<button type="button" onclick="event.stopPropagation(); openDailyDrilldown(\'' + escapeHtml(r.date) + '\', \'' + escapeHtml(r.fType) + '\', \'' + escapeHtml(r.techKey) + '\')" ' +
+              'class="px-2.5 py-1 rounded-lg bg-[#FFC800] hover:opacity-90 text-[#0F2B5B] border border-[#0F2B5B] font-black text-xs">' +
+              '🔍 查看當日明細' +
+            '</button>' +
+          '</td>' +
         '</tr>'
       ).join('');
+    }
+
+    function openDailyDrilldown(dateStr, fTypeLabel, techKey) {
+      const panel = document.getElementById('daily-drilldown-panel');
+      const titleEl = document.getElementById('drilldown-title');
+      const listEl = document.getElementById('drilldown-orders-list');
+      if (!panel || !titleEl || !listEl) return;
+
+      const dayOrders = orders.filter(o => {
+        if (o.status !== 'completed') return false;
+        const d = o.completedDate || o.date;
+        const fType = o.folderType === 'cross' ? '跨月單' : '本月單';
+        return d === dateStr && fType === fTypeLabel && o.techKey === techKey;
+      });
+
+      const techName = techKey === 'aqi' ? '阿齊' : '阿杰';
+      titleEl.textContent = '🔍 ' + dateStr + '【' + fTypeLabel + '】師傅【' + techName + '】當日裝機客人明細（共 ' + dayOrders.length + ' 台）';
+
+      if (dayOrders.length === 0) {
+        listEl.innerHTML = '<div class="col-span-full text-xs font-bold text-slate-500 py-4 text-center">查無當日明細資料</div>';
+      } else {
+        listEl.innerHTML = dayOrders.map(o => {
+          const isCash = o.payment === '現金';
+          const reg = o.subRegion || detectRegionAndTech(o.address).subRegion;
+          return (
+            '<div class="bg-white rounded-xl p-3.5 border-2 ' + (isCash ? 'border-amber-400' : 'border-slate-200') + ' shadow-xs space-y-1.5">' +
+              '<div class="flex flex-wrap items-center justify-between gap-1">' +
+                '<span class="px-2 py-0.5 rounded text-xs font-black ' + (isCash ? 'bg-amber-300 text-slate-950' : 'bg-emerald-100 text-emerald-800') + '">' +
+                  (isCash ? '💵 現金單（師傅代收需繳回）' : '🏢 門市入帳（' + escapeHtml(o.payment) + '）') +
+                '</span>' +
+                '<span class="px-2 py-0.5 rounded text-xs font-black bg-[#0F2B5B] text-[#FFC800]">' + escapeHtml(reg) + ' 1台</span>' +
+              '</div>' +
+              '<div class="flex items-baseline justify-between pt-1">' +
+                '<span class="font-black text-slate-900 text-sm sm:text-base">' + escapeHtml(o.customerName) + ' <span class="text-xs font-mono text-slate-500">(' + escapeHtml(o.id) + ')</span></span>' +
+                '<span class="font-black text-base ' + (isCash ? 'text-rose-600' : 'text-emerald-700') + '">NT$ ' + Number(o.total || 0).toLocaleString() + '</span>' +
+              '</div>' +
+              '<div class="text-xs font-bold text-slate-600">📞 ' + escapeHtml(o.phone) + ' ｜ 📍 ' + escapeHtml(o.address) + '</div>' +
+              '<div class="text-xs font-bold text-slate-700">🀄 ' + escapeHtml(o.model) + ' / ' + escapeHtml(o.color) + ' / ' + escapeHtml(o.style) + ' / ' + escapeHtml(o.leg) + '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      panel.classList.remove('hidden');
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     // ==================== 師傅專屬作業區（分區顯示 + 南區滿5單通知 + 跨月單前10天提醒 + 隨車庫存切換） ====================
@@ -3599,10 +3658,56 @@
     }
 
     // ==================== 管理員後台渲染與儲存 ====================
+    let adminStockTargetTech = 'ajie';
+    function setAdminStockTech(key) {
+      adminStockTargetTech = key;
+      const bAjie = document.getElementById('admin-stock-tab-ajie');
+      const bAqi = document.getElementById('admin-stock-tab-aqi');
+      if (bAjie && bAqi) {
+        if (key === 'ajie') {
+          bAjie.className = 'px-3 py-1.5 rounded-xl text-xs font-black bg-[#0F2B5B] text-[#FFC800]';
+          bAqi.className = 'px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700';
+        } else {
+          bAqi.className = 'px-3 py-1.5 rounded-xl text-xs font-black bg-[#0F2B5B] text-[#FFC800]';
+          bAjie.className = 'px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700';
+        }
+      }
+      renderAdminTileStockGrid();
+    }
+
+    function renderAdminTileStockGrid() {
+      const grid = document.getElementById('admin-tiles-stock-grid');
+      if (!grid) return;
+      const list = techTilesMap[adminStockTargetTech] || DEFAULT_TILES_23;
+      grid.innerHTML = list.map((t, idx) =>
+        '<button type="button" onclick="toggleAdminTileStock(' + idx + ')" ' +
+          'class="p-2 rounded-xl border-2 text-left transition flex items-center justify-between ' +
+          (t.inStock ? 'bg-white border-emerald-500' : 'bg-slate-100 border-slate-300 opacity-60') + '">' +
+          '<div class="flex items-center gap-1.5">' +
+            '<span class="w-4 h-4 rounded-full border border-slate-400 shrink-0" style="background:' + t.hex + ';"></span>' +
+            '<span class="text-xs font-black">' + t.num + '.' + escapeHtml(t.name) + '</span>' +
+          '</div>' +
+          '<span class="text-[10px] font-black px-1.5 py-0.5 rounded ' + (t.inStock ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700') + '">' +
+            (t.inStock ? '有貨' : '缺貨') +
+          '</span>' +
+        '</button>'
+      ).join('');
+    }
+
+    async function toggleAdminTileStock(idx) {
+      if (!techTilesMap[adminStockTargetTech]) techTilesMap[adminStockTargetTech] = JSON.parse(JSON.stringify(DEFAULT_TILES_23));
+      techTilesMap[adminStockTargetTech][idx].inStock = !techTilesMap[adminStockTargetTech][idx].inStock;
+      await syncMetaToFirebase();
+      renderAdminTileStockGrid();
+      renderTileSelectors();
+      showToast('已更新麻將顏色有貨／缺貨狀態');
+    }
+
     function renderAdminControls() {
       document.getElementById('admin-card-surcharge').value = cardSurcharge;
       document.getElementById('admin-installment-surcharge').value = installmentSurcharge;
       document.getElementById('admin-announcement-input').value = announcementText;
+      renderAdminTileStockGrid();
 
       // 帳號表格（僅最高權限帳號看得到此區塊）
       if (currentUser && currentUser.role === 'super_admin') {
@@ -3622,8 +3727,6 @@
       }
 
       // 套組優惠清單
-      const legOptsHtml = catalog.legs.map(l => '<option value="' + escapeHtml(l.name) + '">' + escapeHtml(l.name) + '</option>').join('');
-      const addonOptsHtml = catalog.addons.map(a => '<option value="' + escapeHtml(a.name) + '">' + escapeHtml(a.name) + '</option>').join('');
 
       document.getElementById('admin-combo-rules-list').innerHTML = comboRules.map((rule, idx) =>
         '<div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-300 grid grid-cols-1 sm:grid-cols-5 gap-2 items-center">' +
