@@ -88,11 +88,9 @@ document.addEventListener('click',function(event){
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;family=Noto+Sans+TC:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <!-- Firebase Compat SDK（貼上 firebaseConfig 後自動啟用跨裝置即時資料庫） -->
+  <!-- Firebase Compat SDK（已內建核心設定，開啟即自動即時同步） -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <!-- Google Identity Services（可選 OAuth 自動記憶授權） -->
-  <script src="https://accounts.google.com/gsi/client" async="" defer=""></script>
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -185,25 +183,25 @@ document.addEventListener('click',function(event){
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
-<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.fixed{position:fixed}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.bottom-5{bottom:1.25rem}.left-4{left:1rem}.right-4{right:1rem}.top-0{top:0px}.z-40{z-index:40}.z-\[10000\]{z-index:10000}.z-\[9000\]{z-index:9000}.z-\[9100\]{z-index:9100}.z-\[9500\]{z-index:9500}.mx-auto{margin-left:auto;margin-right:auto}.my-auto{margin-top:auto;margin-bottom:auto}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-2{margin-bottom:0.5rem}.mb-3{margin-bottom:0.75rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.ml-1{margin-left:0.25rem}.mr-1{margin-right:0.25rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-2{margin-top:0.5rem}.mr-2{margin-right:0.5rem}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-2{height:0.5rem}.h-2\.5{height:0.625rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-8{height:2rem}.h-full{height:100%}.max-h-\[70vh\]{max-height:70vh}.max-h-\[75vh\]{max-height:75vh}.max-h-\[80vh\]{max-height:80vh}.min-h-screen{min-height:100vh}.w-1\/3{width:33.333333%}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-14{width:3.5rem}.w-2{width:0.5rem}.w-2\.5{width:0.625rem}.w-20{width:5rem}.w-24{width:6rem}.w-28{width:7rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-8{width:2rem}.w-full{width:100%}.min-w-0{min-width:0px}.max-w-2xl{max-width:42rem}.max-w-4xl{max-width:56rem}.max-w-7xl{max-width:80rem}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.origin-top{transform-origin:top}.scale-\[1\.03\]{--tw-scale-x:1.03;--tw-scale-y:1.03;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.resize-none{resize:none}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.flex-row{flex-direction:row}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.gap-x-4{column-gap:1rem}.gap-y-1{row-gap:0.25rem}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}.whitespace-pre-line{white-space:pre-line}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.rounded-tr-2xl{border-top-right-radius:1rem}.border{border-width:1px}.border-2{border-width:2px}.border-4{border-width:4px}.border-b-2{border-bottom-width:2px}.border-b-4{border-bottom-width:4px}.border-l-2{border-left-width:2px}.border-r-2{border-right-width:2px}.border-t{border-top-width:1px}.border-t-2{border-top-width:2px}.border-b{border-bottom-width:1px}.border-dashed{border-style:dashed}.border-\[\#0F2B5B\]{--tw-border-opacity:1;border-color:rgb(15 43 91 / var(--tw-border-opacity, 1))}.border-\[\#FFC800\]{--tw-border-opacity:1;border-color:rgb(255 200 0 / var(--tw-border-opacity, 1))}.border-amber-300{--tw-border-opacity:1;border-color:rgb(252 211 77 / var(--tw-border-opacity, 1))}.border-emerald-400{--tw-border-opacity:1;border-color:rgb(52 211 153 / var(--tw-border-opacity, 1))}.border-emerald-400\/40{border-color:rgb(52 211 153 / 0.4)}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.border-white\/10{border-color:rgb(255 255 255 / 0.1)}.border-white\/20{border-color:rgb(255 255 255 / 0.2)}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-emerald-500{--tw-border-opacity:1;border-color:rgb(16 185 129 / var(--tw-border-opacity, 1))}.border-indigo-300{--tw-border-opacity:1;border-color:rgb(165 180 252 / var(--tw-border-opacity, 1))}.border-rose-300{--tw-border-opacity:1;border-color:rgb(253 164 175 / var(--tw-border-opacity, 1))}.border-rose-400{--tw-border-opacity:1;border-color:rgb(251 113 133 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-400{--tw-border-opacity:1;border-color:rgb(148 163 184 / var(--tw-border-opacity, 1))}.border-slate-400\/60{border-color:rgb(148 163 184 / 0.6)}.bg-\[\#0A1F44\]{--tw-bg-opacity:1;background-color:rgb(10 31 68 / var(--tw-bg-opacity, 1))}.bg-\[\#0F2B5B\]{--tw-bg-opacity:1;background-color:rgb(15 43 91 / var(--tw-bg-opacity, 1))}.bg-\[\#FFC800\]{--tw-bg-opacity:1;background-color:rgb(255 200 0 / var(--tw-bg-opacity, 1))}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.bg-amber-50\/60{background-color:rgb(255 251 235 / 0.6)}.bg-amber-50\/80{background-color:rgb(255 251 235 / 0.8)}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.bg-emerald-400{--tw-bg-opacity:1;background-color:rgb(52 211 153 / var(--tw-bg-opacity, 1))}.bg-emerald-500\/20{background-color:rgb(16 185 129 / 0.2)}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-rose-600\/90{background-color:rgb(225 29 72 / 0.9)}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-900\/60{background-color:rgb(15 23 42 / 0.6)}.bg-slate-900\/75{background-color:rgb(15 23 42 / 0.75)}.bg-transparent{background-color:transparent}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/10{background-color:rgb(255 255 255 / 0.1)}.bg-white\/15{background-color:rgb(255 255 255 / 0.15)}.bg-white\/20{background-color:rgb(255 255 255 / 0.2)}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-indigo-50{--tw-bg-opacity:1;background-color:rgb(238 242 255 / var(--tw-bg-opacity, 1))}.bg-rose-100{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-1\.5{padding:0.375rem}.\!px-3{padding-left:0.75rem !important;padding-right:0.75rem !important}.\!py-1{padding-top:0.25rem !important;padding-bottom:0.25rem !important}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.py-4{padding-top:1rem;padding-bottom:1rem}.\!px-2\.5{padding-left:0.625rem !important;padding-right:0.625rem !important}.pb-1{padding-bottom:0.25rem}.pb-1\.5{padding-bottom:0.375rem}.pb-4{padding-bottom:1rem}.pt-1{padding-top:0.25rem}.pt-1\.5{padding-top:0.375rem}.pt-2{padding-top:0.5rem}.pt-2\.5{padding-top:0.625rem}.pt-3{padding-top:0.75rem}.pb-2{padding-bottom:0.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.align-top{vertical-align:top}.align-middle{vertical-align:middle}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.\!text-xs{font-size:0.75rem !important;line-height:1rem !important}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-\[10px\]{font-size:10px}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-\[0\.14em\]{letter-spacing:0.14em}.tracking-wide{letter-spacing:0.025em}.tracking-wider{letter-spacing:0.05em}.tracking-widest{letter-spacing:0.1em}.text-\[\#0F2B5B\]{--tw-text-opacity:1;color:rgb(15 43 91 / var(--tw-text-opacity, 1))}.text-\[\#FFC800\]{--tw-text-opacity:1;color:rgb(255 200 0 / var(--tw-text-opacity, 1))}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70 / var(--tw-text-opacity, 1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-indigo-800{--tw-text-opacity:1;color:rgb(55 48 163 / var(--tw-text-opacity, 1))}.text-rose-700{--tw-text-opacity:1;color:rgb(190 18 60 / var(--tw-text-opacity, 1))}.text-rose-800{--tw-text-opacity:1;color:rgb(159 18 57 / var(--tw-text-opacity, 1))}.accent-\[\#0F2B5B\]{accent-color:#0F2B5B}.accent-rose-600{accent-color:#e11d48}.opacity-95{opacity:0.95}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.outline-none{outline:2px solid transparent;outline-offset:2px}.ring-2{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.ring-\[\#0F2B5B\]{--tw-ring-opacity:1;--tw-ring-color:rgb(15 43 91 / var(--tw-ring-opacity, 1))}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.hover\:bg-amber-100\/70:hover{background-color:rgb(254 243 199 / 0.7)}.hover\:bg-amber-200:hover{--tw-bg-opacity:1;background-color:rgb(253 230 138 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-50:hover{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-600:hover{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.hover\:bg-white\/10:hover{background-color:rgb(255 255 255 / 0.1)}.hover\:bg-white\/20:hover{background-color:rgb(255 255 255 / 0.2)}.hover\:bg-blue-100:hover{--tw-bg-opacity:1;background-color:rgb(219 234 254 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:text-slate-800:hover{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:text-rose-800:hover{--tw-text-opacity:1;color:rgb(159 18 57 / var(--tw-text-opacity, 1))}.hover\:underline:hover{-webkit-text-decoration-line:underline;text-decoration-line:underline}.hover\:opacity-95:hover{opacity:0.95}.hover\:opacity-100:hover{opacity:1}.focus\:border-\[\#0F2B5B\]:focus{--tw-border-opacity:1;border-color:rgb(15 43 91 / var(--tw-border-opacity, 1))}.focus\:bg-\[\#FFC800\]\/25:focus{background-color:rgb(255 200 0 / 0.25)}.focus\:bg-amber-50\/40:focus{background-color:rgb(255 251 235 / 0.4)}.active\:scale-\[0\.99\]:active{--tw-scale-x:0.99;--tw-scale-y:0.99;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@media (min-width: 640px){.sm\:left-auto{left:auto}.sm\:block{display:block}.sm\:w-20{width:5rem}.sm\:w-24{width:6rem}.sm\:w-28{width:7rem}.sm\:max-w-sm{max-width:24rem}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.sm\:grid-cols-5{grid-template-columns:repeat(5, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:flex-col{flex-direction:column}.sm\:gap-2{gap:0.5rem}.sm\:self-end{align-self:flex-end}.sm\:border-l{border-left-width:1px}.sm\:border-t-0{border-top-width:0px}.sm\:p-2\.5{padding:0.625rem}.sm\:p-4{padding:1rem}.sm\:p-5{padding:1.25rem}.sm\:p-6{padding:1.5rem}.sm\:p-8{padding:2rem}.sm\:px-3{padding-left:0.75rem;padding-right:0.75rem}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:py-6{padding-top:1.5rem;padding-bottom:1.5rem}.sm\:pl-3{padding-left:0.75rem}.sm\:pt-0{padding-top:0px}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 768px){.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.md\:grid-cols-6{grid-template-columns:repeat(6, minmax(0, 1fr))}.md\:p-8{padding:2rem}}@media (min-width: 1024px){.lg\:col-span-4{grid-column:span 4 / span 4}.lg\:col-span-8{grid-column:span 8 / span 8}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.lg\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}}</style><style id="googleidentityservice_button_styles">.qJTHM{-moz-user-select:none;-webkit-user-select:none;-ms-user-select:none;color:#202124;direction:ltr;-webkit-touch-callout:none;font-family:Roboto-Regular,arial,sans-serif;-webkit-font-smoothing:antialiased;font-weight:400;margin:0;overflow:hidden;-webkit-text-size-adjust:100%}.ynRLnc{left:-9999px;position:absolute;top:-9999px}.L6cTce{display:none}.bltWBb{overflow-wrap:break-word;word-break:break-word}.hSRGPd{color:#1a73e8;cursor:pointer;font-weight:500;text-decoration:none}.Bz112c-W3lGp{height:16px;width:16px}.Bz112c-E3DyYd{height:20px;width:20px}.Bz112c-r9oPif{height:24px;width:24px}.Bz112c-u2z5K{height:36px;width:36px}.Bz112c-uaxL4e{border-radius:10px}.LgbsSe-Bz112c{display:block}.S9gUrf-YoZ4jf{border:none;margin:0;padding:0}.S9gUrf-YoZ4jf *{border:none;margin:0;padding:0}.fFW7wc-ibnC6b>.aZ2wEe>div{border-color:#4285f4}.P1ekSe-ZMv3u{transition:height .2s linear}.P1ekSe-ZMv3u>div:first-child{background-color:#1a73e8!important;transition:width .3s linear}.P1ekSe-ZMv3u>div:nth-child(2){background-image:linear-gradient(90deg,rgba(255,255,255,.7),rgba(255,255,255,.7)),linear-gradient(90deg,#1a73e8,#1a73e8)!important}.P1ekSe-ZMv3u>div:nth-child(3){background-image:linear-gradient(90deg,rgba(255,255,255,.7),rgba(255,255,255,.7)),linear-gradient(90deg,#1a73e8,#1a73e8)!important}.haAclf{display:inline-block}.nsm7Bb-HzV7m-LgbsSe{border-radius:4px;box-sizing:border-box;transition:background-color .218s,border-color .218s;-moz-user-select:none;-webkit-user-select:none;-ms-user-select:none;-webkit-appearance:none;background-color:#fff;background-image:none;border:1px solid #dadce0;color:#3c4043;cursor:pointer;font-family:Google Sans,arial,sans-serif;font-size:.875rem;height:40px;letter-spacing:.25px;outline:none;overflow:hidden;padding:0 12px;position:relative;text-align:center;vertical-align:middle;white-space:nowrap;width:auto}.nsm7Bb-HzV7m-LgbsSe.TzA9Ye-LgbsSe{font-size:14px}@media screen and (-ms-high-contrast:active){.nsm7Bb-HzV7m-LgbsSe{border:2px solid windowText;color:windowText}}@media screen and (preferes-contrast:more){.nsm7Bb-HzV7m-LgbsSe{color:#000}}.nsm7Bb-HzV7m-LgbsSe.pSzOP-SxQuSe{font-size:.875rem;height:32px;letter-spacing:.25px;padding:0 10px}.nsm7Bb-HzV7m-LgbsSe.pSzOP-SxQuSe.TzA9Ye-LgbsSe{font-size:14px}.nsm7Bb-HzV7m-LgbsSe.purZT-SxQuSe{font-size:.6875rem;height:20px;letter-spacing:.3px;padding:0 8px}.nsm7Bb-HzV7m-LgbsSe.purZT-SxQuSe.TzA9Ye-LgbsSe{font-size:11px}.nsm7Bb-HzV7m-LgbsSe.Bz112c-LgbsSe{padding:0;width:40px}.nsm7Bb-HzV7m-LgbsSe.Bz112c-LgbsSe.pSzOP-SxQuSe{width:32px}.nsm7Bb-HzV7m-LgbsSe.Bz112c-LgbsSe.purZT-SxQuSe{width:20px}.nsm7Bb-HzV7m-LgbsSe.JGcpL-RbRzK{border-radius:20px}.nsm7Bb-HzV7m-LgbsSe.JGcpL-RbRzK.pSzOP-SxQuSe{border-radius:16px}.nsm7Bb-HzV7m-LgbsSe.JGcpL-RbRzK.purZT-SxQuSe{border-radius:10px}.nsm7Bb-HzV7m-LgbsSe.i5vt6e-to915-Ia7Qfc{border:1px solid #8e918f;background-color:#131314;color:#e3e3e3}.nsm7Bb-HzV7m-LgbsSe.MFS4be-Ia7Qfc{border:none;color:#fff}.nsm7Bb-HzV7m-LgbsSe.MFS4be-v3pZbf-Ia7Qfc{background-color:#1a73e8}.nsm7Bb-HzV7m-LgbsSe.MFS4be-JaPV2b-Ia7Qfc{background-color:#202124;color:#e8eaed}@media screen and (prefers-contrast:more){.nsm7Bb-HzV7m-LgbsSe.MFS4be-JaPV2b-Ia7Qfc{color:#fff}}.nsm7Bb-HzV7m-LgbsSe .nsm7Bb-HzV7m-LgbsSe-Bz112c{height:18px;margin-right:8px;min-width:18px;width:18px}.nsm7Bb-HzV7m-LgbsSe.pSzOP-SxQuSe .nsm7Bb-HzV7m-LgbsSe-Bz112c{height:14px;min-width:14px;width:14px}.nsm7Bb-HzV7m-LgbsSe.purZT-SxQuSe .nsm7Bb-HzV7m-LgbsSe-Bz112c{height:10px;min-width:10px;width:10px}.nsm7Bb-HzV7m-LgbsSe.jVeSEe .nsm7Bb-HzV7m-LgbsSe-Bz112c{margin-left:8px;margin-right:-4px}.nsm7Bb-HzV7m-LgbsSe.Bz112c-LgbsSe .nsm7Bb-HzV7m-LgbsSe-Bz112c{margin:0;padding:10px}.nsm7Bb-HzV7m-LgbsSe.Bz112c-LgbsSe.pSzOP-SxQuSe .nsm7Bb-HzV7m-LgbsSe-Bz112c{padding:8px}.nsm7Bb-HzV7m-LgbsSe.Bz112c-LgbsSe.purZT-SxQuSe .nsm7Bb-HzV7m-LgbsSe-Bz112c{padding:4px}.nsm7Bb-HzV7m-LgbsSe .nsm7Bb-HzV7m-LgbsSe-Bz112c-haAclf{border-top-left-radius:3px;border-bottom-left-radius:3px;display:flex;justify-content:center;align-items:center;background-color:#fff;height:36px;margin-left:-10px;margin-right:12px;min-width:36px;width:36px}.nsm7Bb-HzV7m-LgbsSe .nsm7Bb-HzV7m-LgbsSe-Bz112c-haAclf .nsm7Bb-HzV7m-LgbsSe-Bz112c,.nsm7Bb-HzV7m-LgbsSe.Bz112c-LgbsSe .nsm7Bb-HzV7m-LgbsSe-Bz112c-haAclf .nsm7Bb-HzV7m-LgbsSe-Bz112c{margin:0;padding:0}.nsm7Bb-HzV7m-LgbsSe.pSzOP-SxQuSe .nsm7Bb-HzV7m-LgbsSe-Bz112c-haAclf{height:28px;margin-left:-8px;margin-right:10px;min-width:28px;width:28px}.nsm7Bb-HzV7m-LgbsSe.purZT-SxQuSe .nsm7Bb-HzV7m-LgbsSe-Bz112c-haAclf{height:16px;margin-left:-6px;margin-right:8px;min-width:16px;width:16px}.nsm7Bb-HzV7m-LgbsSe.Bz112c-LgbsSe .nsm7Bb-HzV7m-LgbsSe-Bz112c-haAclf{border-radius:3px;margin-left:2px;margin-right:0;padding:0}.nsm7Bb-HzV7m-LgbsSe.JGcpL-RbRzK .nsm7Bb-HzV7m-LgbsSe-Bz112c-haAclf{border-radius:18px}.nsm7Bb-HzV7m-LgbsSe.pSzOP-SxQuSe.JGcpL-RbRzK .nsm7Bb-HzV7m-LgbsSe-Bz112c-haAclf{border-radius:14px}.nsm7Bb-HzV7m-LgbsSe.purZT-SxQuSe.JGcpL-RbRzK .nsm7Bb-HzV7m-LgbsSe-Bz112c-haAclf{border-radius:8px}.nsm7Bb-HzV7m-LgbsSe .nsm7Bb-HzV7m-LgbsSe-bN97Pc-sM5MNb{display:flex;align-items:center;flex-direction:row;justify-content:space-between;flex-wrap:nowrap;height:100%;position:relative;width:100%}.nsm7Bb-HzV7m-LgbsSe .oXtfBe-l4eHX{justify-content:center}.nsm7Bb-HzV7m-LgbsSe .nsm7Bb-HzV7m-LgbsSe-BPrWId{flex-grow:1;font-family:Google Sans,arial,sans-serif;font-weight:500;overflow:hidden;text-overflow:ellipsis;vertical-align:top}.nsm7Bb-HzV7m-LgbsSe.purZT-SxQuSe .nsm7Bb-HzV7m-LgbsSe-BPrWId{font-weight:300}.nsm7Bb-HzV7m-LgbsSe .oXtfBe-l4eHX .nsm7Bb-HzV7m-LgbsSe-BPrWId{flex-grow:0}.nsm7Bb-HzV7m-LgbsSe .nsm7Bb-HzV7m-LgbsSe-MJoBVe{transition:background-color .218s;bottom:0;left:0;position:absolute;right:0;top:0}.nsm7Bb-HzV7m-LgbsSe:focus,.nsm7Bb-HzV7m-LgbsSe:hover{box-shadow:none;border-color:rgb(210,227,252);outline:none}.nsm7Bb-HzV7m-LgbsSe:focus-within{outline:2px solid #00639b;border-color:transparent}.nsm7Bb-HzV7m-LgbsSe:hover .nsm7Bb-HzV7m-LgbsSe-MJoBVe{background:rgba(66,133,244,.08)}.nsm7Bb-HzV7m-LgbsSe:active .nsm7Bb-HzV7m-LgbsSe-MJoBVe,.nsm7Bb-HzV7m-LgbsSe:focus .nsm7Bb-HzV7m-LgbsSe-MJoBVe{background:rgba(66,133,244,.1)}.nsm7Bb-HzV7m-LgbsSe.i5vt6e-to915-Ia7Qfc:hover .nsm7Bb-HzV7m-LgbsSe-MJoBVe{background:rgba(255,255,255,.08)}.nsm7Bb-HzV7m-LgbsSe.i5vt6e-to915-Ia7Qfc:active .nsm7Bb-HzV7m-LgbsSe-MJoBVe,.nsm7Bb-HzV7m-LgbsSe.i5vt6e-to915-Ia7Qfc:focus .nsm7Bb-HzV7m-LgbsSe-MJoBVe{background:rgba(255,255,255,.12)}.nsm7Bb-HzV7m-LgbsSe.MFS4be-Ia7Qfc:hover .nsm7Bb-HzV7m-LgbsSe-MJoBVe{background:rgba(255,255,255,.24)}.nsm7Bb-HzV7m-LgbsSe.MFS4be-Ia7Qfc:active .nsm7Bb-HzV7m-LgbsSe-MJoBVe,.nsm7Bb-HzV7m-LgbsSe.MFS4be-Ia7Qfc:focus .nsm7Bb-HzV7m-LgbsSe-MJoBVe{background:rgba(255,255,255,.32)}.nsm7Bb-HzV7m-LgbsSe .n1UuX-DkfjY{border-radius:50%;display:flex;height:20px;margin-left:-4px;margin-right:8px;min-width:20px;width:20px}.nsm7Bb-HzV7m-LgbsSe.jVeSEe .nsm7Bb-HzV7m-LgbsSe-BPrWId{font-family:Roboto;font-size:12px;text-align:left}.nsm7Bb-HzV7m-LgbsSe.jVeSEe .nsm7Bb-HzV7m-LgbsSe-BPrWId .K4efff .fmcmS,.nsm7Bb-HzV7m-LgbsSe.jVeSEe .nsm7Bb-HzV7m-LgbsSe-BPrWId .ssJRIf{overflow:hidden;text-overflow:ellipsis}.nsm7Bb-HzV7m-LgbsSe.jVeSEe .nsm7Bb-HzV7m-LgbsSe-BPrWId .K4efff{display:flex;align-items:center;color:#5f6368;fill:#5f6368;font-size:11px;font-weight:400}.nsm7Bb-HzV7m-LgbsSe.jVeSEe.i5vt6e-to915-Ia7Qfc .nsm7Bb-HzV7m-LgbsSe-BPrWId .K4efff{color:#c4c7c5;fill:#c4c7c5}.nsm7Bb-HzV7m-LgbsSe.jVeSEe.MFS4be-Ia7Qfc .nsm7Bb-HzV7m-LgbsSe-BPrWId .K4efff{color:#e8eaed;fill:#e8eaed}@media screen and (prefers-contrast:more){.nsm7Bb-HzV7m-LgbsSe.jVeSEe .nsm7Bb-HzV7m-LgbsSe-BPrWId .K4efff,.nsm7Bb-HzV7m-LgbsSe.jVeSEe.MFS4be-Ia7Qfc .nsm7Bb-HzV7m-LgbsSe-BPrWId .K4efff{color:#000;fill:#000}}.nsm7Bb-HzV7m-LgbsSe.jVeSEe .nsm7Bb-HzV7m-LgbsSe-BPrWId .K4efff .Bz112c{height:18px;margin:-3px -3px -3px 2px;min-width:18px;width:18px}.nsm7Bb-HzV7m-LgbsSe.jVeSEe .nsm7Bb-HzV7m-LgbsSe-Bz112c-haAclf{border-top-left-radius:0;border-bottom-left-radius:0;border-top-right-radius:3px;border-bottom-right-radius:3px;margin-left:12px;margin-right:-10px}.nsm7Bb-HzV7m-LgbsSe.jVeSEe.JGcpL-RbRzK .nsm7Bb-HzV7m-LgbsSe-Bz112c-haAclf{border-radius:18px}.L5Fo6c-sM5MNb{border:0;display:block;left:0;position:relative;top:0}.L5Fo6c-bF1uUb{border-radius:4px;bottom:0;cursor:pointer;left:0;position:absolute;right:0;top:0}.L5Fo6c-bF1uUb:focus{border:none;outline:none}sentinel{}</style><style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.fixed{position:fixed}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.bottom-5{bottom:1.25rem}.left-4{left:1rem}.right-4{right:1rem}.top-0{top:0px}.z-40{z-index:40}.z-\[10000\]{z-index:10000}.z-\[9000\]{z-index:9000}.z-\[9100\]{z-index:9100}.z-\[9500\]{z-index:9500}.mx-auto{margin-left:auto;margin-right:auto}.my-auto{margin-top:auto;margin-bottom:auto}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-2{margin-bottom:0.5rem}.mb-3{margin-bottom:0.75rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.ml-1{margin-left:0.25rem}.mr-1{margin-right:0.25rem}.mr-2{margin-right:0.5rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-2{margin-top:0.5rem}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-2{height:0.5rem}.h-2\.5{height:0.625rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-8{height:2rem}.h-full{height:100%}.max-h-\[70vh\]{max-height:70vh}.max-h-\[75vh\]{max-height:75vh}.max-h-\[80vh\]{max-height:80vh}.min-h-screen{min-height:100vh}.w-1\/3{width:33.333333%}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-14{width:3.5rem}.w-2{width:0.5rem}.w-2\.5{width:0.625rem}.w-20{width:5rem}.w-24{width:6rem}.w-28{width:7rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-8{width:2rem}.w-full{width:100%}.min-w-0{min-width:0px}.max-w-2xl{max-width:42rem}.max-w-4xl{max-width:56rem}.max-w-7xl{max-width:80rem}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.origin-top{transform-origin:top}.scale-\[1\.03\]{--tw-scale-x:1.03;--tw-scale-y:1.03;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.resize-none{resize:none}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.flex-row{flex-direction:row}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.gap-x-4{column-gap:1rem}.gap-y-1{row-gap:0.25rem}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}.whitespace-pre-line{white-space:pre-line}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.rounded-tr-2xl{border-top-right-radius:1rem}.border{border-width:1px}.border-2{border-width:2px}.border-4{border-width:4px}.border-b{border-bottom-width:1px}.border-b-2{border-bottom-width:2px}.border-b-4{border-bottom-width:4px}.border-l-2{border-left-width:2px}.border-r-2{border-right-width:2px}.border-t{border-top-width:1px}.border-t-2{border-top-width:2px}.border-dashed{border-style:dashed}.border-\[\#0F2B5B\]{--tw-border-opacity:1;border-color:rgb(15 43 91 / var(--tw-border-opacity, 1))}.border-\[\#FFC800\]{--tw-border-opacity:1;border-color:rgb(255 200 0 / var(--tw-border-opacity, 1))}.border-amber-300{--tw-border-opacity:1;border-color:rgb(252 211 77 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-emerald-400{--tw-border-opacity:1;border-color:rgb(52 211 153 / var(--tw-border-opacity, 1))}.border-emerald-400\/40{border-color:rgb(52 211 153 / 0.4)}.border-emerald-500{--tw-border-opacity:1;border-color:rgb(16 185 129 / var(--tw-border-opacity, 1))}.border-indigo-300{--tw-border-opacity:1;border-color:rgb(165 180 252 / var(--tw-border-opacity, 1))}.border-rose-300{--tw-border-opacity:1;border-color:rgb(253 164 175 / var(--tw-border-opacity, 1))}.border-rose-400{--tw-border-opacity:1;border-color:rgb(251 113 133 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-slate-400{--tw-border-opacity:1;border-color:rgb(148 163 184 / var(--tw-border-opacity, 1))}.border-slate-400\/60{border-color:rgb(148 163 184 / 0.6)}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.border-white\/10{border-color:rgb(255 255 255 / 0.1)}.border-white\/20{border-color:rgb(255 255 255 / 0.2)}.bg-\[\#0A1F44\]{--tw-bg-opacity:1;background-color:rgb(10 31 68 / var(--tw-bg-opacity, 1))}.bg-\[\#0F2B5B\]{--tw-bg-opacity:1;background-color:rgb(15 43 91 / var(--tw-bg-opacity, 1))}.bg-\[\#FFC800\]{--tw-bg-opacity:1;background-color:rgb(255 200 0 / var(--tw-bg-opacity, 1))}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-amber-50\/60{background-color:rgb(255 251 235 / 0.6)}.bg-amber-50\/80{background-color:rgb(255 251 235 / 0.8)}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.bg-emerald-400{--tw-bg-opacity:1;background-color:rgb(52 211 153 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-emerald-500\/20{background-color:rgb(16 185 129 / 0.2)}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-indigo-50{--tw-bg-opacity:1;background-color:rgb(238 242 255 / var(--tw-bg-opacity, 1))}.bg-rose-100{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.bg-rose-600\/90{background-color:rgb(225 29 72 / 0.9)}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-900\/60{background-color:rgb(15 23 42 / 0.6)}.bg-slate-900\/75{background-color:rgb(15 23 42 / 0.75)}.bg-transparent{background-color:transparent}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/10{background-color:rgb(255 255 255 / 0.1)}.bg-white\/15{background-color:rgb(255 255 255 / 0.15)}.bg-white\/20{background-color:rgb(255 255 255 / 0.2)}.p-1\.5{padding:0.375rem}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.\!px-2\.5{padding-left:0.625rem !important;padding-right:0.625rem !important}.\!px-3{padding-left:0.75rem !important;padding-right:0.75rem !important}.\!py-1{padding-top:0.25rem !important;padding-bottom:0.25rem !important}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.py-4{padding-top:1rem;padding-bottom:1rem}.pb-1{padding-bottom:0.25rem}.pb-1\.5{padding-bottom:0.375rem}.pb-2{padding-bottom:0.5rem}.pb-4{padding-bottom:1rem}.pt-1{padding-top:0.25rem}.pt-1\.5{padding-top:0.375rem}.pt-2{padding-top:0.5rem}.pt-2\.5{padding-top:0.625rem}.pt-3{padding-top:0.75rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.align-top{vertical-align:top}.align-middle{vertical-align:middle}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.\!text-xs{font-size:0.75rem !important;line-height:1rem !important}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-\[0\.14em\]{letter-spacing:0.14em}.tracking-wide{letter-spacing:0.025em}.tracking-wider{letter-spacing:0.05em}.tracking-widest{letter-spacing:0.1em}.text-\[\#0F2B5B\]{--tw-text-opacity:1;color:rgb(15 43 91 / var(--tw-text-opacity, 1))}.text-\[\#FFC800\]{--tw-text-opacity:1;color:rgb(255 200 0 / var(--tw-text-opacity, 1))}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70 / var(--tw-text-opacity, 1))}.text-indigo-800{--tw-text-opacity:1;color:rgb(55 48 163 / var(--tw-text-opacity, 1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.text-rose-700{--tw-text-opacity:1;color:rgb(190 18 60 / var(--tw-text-opacity, 1))}.text-rose-800{--tw-text-opacity:1;color:rgb(159 18 57 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.accent-\[\#0F2B5B\]{accent-color:#0F2B5B}.accent-rose-600{accent-color:#e11d48}.opacity-95{opacity:0.95}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.outline-none{outline:2px solid transparent;outline-offset:2px}.ring-2{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.ring-\[\#0F2B5B\]{--tw-ring-opacity:1;--tw-ring-color:rgb(15 43 91 / var(--tw-ring-opacity, 1))}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.hover\:bg-amber-100\/70:hover{background-color:rgb(254 243 199 / 0.7)}.hover\:bg-amber-200:hover{--tw-bg-opacity:1;background-color:rgb(253 230 138 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-100:hover{--tw-bg-opacity:1;background-color:rgb(219 234 254 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-50:hover{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-600:hover{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-white\/10:hover{background-color:rgb(255 255 255 / 0.1)}.hover\:bg-white\/20:hover{background-color:rgb(255 255 255 / 0.2)}.hover\:text-rose-800:hover{--tw-text-opacity:1;color:rgb(159 18 57 / var(--tw-text-opacity, 1))}.hover\:text-slate-800:hover{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:underline:hover{-webkit-text-decoration-line:underline;text-decoration-line:underline}.hover\:opacity-100:hover{opacity:1}.hover\:opacity-95:hover{opacity:0.95}.focus\:border-\[\#0F2B5B\]:focus{--tw-border-opacity:1;border-color:rgb(15 43 91 / var(--tw-border-opacity, 1))}.focus\:bg-\[\#FFC800\]\/25:focus{background-color:rgb(255 200 0 / 0.25)}.focus\:bg-amber-50\/40:focus{background-color:rgb(255 251 235 / 0.4)}.active\:scale-\[0\.99\]:active{--tw-scale-x:0.99;--tw-scale-y:0.99;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@media (min-width: 640px){.sm\:left-auto{left:auto}.sm\:block{display:block}.sm\:w-20{width:5rem}.sm\:w-24{width:6rem}.sm\:w-28{width:7rem}.sm\:max-w-sm{max-width:24rem}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.sm\:grid-cols-5{grid-template-columns:repeat(5, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:flex-col{flex-direction:column}.sm\:gap-2{gap:0.5rem}.sm\:self-end{align-self:flex-end}.sm\:border-l{border-left-width:1px}.sm\:border-t-0{border-top-width:0px}.sm\:p-2\.5{padding:0.625rem}.sm\:p-4{padding:1rem}.sm\:p-5{padding:1.25rem}.sm\:p-6{padding:1.5rem}.sm\:p-8{padding:2rem}.sm\:px-3{padding-left:0.75rem;padding-right:0.75rem}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:py-6{padding-top:1.5rem;padding-bottom:1.5rem}.sm\:pl-3{padding-left:0.75rem}.sm\:pt-0{padding-top:0px}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 768px){.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.md\:grid-cols-6{grid-template-columns:repeat(6, minmax(0, 1fr))}.md\:p-8{padding:2rem}}@media (min-width: 1024px){.lg\:col-span-4{grid-column:span 4 / span 4}.lg\:col-span-8{grid-column:span 8 / span 8}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.lg\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}}</style></head>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.fixed{position:fixed}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.bottom-5{bottom:1.25rem}.left-4{left:1rem}.right-4{right:1rem}.top-0{top:0px}.z-40{z-index:40}.z-\[10000\]{z-index:10000}.z-\[9000\]{z-index:9000}.z-\[9100\]{z-index:9100}.z-\[9500\]{z-index:9500}.mx-auto{margin-left:auto;margin-right:auto}.my-auto{margin-top:auto;margin-bottom:auto}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-2{margin-bottom:0.5rem}.mb-3{margin-bottom:0.75rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.ml-1{margin-left:0.25rem}.mr-1{margin-right:0.25rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-2{margin-top:0.5rem}.mr-2{margin-right:0.5rem}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-2{height:0.5rem}.h-2\.5{height:0.625rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-8{height:2rem}.h-full{height:100%}.max-h-\[70vh\]{max-height:70vh}.max-h-\[75vh\]{max-height:75vh}.max-h-\[80vh\]{max-height:80vh}.min-h-screen{min-height:100vh}.w-1\/3{width:33.333333%}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-14{width:3.5rem}.w-2{width:0.5rem}.w-2\.5{width:0.625rem}.w-20{width:5rem}.w-24{width:6rem}.w-28{width:7rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-8{width:2rem}.w-full{width:100%}.min-w-0{min-width:0px}.max-w-2xl{max-width:42rem}.max-w-4xl{max-width:56rem}.max-w-7xl{max-width:80rem}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.origin-top{transform-origin:top}.scale-\[1\.03\]{--tw-scale-x:1.03;--tw-scale-y:1.03;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.resize-none{resize:none}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.flex-row{flex-direction:row}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.gap-x-4{column-gap:1rem}.gap-y-1{row-gap:0.25rem}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}.whitespace-pre-line{white-space:pre-line}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.rounded-tr-2xl{border-top-right-radius:1rem}.border{border-width:1px}.border-2{border-width:2px}.border-4{border-width:4px}.border-b-2{border-bottom-width:2px}.border-b-4{border-bottom-width:4px}.border-l-2{border-left-width:2px}.border-r-2{border-right-width:2px}.border-t{border-top-width:1px}.border-t-2{border-top-width:2px}.border-b{border-bottom-width:1px}.border-dashed{border-style:dashed}.border-\[\#0F2B5B\]{--tw-border-opacity:1;border-color:rgb(15 43 91 / var(--tw-border-opacity, 1))}.border-\[\#FFC800\]{--tw-border-opacity:1;border-color:rgb(255 200 0 / var(--tw-border-opacity, 1))}.border-amber-300{--tw-border-opacity:1;border-color:rgb(252 211 77 / var(--tw-border-opacity, 1))}.border-emerald-400\/40{border-color:rgb(52 211 153 / 0.4)}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.border-white\/10{border-color:rgb(255 255 255 / 0.1)}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-emerald-500{--tw-border-opacity:1;border-color:rgb(16 185 129 / var(--tw-border-opacity, 1))}.border-slate-400{--tw-border-opacity:1;border-color:rgb(148 163 184 / var(--tw-border-opacity, 1))}.border-slate-400\/60{border-color:rgb(148 163 184 / 0.6)}.bg-\[\#0A1F44\]{--tw-bg-opacity:1;background-color:rgb(10 31 68 / var(--tw-bg-opacity, 1))}.bg-\[\#0F2B5B\]{--tw-bg-opacity:1;background-color:rgb(15 43 91 / var(--tw-bg-opacity, 1))}.bg-\[\#FFC800\]{--tw-bg-opacity:1;background-color:rgb(255 200 0 / var(--tw-bg-opacity, 1))}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.bg-amber-50\/60{background-color:rgb(255 251 235 / 0.6)}.bg-amber-50\/80{background-color:rgb(255 251 235 / 0.8)}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.bg-emerald-400{--tw-bg-opacity:1;background-color:rgb(52 211 153 / var(--tw-bg-opacity, 1))}.bg-emerald-500\/20{background-color:rgb(16 185 129 / 0.2)}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-rose-600\/90{background-color:rgb(225 29 72 / 0.9)}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-900\/60{background-color:rgb(15 23 42 / 0.6)}.bg-slate-900\/75{background-color:rgb(15 23 42 / 0.75)}.bg-transparent{background-color:transparent}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/15{background-color:rgb(255 255 255 / 0.15)}.bg-white\/20{background-color:rgb(255 255 255 / 0.2)}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-1\.5{padding:0.375rem}.\!px-3{padding-left:0.75rem !important;padding-right:0.75rem !important}.\!py-1{padding-top:0.25rem !important;padding-bottom:0.25rem !important}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.py-4{padding-top:1rem;padding-bottom:1rem}.\!px-2\.5{padding-left:0.625rem !important;padding-right:0.625rem !important}.pb-1{padding-bottom:0.25rem}.pb-1\.5{padding-bottom:0.375rem}.pb-4{padding-bottom:1rem}.pt-1{padding-top:0.25rem}.pt-1\.5{padding-top:0.375rem}.pt-2{padding-top:0.5rem}.pt-2\.5{padding-top:0.625rem}.pt-3{padding-top:0.75rem}.pb-2{padding-bottom:0.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.align-top{vertical-align:top}.align-middle{vertical-align:middle}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.\!text-xs{font-size:0.75rem !important;line-height:1rem !important}.text-2xl{font-size:1.5rem;line-height:2rem}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-\[10px\]{font-size:10px}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-\[0\.14em\]{letter-spacing:0.14em}.tracking-wide{letter-spacing:0.025em}.tracking-wider{letter-spacing:0.05em}.tracking-widest{letter-spacing:0.1em}.text-\[\#0F2B5B\]{--tw-text-opacity:1;color:rgb(15 43 91 / var(--tw-text-opacity, 1))}.text-\[\#FFC800\]{--tw-text-opacity:1;color:rgb(255 200 0 / var(--tw-text-opacity, 1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70 / var(--tw-text-opacity, 1))}.accent-\[\#0F2B5B\]{accent-color:#0F2B5B}.accent-rose-600{accent-color:#e11d48}.opacity-95{opacity:0.95}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.outline-none{outline:2px solid transparent;outline-offset:2px}.ring-2{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.ring-\[\#0F2B5B\]{--tw-ring-opacity:1;--tw-ring-color:rgb(15 43 91 / var(--tw-ring-opacity, 1))}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.hover\:bg-amber-100\/70:hover{background-color:rgb(254 243 199 / 0.7)}.hover\:bg-amber-200:hover{--tw-bg-opacity:1;background-color:rgb(253 230 138 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-50:hover{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-600:hover{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.hover\:bg-white\/10:hover{background-color:rgb(255 255 255 / 0.1)}.hover\:bg-blue-100:hover{--tw-bg-opacity:1;background-color:rgb(219 234 254 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:text-slate-800:hover{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:text-rose-800:hover{--tw-text-opacity:1;color:rgb(159 18 57 / var(--tw-text-opacity, 1))}.hover\:underline:hover{-webkit-text-decoration-line:underline;text-decoration-line:underline}.hover\:opacity-95:hover{opacity:0.95}.hover\:opacity-100:hover{opacity:1}.focus\:border-\[\#0F2B5B\]:focus{--tw-border-opacity:1;border-color:rgb(15 43 91 / var(--tw-border-opacity, 1))}.focus\:bg-\[\#FFC800\]\/25:focus{background-color:rgb(255 200 0 / 0.25)}.focus\:bg-amber-50\/40:focus{background-color:rgb(255 251 235 / 0.4)}.active\:scale-\[0\.99\]:active{--tw-scale-x:0.99;--tw-scale-y:0.99;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@media (min-width: 640px){.sm\:left-auto{left:auto}.sm\:col-span-2{grid-column:span 2 / span 2}.sm\:block{display:block}.sm\:w-20{width:5rem}.sm\:w-24{width:6rem}.sm\:w-28{width:7rem}.sm\:max-w-sm{max-width:24rem}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.sm\:grid-cols-5{grid-template-columns:repeat(5, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:flex-col{flex-direction:column}.sm\:gap-2{gap:0.5rem}.sm\:self-end{align-self:flex-end}.sm\:border-l{border-left-width:1px}.sm\:border-t-0{border-top-width:0px}.sm\:p-2\.5{padding:0.625rem}.sm\:p-4{padding:1rem}.sm\:p-5{padding:1.25rem}.sm\:p-6{padding:1.5rem}.sm\:p-8{padding:2rem}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:py-6{padding-top:1.5rem;padding-bottom:1.5rem}.sm\:pl-3{padding-left:0.75rem}.sm\:pt-0{padding-top:0px}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 768px){.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.md\:grid-cols-6{grid-template-columns:repeat(6, minmax(0, 1fr))}.md\:p-8{padding:2rem}}@media (min-width: 1024px){.lg\:col-span-4{grid-column:span 4 / span 4}.lg\:col-span-8{grid-column:span 8 / span 8}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.lg\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}}</style></head>
 <body class="min-h-screen flex flex-col">
 
   <!-- Toast 提示 -->
   <div id="toast-box" class="fixed bottom-5 right-4 left-4 sm:left-auto sm:max-w-sm z-[10000]">
     <div class="bg-[#0F2B5B] text-white px-4 py-3 rounded-2xl shadow-2xl border-2 border-[#FFC800] flex items-center gap-3">
       <span class="w-2.5 h-2.5 rounded-full bg-[#FFC800] shrink-0 animate-pulse"></span>
-      <span id="toast-msg" class="text-sm font-bold leading-snug">✅ 門市密碼與全自動雲端設定已儲存並生效！</span>
+      <span id="toast-msg" class="text-sm font-bold leading-snug">✅ 門市密碼與刷卡加價設定已儲存並同步至全店手機！</span>
     </div>
   </div>
 
   <!-- 通用提示彈窗 -->
-  <div id="alert-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[9500] items-center justify-center p-4 hidden">
+  <div id="alert-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[9500] hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full border-2 border-[#0F2B5B] shadow-2xl overflow-hidden">
       <div class="px-5 py-3.5 bg-[#0F2B5B] text-white flex items-center justify-between">
-        <span id="alert-modal-title" class="font-black text-base text-[#FFC800]">密碼錯誤</span>
+        <span id="alert-modal-title" class="font-black text-base text-[#FFC800]">系統提示</span>
         <button type="button" onclick="closeModal('alert-modal')" class="text-slate-300 hover:text-white text-xl font-black px-2">×</button>
       </div>
-      <div id="alert-modal-body" class="p-5 text-sm text-slate-700 font-bold leading-relaxed whitespace-pre-line max-h-[70vh] overflow-y-auto">請輸入正確的門市登入密碼（預設為 <a href="tel:0289518888" target="_blank" rel="noopener noreferrer">0289518888</a>）。</div>
+      <div id="alert-modal-body" class="p-5 text-sm text-slate-700 font-bold leading-relaxed whitespace-pre-line max-h-[70vh] overflow-y-auto"></div>
       <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
         <button type="button" onclick="closeModal('alert-modal')" class="px-5 py-2 rounded-xl font-black text-sm bg-[#FFC800] text-[#0F2B5B] border-2 border-[#0F2B5B]">我知道了</button>
       </div>
@@ -241,7 +239,7 @@ document.addEventListener('click',function(event){
         <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span class="text-slate-500 font-bold">測試快捷鍵：</span>
           <button type="button" onclick="quickFillLoginPassword()" class="px-3 py-1.5 rounded-xl font-black bg-amber-100 text-[#0F2B5B] border border-amber-300 hover:bg-amber-200 transition">
-            一鍵帶入預設密碼 (0289518888)
+            一鍵帶入目前密碼
           </button>
         </div>
       </form>
@@ -251,9 +249,9 @@ document.addEventListener('click',function(event){
   <!-- ==================== 2. 主系統操作介面 ==================== -->
   <div id="app-shell" class="min-h-screen flex-col flex">
 
-    <!-- 頂部導覽列（顯示即時同步與雲端自動上傳狀態，無今日系統日期） -->
+    <!-- 頂部導覽列（簡潔顯示即時同步指示燈，無今日系統日期與雲端狀態） -->
     <header class="sticky top-0 z-40 bg-[#0F2B5B] text-white shadow-lg border-b-4 border-[#FFC800]">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5">
           <div id="nav-logo-holder" class="shrink-0"><svg width="48" height="35" viewBox="0 0 140 100" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="6" y="18" width="128" height="54" rx="6" stroke="#FFD100" stroke-width="3"></rect><path d="M58 10L82 26M82 10L58 26" stroke="#FFD100" stroke-width="3.2" stroke-linecap="round"></path><circle cx="70" cy="18" r="6" fill="#0F2B5B" stroke="#FFD100" stroke-width="2.5"></circle><text x="70" y="55" text-anchor="middle" fill="#FFD100" font-family="Noto Sans TC, sans-serif" font-weight="900" font-size="25" letter-spacing="1">Mr.麻將</text><path d="M28 80Q70 68 112 80" stroke="#FFD100" stroke-width="2.2" fill="none"></path><text x="70" y="92" text-anchor="middle" fill="#FFD100" font-family="Inter, sans-serif" font-weight="800" font-size="10" letter-spacing="2">SHOP • SERVICE</text></svg></div>
           <div>
@@ -261,19 +259,15 @@ document.addEventListener('click',function(event){
               <span class="font-black text-base sm:text-lg tracking-wide text-[#FFC800]">Mr. 麻將</span>
               <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
                 <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span id="sync-status-text">雲端即時同步</span>
+                <span id="sync-status-text">即時同步</span>
               </span>
             </div>
-            <p class="text-[11px] text-slate-300 font-medium hidden sm:block">麻將先生商品出貨單與全自動雲端歸檔系統</p>
+            <p class="text-[11px] text-slate-300 font-medium hidden sm:block">麻將先生商品出貨單與訂單管理系統</p>
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5 sm:gap-2">
-          <button type="button" onclick="handleCloudBadgeClick()" id="nav-gdrive-btn" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-black hover:bg-white/20 border border-white/20 transition flex items-center gap-1 bg-emerald-600 text-white border-emerald-400">
-            <span>☁️</span>
-            <span id="nav-gdrive-label">☁️ 雲端全自動上傳已就緒</span>
-          </button>
-          <button type="button" onclick="logoutSystem()" title="登出並清除此手機的自動登入記憶" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-black bg-rose-600/90 hover:bg-rose-600 text-white transition">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="logoutSystem()" title="登出並清除此手機的自動登入記憶" class="px-3 py-1.5 rounded-xl text-xs font-black bg-rose-600/90 hover:bg-rose-600 text-white transition">
             登出
           </button>
         </div>
@@ -286,7 +280,7 @@ document.addEventListener('click',function(event){
             📝 新增商品出貨單
           </button>
           <button type="button" id="tab-btn-orders" onclick="switchTab('orders')" class="tab-nav-btn px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap transition text-slate-200 hover:bg-white/10" style="background-color: transparent; color: rgb(226, 232, 240);">
-            📋 訂單查詢 <span id="nav-order-count" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-white/20">2</span>
+            📋 訂單查詢 <span id="nav-order-count" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-white/20">3</span>
           </button>
           <button type="button" id="tab-btn-admin" onclick="switchTab('admin')" class="tab-nav-btn px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap transition text-slate-200 hover:bg-white/10" style="background-color: rgb(255, 200, 0); color: rgb(15, 43, 91);">
             ⚙️ 管理員後台
@@ -372,7 +366,7 @@ document.addEventListener('click',function(event){
                 </tbody>
               </table>
 
-              <!-- 區塊二：商品內容（2x2 紙本規格格線） -->
+              <!-- 區塊二：商品內容（2x2 紙本規格格線，不含麻將顏色） -->
               <div class="inline-flex items-center bg-slate-200 border-t-2 border-l-2 border-r-2 border-slate-800 px-4 py-1.5 rounded-tr-2xl font-black text-sm sm:text-base tracking-widest text-slate-900">
                 商品內容
               </div>
@@ -415,7 +409,6 @@ document.addEventListener('click',function(event){
                         </td>
                         <td class="p-3 align-top">
                           <div class="flex flex-col sm:flex-row justify-between gap-3 h-full">
-                            <!-- 標準 12 項附贈配件（無勾選框純文字清單） -->
                             <ul class="space-y-1 text-xs sm:text-sm font-extrabold text-slate-800 leading-relaxed">
                               <li>• 麻將兩副</li>
                               <li>• 牌尺一副</li>
@@ -581,7 +574,7 @@ document.addEventListener('click',function(event){
               <div class="pt-2 border-t border-slate-200">
                 <div class="flex items-center justify-between mb-1.5">
                   <label for="sel-assigned-tech" class="text-xs font-black text-slate-700">🚚 門市內部指派師傅（不印於 PDF）</label>
-                  <span id="tech-auto-badge" class="text-[11px] font-black px-2 py-0.5 rounded bg-blue-50 text-[#0F2B5B]">依地址自動判定</span>
+                  <span class="text-[11px] font-black px-2 py-0.5 rounded bg-blue-50 text-[#0F2B5B]">依地址自動判定</span>
                 </div>
                 <select id="sel-assigned-tech" onchange="handleManualTechSelect(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-black text-xs sm:text-sm text-slate-800 bg-slate-50">
                   <option value="auto">自動依安裝地址判定（北南→阿杰 / 中宜→阿齊）</option>
@@ -614,7 +607,7 @@ document.addEventListener('click',function(event){
                 </div>
               </div>
 
-              <!-- 雙儲存按鈕（新增單子即 100% 全自動同步資料庫並上傳 Google 雲端） -->
+              <!-- 儲存與匯出 A4 PDF 按鈕 -->
               <div class="pt-1 space-y-2.5">
                 <button type="button" onclick="submitOrderForm('saveOnly')" class="w-full py-3.5 px-4 text-white font-black rounded-xl shadow-sm hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2 text-sm" style="background-color: #0F2B5B;">
                   <svg class="w-4 h-4" style="color: #FFC800;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"></path></svg>
@@ -627,7 +620,7 @@ document.addEventListener('click',function(event){
                 </button>
 
                 <div class="flex items-center justify-between pt-1 text-xs">
-                  <span class="text-emerald-700 font-bold" id="gdrive-mini-hint">☁️ 新增單子時全自動同步資料庫並上傳雲端</span>
+                  <span class="text-emerald-700 font-bold">🔥 儲存即自動同步全店手機</span>
                   <button type="button" onclick="resetOrderForm()" class="font-bold text-slate-500 hover:text-slate-800 py-1 px-2 shrink-0">
                     清空重填
                   </button>
@@ -646,14 +639,14 @@ document.addEventListener('click',function(event){
             <!-- 狀態切換：全部狀態 vs 缺配件訂單 -->
             <div class="flex items-center gap-2">
               <button type="button" id="filter-tab-all" onclick="setOrderStatusFilter('all')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black bg-[#0F2B5B] text-white transition">
-                全部狀態 (<span id="count-all-orders">2</span>)
+                全部狀態 (<span id="count-all-orders">3</span>)
               </button>
               <button type="button" id="filter-tab-missing" onclick="setOrderStatusFilter('missing')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-rose-50 transition">
                 ⚠️ 缺配件訂單 (<span id="count-missing-orders">0</span>)
               </button>
             </div>
 
-            <!-- 師傅與資料夾篩選 -->
+            <!-- 師傅與月份篩選 -->
             <div id="quick-filter-bar" class="flex flex-wrap items-center gap-2"><button type="button" onclick="setQuickFilter('all')" class="px-2.5 py-1.5 rounded-xl text-xs font-black border transition bg-[#FFC800] text-[#0F2B5B] border-[#0F2B5B]">全部區域/月份</button><button type="button" onclick="setQuickFilter('ajie')" class="px-2.5 py-1.5 rounded-xl text-xs font-black border transition bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100">阿杰（北／南）</button><button type="button" onclick="setQuickFilter('aqi')" class="px-2.5 py-1.5 rounded-xl text-xs font-black border transition bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100">阿齊（中／宜）</button><button type="button" onclick="setQuickFilter('current')" class="px-2.5 py-1.5 rounded-xl text-xs font-black border transition bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100">本月單</button><button type="button" onclick="setQuickFilter('cross')" class="px-2.5 py-1.5 rounded-xl text-xs font-black border transition bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100">跨月單</button></div>
           </div>
 
@@ -665,64 +658,41 @@ document.addEventListener('click',function(event){
           </div>
         </div>
 
-        <div id="orders-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="bg-white rounded-2xl border-2 border-slate-200 shadow-sm p-4 flex flex-col justify-between gap-3"><div class="space-y-2.5"><div class="flex flex-wrap items-center justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5"><span class="text-xs font-black text-[#0F2B5B]">MR-20261202-002</span><span class="px-2 py-0.5 rounded border text-[11px] font-black bg-amber-50 text-amber-800 border-amber-300">📁 2026年12月（本月單）</span><span class="px-2 py-0.5 rounded border text-[11px] font-bold bg-emerald-50 text-emerald-700 border-emerald-200">☁️ 已自動同步資料庫</span></div><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">配件齊全</span></div><div class="flex items-baseline justify-between gap-2 border-b border-slate-100 pb-2"><div><span class="text-lg font-black text-slate-900 mr-2">蔣可愛</span><span class="text-sm font-bold text-slate-600">0966591939</span></div><div class="text-lg font-black text-[#0F2B5B]">NT$ 28,000</div></div><div class="text-xs sm:text-sm font-bold text-slate-700 space-y-1"><div>📍 新北市板橋區松江街28號</div><div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600"><span>🚚 指派：<strong>阿杰（北部／南部）</strong></span><span>✍️ 店家簽名：<strong>小蔣</strong></span><span>💳 付款：<strong>現金</strong></span></div><div class="text-xs text-slate-600">🀄 規格：過山車 / 黑色 / 折疊款 / 迷你腳 / 麻將椅：一般椅（1號 紫、12號 翠綠）</div></div><!-- 缺件登記 / 配件核對 --><details class="bg-slate-50 rounded-xl p-2.5 border border-slate-200"><summary class="text-xs font-black text-slate-700 cursor-pointer select-none">📦 缺件登記 / 配件核對（勾選客人未收到的配件以便追蹤補發）</summary><div class="flex flex-wrap gap-1.5 mt-2"><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '麻將兩副')" class="accent-rose-600"><span>麻將兩副</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '牌尺一副')" class="accent-rose-600"><span>牌尺一副</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '撲克牌一副')" class="accent-rose-600"><span>撲克牌一副</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '抽位卡一副')" class="accent-rose-600"><span>抽位卡一副</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '風向球一顆')" class="accent-rose-600"><span>風向球一顆</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '清潔刷一支')" class="accent-rose-600"><span>清潔刷一支</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '防塵巾一塊')" class="accent-rose-600"><span>防塵巾一塊</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '專用茶几一對')" class="accent-rose-600"><span>專用茶几一對</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '鋼化玻璃桌板')" class="accent-rose-600"><span>鋼化玻璃桌板</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '麻將專用收納袋')" class="accent-rose-600"><span>麻將專用收納袋</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '連莊骰一顆')" class="accent-rose-600"><span>連莊骰一顆</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '籌碼一套')" class="accent-rose-600"><span>籌碼一套</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '大桌板')" class="accent-rose-600"><span>大桌板</span></label></div></details></div><div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200"><div class="flex flex-wrap gap-1.5"><button type="button" onclick="openOrderPreviewModal('MR-20261202-002')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 hover:bg-slate-200 text-slate-800">預覽出貨單</button><button type="button" onclick="exportOrderAsPDF('MR-20261202-002', true, true)" class="px-3 py-1.5 rounded-xl text-xs font-black bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]">匯出 PDF</button><button type="button" onclick="openEditOrderModal('MR-20261202-002')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-blue-50 hover:bg-blue-100 text-[#0F2B5B]">更改客人資料</button></div><button type="button" onclick="deleteOrderById('MR-20261202-002')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50">刪除</button></div></div><div class="bg-white rounded-2xl border-2 border-slate-200 shadow-sm p-4 flex flex-col justify-between gap-3"><div class="space-y-2.5"><div class="flex flex-wrap items-center justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5"><span class="text-xs font-black text-[#0F2B5B]">MR-20261202-001</span><span class="px-2 py-0.5 rounded border text-[11px] font-black bg-amber-50 text-amber-800 border-amber-300">📁 2026年12月（本月單）</span><span class="px-2 py-0.5 rounded border text-[11px] font-bold bg-emerald-50 text-emerald-700 border-emerald-200">☁️ 已自動傳入雲端硬碟</span></div><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">配件齊全</span></div><div class="flex items-baseline justify-between gap-2 border-b border-slate-100 pb-2"><div><span class="text-lg font-black text-slate-900 mr-2">蔣可愛</span><span class="text-sm font-bold text-slate-600">0912345678</span></div><div class="text-lg font-black text-[#0F2B5B]">NT$ 30,400</div></div><div class="text-xs sm:text-sm font-bold text-slate-700 space-y-1"><div>📍 新北市板橋區松江街28號1樓</div><div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600"><span>🚚 指派：<strong>阿杰（北部／南部）</strong></span><span>✍️ 店家簽名：<strong>小蔣</strong></span><span>💳 付款：<strong>現金</strong></span></div><div class="text-xs text-slate-600">🀄 規格：過山車 / 灰色 / 折疊款 / 迷你腳 / 麻將椅：一般椅（2號 灰、18號 黑）</div></div><!-- 缺件登記 / 配件核對 --><details class="bg-slate-50 rounded-xl p-2.5 border border-slate-200"><summary class="text-xs font-black text-slate-700 cursor-pointer select-none">📦 缺件登記 / 配件核對（勾選客人未收到的配件以便追蹤補發）</summary><div class="flex flex-wrap gap-1.5 mt-2"><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '麻將兩副')" class="accent-rose-600"><span>麻將兩副</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '牌尺一副')" class="accent-rose-600"><span>牌尺一副</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '撲克牌一副')" class="accent-rose-600"><span>撲克牌一副</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '抽位卡一副')" class="accent-rose-600"><span>抽位卡一副</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '風向球一顆')" class="accent-rose-600"><span>風向球一顆</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '清潔刷一支')" class="accent-rose-600"><span>清潔刷一支</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '防塵巾一塊')" class="accent-rose-600"><span>防塵巾一塊</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '專用茶几一對')" class="accent-rose-600"><span>專用茶几一對</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '鋼化玻璃桌板')" class="accent-rose-600"><span>鋼化玻璃桌板</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '麻將專用收納袋')" class="accent-rose-600"><span>麻將專用收納袋</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '連莊骰一顆')" class="accent-rose-600"><span>連莊骰一顆</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '籌碼一套')" class="accent-rose-600"><span>籌碼一套</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '麻將椅')" class="accent-rose-600"><span>麻將椅</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '邊框燈')" class="accent-rose-600"><span>邊框燈</span></label></div></details></div><div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200"><div class="flex flex-wrap gap-1.5"><button type="button" onclick="openOrderPreviewModal('MR-20261202-001')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 hover:bg-slate-200 text-slate-800">預覽出貨單</button><button type="button" onclick="exportOrderAsPDF('MR-20261202-001', true, true)" class="px-3 py-1.5 rounded-xl text-xs font-black bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]">匯出 PDF</button><button type="button" onclick="openEditOrderModal('MR-20261202-001')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-blue-50 hover:bg-blue-100 text-[#0F2B5B]">更改客人資料</button></div><button type="button" onclick="deleteOrderById('MR-20261202-001')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50">刪除</button></div></div></div>
+        <div id="orders-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="bg-white rounded-2xl border-2 border-slate-200 shadow-sm p-4 flex flex-col justify-between gap-3"><div class="space-y-2.5"><div class="flex flex-wrap items-center justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5"><span class="text-xs font-black text-[#0F2B5B]">MR-20261202-003</span><span class="px-2 py-0.5 rounded border text-[11px] font-black bg-amber-50 text-amber-800 border-amber-300">2026年12月（本月單）</span></div><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">配件齊全</span></div><div class="flex items-baseline justify-between gap-2 border-b border-slate-100 pb-2"><div><span class="text-lg font-black text-slate-900 mr-2">測試單</span><span class="text-sm font-bold text-slate-600">13565</span></div><div class="text-lg font-black text-[#0F2B5B]">NT$ 21,500</div></div><div class="text-xs sm:text-sm font-bold text-slate-700 space-y-1"><div>📍 監考</div><div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600"><span>🚚 指派：<strong>阿杰（北部／南部）</strong></span><span>✍️ 店家簽名：<strong>BOSS</strong></span><span>💳 付款：<strong>現金</strong></span></div><div class="text-xs text-slate-600">🀄 規格：過山車 / 黑色 / 餐桌款 / 迷你腳 / 麻將椅：無（5號 奶茶、8號 桃粉）</div></div><!-- 缺件登記 / 配件核對 --><details class="bg-slate-50 rounded-xl p-2.5 border border-slate-200"><summary class="text-xs font-black text-slate-700 cursor-pointer select-none">📦 缺件登記 / 配件核對（勾選客人未收到的配件以便追蹤補發）</summary><div class="flex flex-wrap gap-1.5 mt-2"><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-003', '麻將兩副')" class="accent-rose-600"><span>麻將兩副</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-003', '牌尺一副')" class="accent-rose-600"><span>牌尺一副</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-003', '撲克牌一副')" class="accent-rose-600"><span>撲克牌一副</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-003', '抽位卡一副')" class="accent-rose-600"><span>抽位卡一副</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-003', '風向球一顆')" class="accent-rose-600"><span>風向球一顆</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-003', '清潔刷一支')" class="accent-rose-600"><span>清潔刷一支</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-003', '防塵巾一塊')" class="accent-rose-600"><span>防塵巾一塊</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-003', '專用茶几一對')" class="accent-rose-600"><span>專用茶几一對</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-003', '鋼化玻璃桌板')" class="accent-rose-600"><span>鋼化玻璃桌板</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-003', '麻將專用收納袋')" class="accent-rose-600"><span>麻將專用收納袋</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-003', '連莊骰一顆')" class="accent-rose-600"><span>連莊骰一顆</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-003', '籌碼一套')" class="accent-rose-600"><span>籌碼一套</span></label></div></details></div><div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200"><div class="flex flex-wrap gap-1.5"><button type="button" onclick="openOrderPreviewModal('MR-20261202-003')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 hover:bg-slate-200 text-slate-800">預覽出貨單</button><button type="button" onclick="exportOrderAsPDF('MR-20261202-003')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]">匯出 PDF</button><button type="button" onclick="openEditOrderModal('MR-20261202-003')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-blue-50 hover:bg-blue-100 text-[#0F2B5B]">更改客人資料</button></div><button type="button" onclick="deleteOrderById('MR-20261202-003')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50">刪除</button></div></div><div class="bg-white rounded-2xl border-2 border-slate-200 shadow-sm p-4 flex flex-col justify-between gap-3"><div class="space-y-2.5"><div class="flex flex-wrap items-center justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5"><span class="text-xs font-black text-[#0F2B5B]">MR-20261202-002</span><span class="px-2 py-0.5 rounded border text-[11px] font-black bg-amber-50 text-amber-800 border-amber-300">2026年12月（本月單）</span></div><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">配件齊全</span></div><div class="flex items-baseline justify-between gap-2 border-b border-slate-100 pb-2"><div><span class="text-lg font-black text-slate-900 mr-2">測試單</span><span class="text-sm font-bold text-slate-600">138659</span></div><div class="text-lg font-black text-[#0F2B5B]">NT$ 21,500</div></div><div class="text-xs sm:text-sm font-bold text-slate-700 space-y-1"><div>📍 款企鵝</div><div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600"><span>🚚 指派：<strong>阿杰（北部／南部）</strong></span><span>✍️ 店家簽名：<strong>BOSS</strong></span><span>💳 付款：<strong>現金</strong></span></div><div class="text-xs text-slate-600">🀄 規格：過山車 / 黑色 / 折疊款 / 迷你腳 / 麻將椅：一般椅（15號 Tiffany綠、4號 金黃）</div></div><!-- 缺件登記 / 配件核對 --><details class="bg-slate-50 rounded-xl p-2.5 border border-slate-200"><summary class="text-xs font-black text-slate-700 cursor-pointer select-none">📦 缺件登記 / 配件核對（勾選客人未收到的配件以便追蹤補發）</summary><div class="flex flex-wrap gap-1.5 mt-2"><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '麻將兩副')" class="accent-rose-600"><span>麻將兩副</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '牌尺一副')" class="accent-rose-600"><span>牌尺一副</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '撲克牌一副')" class="accent-rose-600"><span>撲克牌一副</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '抽位卡一副')" class="accent-rose-600"><span>抽位卡一副</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '風向球一顆')" class="accent-rose-600"><span>風向球一顆</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '清潔刷一支')" class="accent-rose-600"><span>清潔刷一支</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '防塵巾一塊')" class="accent-rose-600"><span>防塵巾一塊</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '專用茶几一對')" class="accent-rose-600"><span>專用茶几一對</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '鋼化玻璃桌板')" class="accent-rose-600"><span>鋼化玻璃桌板</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '麻將專用收納袋')" class="accent-rose-600"><span>麻將專用收納袋</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '連莊骰一顆')" class="accent-rose-600"><span>連莊骰一顆</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-002', '籌碼一套')" class="accent-rose-600"><span>籌碼一套</span></label></div></details></div><div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200"><div class="flex flex-wrap gap-1.5"><button type="button" onclick="openOrderPreviewModal('MR-20261202-002')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 hover:bg-slate-200 text-slate-800">預覽出貨單</button><button type="button" onclick="exportOrderAsPDF('MR-20261202-002')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]">匯出 PDF</button><button type="button" onclick="openEditOrderModal('MR-20261202-002')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-blue-50 hover:bg-blue-100 text-[#0F2B5B]">更改客人資料</button></div><button type="button" onclick="deleteOrderById('MR-20261202-002')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50">刪除</button></div></div><div class="bg-white rounded-2xl border-2 border-slate-200 shadow-sm p-4 flex flex-col justify-between gap-3"><div class="space-y-2.5"><div class="flex flex-wrap items-center justify-between gap-2"><div class="flex flex-wrap items-center gap-1.5"><span class="text-xs font-black text-[#0F2B5B]">MR-20261202-001</span><span class="px-2 py-0.5 rounded border text-[11px] font-black bg-amber-50 text-amber-800 border-amber-300">2026年12月（本月單）</span></div><span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">配件齊全</span></div><div class="flex items-baseline justify-between gap-2 border-b border-slate-100 pb-2"><div><span class="text-lg font-black text-slate-900 mr-2">蔣可愛</span><span class="text-sm font-bold text-slate-600">09123456789</span></div><div class="text-lg font-black text-[#0F2B5B]">NT$ 30,600</div></div><div class="text-xs sm:text-sm font-bold text-slate-700 space-y-1"><div>📍 新北市板橋區松江街28號</div><div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600"><span>🚚 指派：<strong>阿杰（北部／南部）</strong></span><span>✍️ 店家簽名：<strong>小蔣</strong></span><span>💳 付款：<strong>現金</strong></span></div><div class="text-xs text-slate-600">🀄 規格：過山車 / 黑色 / 折疊款 / 平行腳 / 麻將椅：一號椅（5號 奶茶、8號 桃粉）</div></div><!-- 缺件登記 / 配件核對 --><details class="bg-slate-50 rounded-xl p-2.5 border border-slate-200"><summary class="text-xs font-black text-slate-700 cursor-pointer select-none">📦 缺件登記 / 配件核對（勾選客人未收到的配件以便追蹤補發）</summary><div class="flex flex-wrap gap-1.5 mt-2"><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '麻將兩副')" class="accent-rose-600"><span>麻將兩副</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '牌尺一副')" class="accent-rose-600"><span>牌尺一副</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '撲克牌一副')" class="accent-rose-600"><span>撲克牌一副</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '抽位卡一副')" class="accent-rose-600"><span>抽位卡一副</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '風向球一顆')" class="accent-rose-600"><span>風向球一顆</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '清潔刷一支')" class="accent-rose-600"><span>清潔刷一支</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '防塵巾一塊')" class="accent-rose-600"><span>防塵巾一塊</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '專用茶几一對')" class="accent-rose-600"><span>專用茶几一對</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '鋼化玻璃桌板')" class="accent-rose-600"><span>鋼化玻璃桌板</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '麻將專用收納袋')" class="accent-rose-600"><span>麻將專用收納袋</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '連莊骰一顆')" class="accent-rose-600"><span>連莊骰一顆</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '籌碼一套')" class="accent-rose-600"><span>籌碼一套</span></label><label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"><input type="checkbox" onchange="toggleMissingAccessory('MR-20261202-001', '邊框燈')" class="accent-rose-600"><span>邊框燈</span></label></div></details></div><div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200"><div class="flex flex-wrap gap-1.5"><button type="button" onclick="openOrderPreviewModal('MR-20261202-001')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 hover:bg-slate-200 text-slate-800">預覽出貨單</button><button type="button" onclick="exportOrderAsPDF('MR-20261202-001')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]">匯出 PDF</button><button type="button" onclick="openEditOrderModal('MR-20261202-001')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-blue-50 hover:bg-blue-100 text-[#0F2B5B]">更改客人資料</button></div><button type="button" onclick="deleteOrderById('MR-20261202-001')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50">刪除</button></div></div></div>
       </section>
 
       <!-- ==================== TAB 3：管理員後台 ==================== -->
       <section id="view-admin" class="space-y-5">
 
-        <!-- 1. 門市密碼、Firebase 與 Google 雲端全自動上傳設定 -->
+        <!-- 1. 門市密碼、刷卡金額與 GitHub 程式碼匯出 -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-base sm:text-lg font-black text-[#0F2B5B]">🔐 門市密碼、Firebase 資料庫與 Google 雲端全自動上傳設定</h3>
-              <p class="text-xs text-slate-500 mt-0.5">貼上設定並匯出 <code class="bg-slate-100 px-1 rounded">index.html</code> 上傳 GitHub 後，所有門市手機開單時都會 100% 全自動將 PDF 傳入 Google 雲端！</p>
+              <h3 class="text-base sm:text-lg font-black text-[#0F2B5B]">🔐 門市密碼設定與 GitHub 網頁檔案匯出</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Firebase 即時資料庫（專案：<code class="bg-slate-100 px-1 rounded font-bold text-[#0F2B5B]">mr-majong</code>）已直接寫入系統核心，全店手機打開網址即自動同步！</p>
             </div>
             <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="showAppsScriptHelperModal()" class="px-3.5 py-2 rounded-xl font-black text-xs shadow-sm bg-emerald-600 text-white hover:bg-emerald-700 transition">
-                📋 複製 Google 雲端全自動上傳腳本 (免彈窗)
+              <button type="button" onclick="copyCompleteHtmlCode()" class="px-3.5 py-2 rounded-xl font-black text-xs shadow-sm bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                📋 一鍵複製完整 HTML 程式碼（貼 GitHub 用）
               </button>
               <button type="button" onclick="exportConfiguredHtmlFile()" class="px-3.5 py-2 rounded-xl font-black text-xs shadow-sm bg-[#0F2B5B] text-[#FFC800]">
-                💾 匯出已綁定設定的 HTML 檔（上傳 GitHub 用）
+                💾 下載 index.html 檔案
               </button>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="space-y-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-              <div>
-                <label class="block text-xs font-black text-[#0F2B5B] mb-1">門市登入密碼（例如門市電話）</label>
-                <input id="admin-store-password" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-black text-sm bg-white">
-              </div>
-              <div>
-                <label class="block text-xs font-black text-[#0F2B5B] mb-1">刷卡自動加價金額（NT$）</label>
-                <input id="admin-card-surcharge" type="number" step="100" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-black text-sm bg-white">
-              </div>
-              <div>
-                <label class="block text-xs font-black text-emerald-800 mb-1">【推薦】Google 雲端全自動上傳網址 (Apps Script Web App URL)</label>
-                <input id="admin-gdrive-script-url" type="url" placeholder="https://script.google.com/macros/s/xxxxx/exec" class="w-full px-3 py-2 rounded-xl border-2 border-emerald-400 font-mono text-xs bg-white">
-                <p class="text-[11px] text-slate-500 mt-1">填入此網址後，任何手機只要按下「儲存訂單」，系統就會在背景全自動把 PDF 上傳到 Google 雲端本月單／跨月單資料夾，完全不需手動授權！</p>
-              </div>
-              <div class="pt-1 border-t border-slate-200">
-                <label class="block text-xs font-black text-slate-700 mb-1">（備用）Google OAuth Client ID</label>
-                <div class="flex gap-2">
-                  <input id="admin-gdrive-client-id" type="text" placeholder="123456789-xxxx.apps.googleusercontent.com" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs bg-white">
-                  <button type="button" onclick="triggerGoogleDriveConnect()" class="px-3 py-2 rounded-xl font-black text-xs bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B] shrink-0">
-                    授權記憶
-                  </button>
-                </div>
-              </div>
-              <div>
-                <label class="block text-xs font-black text-slate-700 mb-1">Google 雲端指定母資料夾 ID（選填，留白則建於雲端根目錄）</label>
-                <input id="admin-gdrive-parent-id" type="text" placeholder="貼上 Google Drive 資料夾網址最後一串 ID" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs bg-white">
-              </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div>
+              <label class="block text-xs font-black text-[#0F2B5B] mb-1">門市登入密碼（例如門市電話）</label>
+              <input id="admin-store-password" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-black text-sm bg-white">
             </div>
-
-            <div class="space-y-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col">
-              <label class="block text-xs font-black text-[#0F2B5B]">Firebase Config 設定（貼上 JSON 物件以啟用跨裝置即時同步）</label>
-              <textarea id="admin-firebase-config" rows="9" placeholder="{&quot;apiKey&quot;:&quot;AIzaSy...&quot;,&quot;authDomain&quot;:&quot;xxx.firebaseapp.com&quot;,&quot;projectId&quot;:&quot;xxx&quot;,&quot;storageBucket&quot;:&quot;xxx.appspot.com&quot;,&quot;messagingSenderId&quot;:&quot;123&quot;,&quot;appId&quot;:&quot;1:123:web:abc&quot;}" class="w-full flex-1 px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs bg-white"></textarea>
-              <button type="button" onclick="saveSystemSettings()" class="w-full py-2.5 rounded-xl font-black text-sm text-white bg-[#0F2B5B] hover:opacity-95 transition">
-                儲存系統與雲端連線設定
+            <div>
+              <label class="block text-xs font-black text-[#0F2B5B] mb-1">刷卡自動加價金額（NT$）</label>
+              <input id="admin-card-surcharge" type="number" step="100" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-black text-sm bg-white">
+            </div>
+            <div class="sm:col-span-2 flex justify-end">
+              <button type="button" onclick="saveSystemSettings()" class="px-6 py-2.5 rounded-xl font-black text-sm text-white bg-[#0F2B5B] hover:opacity-95 transition">
+                儲存門市密碼與加價設定（同步至全店裝置）
               </button>
             </div>
           </div>
@@ -769,7 +739,7 @@ document.addEventListener('click',function(event){
         </div>
         <div class="flex items-center gap-2">
           <button type="button" id="preview-modal-pdf-btn" class="px-3.5 py-1.5 rounded-xl font-black text-xs bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]">
-            下載滿版 A4 PDF
+            下載完整 A4 PDF
           </button>
           <button type="button" onclick="closeModal('preview-modal')" class="text-slate-300 hover:text-white text-2xl font-black px-2 leading-none">×</button>
         </div>
@@ -797,17 +767,24 @@ document.addEventListener('click',function(event){
     </div>
   </div>
 
-  <!-- ==================== 5. 內嵌預設雲端設定區（匯出設定版 HTML 時自動寫入此處） ==================== -->
-  <script id="embedded-cloud-config" type="application/json">{
-  "storePassword": "mrmj88888888",
-  "firebaseConfig": "{\n  \"apiKey\": \"AIzaSyART2CaesRPI3utRizskKiH3MMx-YyTAKY\",\n  \"authDomain\": \"mr-majong.firebaseapp.com\",\n  \"projectId\": \"mr-majong\",\n  \"storageBucket\": \"mr-majong.firebasestorage.app\",\n  \"messagingSenderId\": \"435057749445\",\n  \"appId\": \"1:435057749445:web:4984470499141f04886fac\",\n  \"measurementId\": \"G-642T0BSMP9\"\n}",
-  "gdriveScriptUrl": "https://script.google.com/macros/s/AKfycbzXzz6W7Fer0VUQd7w9Sg88UuSNdoPAHx1kvgeOV7CKmHBEByIHYB75CP8bJwiHrqAb/exec",
-  "gdriveClientId": "",
-  "gdriveParentId": "麻將先生出貨單"
+  <!-- 內嵌自訂密碼快取標籤（複製或匯出 GitHub 程式碼時自動保留最新密碼） -->
+  <script id="embedded-store-config" type="application/json">{
+  "storePassword": "mrmj88888888"
 }</script>
 
   <script>
-    // ==================== 安全儲存層（相容 iframe 沙盒與手機瀏覽器） ====================
+    // ==================== 寫入系統核心的 Firebase 資料庫設定（免手動貼上，開啟即連線） ====================
+    const CORE_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyART2CaesRPI3utRizskKiH3MMx-YyTAKY",
+      authDomain: "mr-majong.firebaseapp.com",
+      projectId: "mr-majong",
+      storageBucket: "mr-majong.firebasestorage.app",
+      messagingSenderId: "435057749445",
+      appId: "1:435057749445:web:4984470499141f04886fac",
+      measurementId: "G-642T0BSMP9"
+    };
+
+    // ==================== 安全儲存層（相容手機、iPad 與 iframe 預覽環境） ====================
     const memoryFallbackStore = {};
     const safeStorage = {
       getItem(key) {
@@ -832,18 +809,13 @@ document.addEventListener('click',function(event){
     };
 
     const KEYS = {
-      PASSWORD: 'mrmj_store_password_v7',
-      AUTO_LOGIN_TOKEN: 'mrmj_auto_login_device_v7',
-      ORDERS: 'mrmj_orders_v7',
-      CATALOG: 'mrmj_catalog_v7',
-      TILES: 'mrmj_tiles_v7',
-      SIGNERS: 'mrmj_signers_v7',
-      CARD_FEE: 'mrmj_card_fee_v7',
-      FIREBASE_CFG: 'mrmj_firebase_cfg_v7',
-      GDRIVE_SCRIPT: 'mrmj_gdrive_script_v7',
-      GDRIVE_CLIENT: 'mrmj_gdrive_client_v7',
-      GDRIVE_PARENT: 'mrmj_gdrive_parent_v7',
-      GDRIVE_TOKEN: 'mrmj_gdrive_oauth_token_v7'
+      PASSWORD: 'mrmj_store_password_v8',
+      AUTO_LOGIN_TOKEN: 'mrmj_auto_login_device_v8',
+      ORDERS: 'mrmj_orders_v8',
+      CATALOG: 'mrmj_catalog_v8',
+      TILES: 'mrmj_tiles_v8',
+      SIGNERS: 'mrmj_signers_v8',
+      CARD_FEE: 'mrmj_card_fee_v8'
     };
 
     // ==================== 1～23 號麻將牌色票資料庫 ====================
@@ -928,8 +900,6 @@ document.addEventListener('click',function(event){
     let editingOrderId = null;
 
     let firestoreDb = null;
-    let googleAccessToken = null;
-    let tokenClient = null;
     let syncChannel = null;
 
     let orderDraft = {
@@ -1011,7 +981,7 @@ document.addEventListener('click',function(event){
       };
     }
 
-    function classifyOrderFolder(y, m) {
+    function classifyOrderMonth(y, m) {
       const now = new Date();
       const curY = String(now.getFullYear());
       const curM = String(now.getMonth() + 1).padStart(2, '0');
@@ -1025,7 +995,7 @@ document.addEventListener('click',function(event){
       }
       return {
         folderType: 'cross',
-        folderName: '跨月單（' + yy + '年' + mm + '月預約單）'
+        folderName: '跨月單（' + yy + '年' + mm + '月）'
       };
     }
 
@@ -1079,13 +1049,13 @@ document.addEventListener('click',function(event){
     function getDefaultSampleOrders() {
       const { y, m, d } = getTodayParts();
       const curDate = y + '-' + m + '-' + d;
-      const curFolder = classifyOrderFolder(y, m);
+      const curFolder = classifyOrderMonth(y, m);
 
       const nextMonthObj = new Date(Number(y), Number(m), 5);
       const ny = String(nextMonthObj.getFullYear());
       const nm = String(nextMonthObj.getMonth() + 1).padStart(2, '0');
       const nextOrderDate = ny + '-' + nm + '-05';
-      const crossFolder = classifyOrderFolder(ny, nm);
+      const crossFolder = classifyOrderMonth(ny, nm);
 
       return [
         {
@@ -1117,9 +1087,6 @@ document.addEventListener('click',function(event){
           storeSigner: 'BOSS',
           notes: '',
           missingAccessories: [],
-          cloudSynced: true,
-          gdriveUploaded: true,
-          cloudSyncedAt: Date.now() - 10000,
           total: 31000,
           createdAt: Date.now() - 10000
         },
@@ -1152,9 +1119,6 @@ document.addEventListener('click',function(event){
           storeSigner: 'LISA~',
           notes: '',
           missingAccessories: [],
-          cloudSynced: true,
-          gdriveUploaded: true,
-          cloudSyncedAt: Date.now() - 20000,
           total: 28000,
           createdAt: Date.now() - 20000
         },
@@ -1187,20 +1151,17 @@ document.addEventListener('click',function(event){
           storeSigner: '雋弘',
           notes: '隨車配件漏帶兩項，已登記待補寄宅配。',
           missingAccessories: ['風向球一顆', '專用茶几一對'],
-          cloudSynced: true,
-          gdriveUploaded: true,
-          cloudSyncedAt: Date.now() - 30000,
           total: 27000,
           createdAt: Date.now() - 30000
         }
       ];
     }
 
-    // ==================== 資料載入與同步 ====================
+    // ==================== 資料載入與 Firebase 核心即時同步 ====================
     function loadAllState() {
       let embedded = {};
       try {
-        const el = document.getElementById('embedded-cloud-config');
+        const el = document.getElementById('embedded-store-config');
         if (el && el.textContent) embedded = JSON.parse(el.textContent);
       } catch (e) {}
 
@@ -1212,7 +1173,6 @@ document.addEventListener('click',function(event){
         const c = JSON.parse(safeStorage.getItem(KEYS.CATALOG));
         if (c && Array.isArray(c.models)) {
           catalog = c;
-          // 確保麻將椅清單必含「無」
           if (Array.isArray(catalog.chairs) && !catalog.chairs.some(ch => ch.name === '無')) {
             catalog.chairs.unshift({ name: '無', price: 0 });
           }
@@ -1237,8 +1197,7 @@ document.addEventListener('click',function(event){
             storeSigner: item.storeSigner || storeSigners[0] || 'BOSS',
             missingAccessories: Array.isArray(item.missingAccessories) ? item.missingAccessories : [],
             floorFee: Number(item.floorFee || 0),
-            cardFee: Number(item.cardFee || (item.payment === '刷卡' ? cardSurcharge : 0)),
-            cloudSynced: item.cloudSynced !== false
+            cardFee: Number(item.cardFee || (item.payment === '刷卡' ? cardSurcharge : 0))
           }));
         } else {
           orders = getDefaultSampleOrders();
@@ -1248,60 +1207,13 @@ document.addEventListener('click',function(event){
         orders = getDefaultSampleOrders();
       }
 
-      const fbStr = safeStorage.getItem(KEYS.FIREBASE_CFG) || embedded.firebaseConfig || '';
-      const gdScript = safeStorage.getItem(KEYS.GDRIVE_SCRIPT) || embedded.gdriveScriptUrl || '';
-      const gdClient = safeStorage.getItem(KEYS.GDRIVE_CLIENT) || embedded.gdriveClientId || '';
-      const gdParent = safeStorage.getItem(KEYS.GDRIVE_PARENT) || embedded.gdriveParentId || '';
-
-      // 恢復記憶的 OAuth Token（若尚未過期）
-      try {
-        const savedTokenObj = JSON.parse(safeStorage.getItem(KEYS.GDRIVE_TOKEN) || 'null');
-        if (savedTokenObj && savedTokenObj.token && savedTokenObj.expiresAt > Date.now()) {
-          googleAccessToken = savedTokenObj.token;
-        }
-      } catch (e) {}
-
       if (document.getElementById('admin-store-password')) {
         document.getElementById('admin-store-password').value = storePassword;
         document.getElementById('admin-card-surcharge').value = cardSurcharge;
-        document.getElementById('admin-firebase-config').value = fbStr;
-        document.getElementById('admin-gdrive-script-url').value = gdScript;
-        document.getElementById('admin-gdrive-client-id').value = gdClient;
-        document.getElementById('admin-gdrive-parent-id').value = gdParent;
       }
 
-      updateCloudHeaderStatus();
-      if (fbStr) initFirebaseRealtime(fbStr);
+      initCoreFirebaseRealtime();
       initBroadcastSync();
-    }
-
-    function updateCloudHeaderStatus() {
-      const btn = document.getElementById('nav-gdrive-btn');
-      const label = document.getElementById('nav-gdrive-label');
-      if (!btn || !label) return;
-      const scriptUrl = (document.getElementById('admin-gdrive-script-url')?.value || safeStorage.getItem(KEYS.GDRIVE_SCRIPT) || '').trim();
-      if (scriptUrl || googleAccessToken) {
-        label.textContent = '☁️ 雲端全自動上傳已就緒';
-        btn.classList.remove('bg-white/10', 'text-amber-200');
-        btn.classList.add('bg-emerald-600', 'text-white', 'border-emerald-400');
-      } else {
-        label.textContent = '☁️ 雲端自動上傳待設定';
-        btn.classList.add('bg-white/10', 'text-amber-200');
-        btn.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-400');
-      }
-    }
-
-    function handleCloudBadgeClick() {
-      const scriptUrl = (document.getElementById('admin-gdrive-script-url')?.value || '').trim();
-      const clientId = (document.getElementById('admin-gdrive-client-id')?.value || '').trim();
-      if (scriptUrl) {
-        showToast('✅ 已啟用 Google 雲端全自動上傳模式，新增單子時會自動歸檔 PDF！');
-      } else if (clientId) {
-        triggerGoogleDriveConnect();
-      } else {
-        switchTab('admin');
-        showToast('請於後台填入「Google 雲端全自動上傳網址」即可免手動自動上傳');
-      }
     }
 
     function initBroadcastSync() {
@@ -1322,36 +1234,76 @@ document.addEventListener('click',function(event){
       } catch (e) {}
     }
 
-    function initFirebaseRealtime(fbJsonStr) {
+    function initCoreFirebaseRealtime() {
       try {
-        const cfg = typeof fbJsonStr === 'string' ? JSON.parse(fbJsonStr) : fbJsonStr;
-        if (!cfg || !cfg.apiKey || !cfg.projectId || !window.firebase) return;
+        if (!CORE_FIREBASE_CONFIG || !CORE_FIREBASE_CONFIG.apiKey || !window.firebase) return;
         const app = window.firebase.apps && window.firebase.apps.length > 0
           ? window.firebase.app()
-          : window.firebase.initializeApp(cfg);
+          : window.firebase.initializeApp(CORE_FIREBASE_CONFIG);
         firestoreDb = window.firebase.firestore(app);
 
+        // 即時監聽訂單集合
         firestoreDb.collection('mr_mahjong_orders').orderBy('createdAt', 'desc').onSnapshot((snap) => {
-          const cloudList = [];
-          snap.forEach(doc => cloudList.push(doc.data()));
-          if (cloudList.length > 0) {
-            orders = cloudList;
+          const remoteOrders = [];
+          snap.forEach(doc => remoteOrders.push(doc.data()));
+          if (remoteOrders.length > 0) {
+            orders = remoteOrders.map(item => ({
+              ...item,
+              storeSigner: item.storeSigner || storeSigners[0] || 'BOSS',
+              missingAccessories: Array.isArray(item.missingAccessories) ? item.missingAccessories : [],
+              floorFee: Number(item.floorFee || 0),
+              cardFee: Number(item.cardFee || (item.payment === '刷卡' ? cardSurcharge : 0))
+            }));
             safeStorage.setItem(KEYS.ORDERS, JSON.stringify(orders));
             renderQuickFilterBar();
             renderOrdersGrid();
           }
-          document.getElementById('sync-status-text').textContent = '雲端即時同步';
+          const statusEl = document.getElementById('sync-status-text');
+          if (statusEl) statusEl.textContent = '即時同步';
+        }, (err) => {
+          console.warn('Firestore 訂單監聽提示:', err);
+        });
+
+        // 即時監聽門市共用設定（密碼、刷卡加價、簽名人員、商品價格、麻將庫存）
+        firestoreDb.collection('mr_mahjong_meta').doc('settings').onSnapshot((docSnap) => {
+          if (docSnap.exists) {
+            const d = docSnap.data();
+            if (d.storePassword) {
+              storePassword = d.storePassword;
+              safeStorage.setItem(KEYS.PASSWORD, storePassword);
+            }
+            if (typeof d.cardSurcharge === 'number') {
+              cardSurcharge = d.cardSurcharge;
+              safeStorage.setItem(KEYS.CARD_FEE, String(cardSurcharge));
+            }
+            if (Array.isArray(d.storeSigners) && d.storeSigners.length > 0) {
+              storeSigners = d.storeSigners;
+              safeStorage.setItem(KEYS.SIGNERS, JSON.stringify(storeSigners));
+            }
+            if (d.catalog && Array.isArray(d.catalog.models)) {
+              catalog = d.catalog;
+              safeStorage.setItem(KEYS.CATALOG, JSON.stringify(catalog));
+            }
+            if (Array.isArray(d.tilesList) && d.tilesList.length === 23) {
+              tilesList = d.tilesList;
+              safeStorage.setItem(KEYS.TILES, JSON.stringify(tilesList));
+            }
+            if (document.getElementById('admin-store-password')) {
+              document.getElementById('admin-store-password').value = storePassword;
+              document.getElementById('admin-card-surcharge').value = cardSurcharge;
+            }
+            renderOrderFormControls();
+            renderAdminControls();
+          }
+        }, (err) => {
+          console.warn('Firestore 設定監聽提示:', err);
         });
       } catch (err) {
-        console.warn('Firebase 初始化略過:', err);
+        console.warn('Firebase 核心初始化略過:', err);
       }
     }
 
     async function persistOrdersAndSync(changedOrder, isDeleted) {
-      if (changedOrder && !isDeleted) {
-        changedOrder.cloudSynced = true;
-        changedOrder.cloudSyncedAt = Date.now();
-      }
       safeStorage.setItem(KEYS.ORDERS, JSON.stringify(orders));
       if (syncChannel) {
         syncChannel.postMessage({ type: 'ORDERS_UPDATED' });
@@ -1367,130 +1319,25 @@ document.addEventListener('click',function(event){
             });
           }
         } catch (err) {
-          console.warn('Firestore 寫入異常:', err);
+          console.warn('Firestore 訂單寫入異常:', err);
         }
       }
     }
 
-    // ==================== Google 雲端硬碟 100% 全自動上傳引擎 ====================
-    function triggerGoogleDriveConnect() {
-      const clientId = (document.getElementById('admin-gdrive-client-id')?.value || '').trim();
-      if (!clientId) {
-        showAlertModal(
-          '尚未設定 Google Client ID',
-          '若想免彈窗全自動上傳，推薦直接填寫「Google 雲端全自動上傳網址 (Apps Script Web App URL)」；或貼上 Google OAuth Client ID 後再點此授權一次。'
-        );
-        return;
+    async function syncSettingsToFirebase() {
+      if (!firestoreDb) return;
+      try {
+        await firestoreDb.collection('mr_mahjong_meta').doc('settings').set({
+          storePassword,
+          cardSurcharge,
+          storeSigners,
+          catalog,
+          tilesList,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (err) {
+        console.warn('Firestore 設定同步異常:', err);
       }
-      if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
-        showAlertModal('Google 服務載入中', '請確認網路連線正常後再點擊一次授權。');
-        return;
-      }
-      tokenClient = window.google.accounts.oauth2.initTokenClient({
-        client_id: clientId,
-        scope: 'https://www.googleapis.com/auth/drive.file',
-        callback: (resp) => {
-          if (resp && resp.access_token) {
-            googleAccessToken = resp.access_token;
-            safeStorage.setItem(KEYS.GDRIVE_TOKEN, JSON.stringify({
-              token: resp.access_token,
-              expiresAt: Date.now() + 55 * 60 * 1000
-            }));
-            updateCloudHeaderStatus();
-            showToast('✅ Google 雲端已授權記憶！新增訂單時將全自動上傳 PDF');
-          }
-        }
-      });
-      tokenClient.requestAccessToken({ prompt: '' });
-    }
-
-    async function getOrCreateDriveFolder(folderName, parentId) {
-      let q = "mimeType='application/vnd.google-apps.folder' and name='" + folderName.replace(/'/g, "\\'") + "' and trashed=false";
-      if (parentId) q += " and '" + parentId.replace(/'/g, "\\'") + "' in parents";
-
-      const searchRes = await fetch('https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q), {
-        headers: { Authorization: 'Bearer ' + googleAccessToken }
-      });
-      const searchData = await searchRes.json();
-      if (searchData.files && searchData.files.length > 0) {
-        return searchData.files[0].id;
-      }
-
-      const meta = {
-        name: folderName,
-        mimeType: 'application/vnd.google-apps.folder'
-      };
-      if (parentId) meta.parents = [parentId];
-
-      const createRes = await fetch('https://www.googleapis.com/drive/v3/files', {
-        method: 'POST',
-        headers: {
-          Authorization: 'Bearer ' + googleAccessToken,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(meta)
-      });
-      const created = await createRes.json();
-      return created.id;
-    }
-
-    async function autoUploadPdfToGoogleCloud(pdfInstance, filename, order) {
-      const scriptUrl = (document.getElementById('admin-gdrive-script-url')?.value || safeStorage.getItem(KEYS.GDRIVE_SCRIPT) || '').trim();
-      const parentId = (document.getElementById('admin-gdrive-parent-id')?.value || safeStorage.getItem(KEYS.GDRIVE_PARENT) || '').trim();
-
-      // 模式 A：Google Apps Script 零彈窗全自動背景上傳（最適合全門市手機）
-      if (scriptUrl) {
-        try {
-          const dataUri = pdfInstance.output('datauristring');
-          const base64Data = dataUri.split(',')[1];
-          await fetch(scriptUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              filename: filename,
-              folderName: order.folderName,
-              parentId: parentId,
-              pdfBase64: base64Data
-            })
-          });
-          order.gdriveUploaded = true;
-          await persistOrdersAndSync(order, false);
-          renderOrdersGrid();
-          showToast('☁️ 已全自動上傳 PDF 至 Google 雲端：' + order.folderName);
-          return true;
-        } catch (err) {
-          console.error('Apps Script 自動上傳失敗:', err);
-        }
-      }
-
-      // 模式 B：Google OAuth Direct Drive API 上傳
-      if (googleAccessToken) {
-        try {
-          const pdfBlob = pdfInstance.output('blob');
-          const targetFolderId = await getOrCreateDriveFolder(order.folderName, parentId);
-          const form = new FormData();
-          form.append('metadata', new Blob([JSON.stringify({ name: filename, parents: [targetFolderId] })], { type: 'application/json' }));
-          form.append('file', pdfBlob);
-
-          const upRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
-            method: 'POST',
-            headers: { Authorization: 'Bearer ' + googleAccessToken },
-            body: form
-          });
-          if (upRes.ok) {
-            order.gdriveUploaded = true;
-            await persistOrdersAndSync(order, false);
-            renderOrdersGrid();
-            showToast('☁️ 已全自動上傳 PDF 至 Google 雲端：' + order.folderName);
-            return true;
-          }
-        } catch (err) {
-          console.error('Google Drive API 上傳失敗:', err);
-        }
-      }
-
-      return false;
     }
 
     // ==================== 登入、記住手機自動登入與頁籤切換 ====================
@@ -1528,7 +1375,6 @@ document.addEventListener('click',function(event){
     }
 
     function logoutSystem() {
-      // 清除此裝置的自動登入記憶
       safeStorage.removeItem(KEYS.AUTO_LOGIN_TOKEN);
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('flex');
@@ -1582,7 +1428,6 @@ document.addEventListener('click',function(event){
     }
 
     function renderOrderFormControls() {
-      // 機型
       document.getElementById('spec-model-group').innerHTML = catalog.models.map(item => {
         const active = orderDraft.model === item.name;
         return '<button type="button" onclick="selectSpec(\'model\', \'' + escapeHtml(item.name) + '\')" class="opt-pill ' + (active ? 'active' : '') + '">' +
@@ -1591,7 +1436,6 @@ document.addEventListener('click',function(event){
         '</button>';
       }).join('');
 
-      // 顏色
       document.getElementById('spec-color-group').innerHTML = catalog.colors.map(item => {
         const active = orderDraft.color === item.name;
         return '<button type="button" onclick="selectSpec(\'color\', \'' + escapeHtml(item.name) + '\')" class="opt-pill ' + (active ? 'active' : '') + '">' +
@@ -1599,7 +1443,6 @@ document.addEventListener('click',function(event){
         '</button>';
       }).join('');
 
-      // 款式
       document.getElementById('spec-style-group').innerHTML = catalog.styles.map(item => {
         const active = orderDraft.style === item.name;
         const extra = item.price > 0 ? ' (+$' + item.price.toLocaleString() + ')' : '';
@@ -1608,7 +1451,6 @@ document.addEventListener('click',function(event){
         '</button>';
       }).join('');
 
-      // 桌腳形式
       document.getElementById('spec-leg-group').innerHTML = catalog.legs.map(item => {
         const active = orderDraft.leg === item.name;
         const extra = item.price > 0 ? ' (+$' + item.price.toLocaleString() + ')' : '';
@@ -1617,7 +1459,6 @@ document.addEventListener('click',function(event){
         '</button>';
       }).join('');
 
-      // 麻將椅（含「無」）
       document.getElementById('spec-chair-group').innerHTML = catalog.chairs.map(item => {
         const active = orderDraft.chairModel === item.name;
         const extra = item.price > 0 ? ' (+$' + item.price.toLocaleString() + ')' : '';
@@ -1626,7 +1467,6 @@ document.addEventListener('click',function(event){
         '</button>';
       }).join('');
 
-      // 加購配件
       document.getElementById('spec-addons-group').innerHTML = catalog.addons.map(item => {
         const active = orderDraft.addons.includes(item.name);
         return '<button type="button" onclick="toggleAddon(\'' + escapeHtml(item.name) + '\')" class="opt-pill !text-xs justify-between ' + (active ? 'active' : '') + '">' +
@@ -1635,13 +1475,11 @@ document.addEventListener('click',function(event){
         '</button>';
       }).join('');
 
-      // 付款方式按鈕高亮與刷卡加價標籤
       document.getElementById('card-surcharge-badge').textContent = '+$' + cardSurcharge.toLocaleString();
       document.querySelectorAll('.pay-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.pay === orderDraft.payment);
       });
 
-      // 時段按鈕高亮
       document.querySelectorAll('.slot-btn').forEach(btn => {
         btn.classList.toggle('active', orderDraft.timeSlots.includes(btn.dataset.slot));
       });
@@ -1869,7 +1707,7 @@ document.addEventListener('click',function(event){
       renderOrderFormControls();
     }
 
-    // ==================== 儲存訂單與全自動同步＋雲端上傳 ====================
+    // ==================== 儲存訂單與匯出完整 A4 PDF ====================
     async function submitOrderForm(actionType) {
       const customerName = document.getElementById('in-customer-name').value.trim();
       const phone = document.getElementById('in-phone').value.trim();
@@ -1899,7 +1737,7 @@ document.addEventListener('click',function(event){
       const d = (document.getElementById('in-date-d').value.trim() || getTodayParts().d).padStart(2, '0');
       const orderDateStr = y + '-' + m + '-' + d;
 
-      const folderInfo = classifyOrderFolder(y, m);
+      const folderInfo = classifyOrderMonth(y, m);
       const autoInfo = detectRegionAndTech(address);
 
       let finalTechKey = autoInfo.techKey;
@@ -1947,9 +1785,6 @@ document.addEventListener('click',function(event){
         storeSigner: selectedSigner,
         notes: document.getElementById('in-notes').value.trim(),
         missingAccessories: [],
-        cloudSynced: true,
-        gdriveUploaded: false,
-        cloudSyncedAt: Date.now(),
         total: grandTotal,
         createdAt: Date.now()
       };
@@ -1960,14 +1795,14 @@ document.addEventListener('click',function(event){
       renderOrdersGrid();
       resetOrderForm();
 
-      const shouldDownloadLocalPdf = (actionType === 'saveAndPdf');
-      showToast('✅ 訂單 ' + orderId + ' 已儲存並啟動全自動雲端歸檔');
-      openOrderPreviewModal(orderId, true);
-      // 無論點「儲存訂單」或「儲存並匯出 PDF」，一律自動產生 PDF 並背景上傳 Google 雲端
-      setTimeout(() => exportOrderAsPDF(orderId, true, shouldDownloadLocalPdf), 220);
+      showToast('✅ 訂單 ' + orderId + ' 已儲存並即時同步至資料庫');
+      openOrderPreviewModal(orderId);
+      if (actionType === 'saveAndPdf') {
+        setTimeout(() => exportOrderAsPDF(orderId), 240);
+      }
     }
 
-    // ==================== 滿版 A4 紙本出貨單 HTML 建構器（794x1123px） ====================
+    // ==================== 完整不裁切 A4 紙本出貨單 HTML 建構器 ====================
     function svgCheckbox(checked) {
       if (checked) {
         return (
@@ -1985,6 +1820,7 @@ document.addEventListener('click',function(event){
       return text.split('').map(ch => '<div>' + escapeHtml(ch) + '</div>').join('');
     }
 
+    // 採用自然垂直流與充足底部安全邊距（bottom padding: 48px），確保最下方「店家簽名」與顧客簽名底線絕不被裁切
     function buildPrintablePaperHTML(o) {
       const { p1, p2, ff, extraNote, redScheduleLine } = buildStructuredNotes(o);
 
@@ -2011,8 +1847,8 @@ document.addEventListener('click',function(event){
         : '';
 
       const bottomRedScheduleHtml = redScheduleLine
-        ? '<div style="font-size:17px; font-weight:900; color:#DC2626; border-top:1.5px dashed #FCA5A5; padding-top:5px;">' + escapeHtml(redScheduleLine) + '</div>'
-        : '<div></div>';
+        ? '<div style="font-size:17px; font-weight:900; color:#DC2626; border-top:1.5px dashed #FCA5A5; padding-top:5px; margin-top:6px;">' + escapeHtml(redScheduleLine) + '</div>'
+        : '';
 
       const modelOpts = catalog.models.map(m =>
         '<span style="display:inline-flex; align-items:center; margin-right:16px; font-size:19px; font-weight:900;">' +
@@ -2038,7 +1874,6 @@ document.addEventListener('click',function(event){
         '</span>'
       ).join('');
 
-      // 麻將椅（含「無」、一般椅、六號椅、七號椅）
       const chairOpts = catalog.chairs.map(ch =>
         '<div style="display:flex; align-items:center; margin-bottom:7px; font-size:17px; font-weight:900;">' +
           svgCheckbox(o.chairModel === ch.name) + escapeHtml(ch.name) +
@@ -2046,13 +1881,13 @@ document.addEventListener('click',function(event){
       ).join('');
 
       const addonsOpts = catalog.addons.map(ad =>
-        '<div style="display:inline-flex; align-items:center; width:48%; margin-bottom:10px; font-size:18px; font-weight:900;">' +
+        '<div style="display:inline-flex; align-items:center; width:48%; margin-bottom:9px; font-size:18px; font-weight:900;">' +
           svgCheckbox(Array.isArray(o.addons) && o.addons.includes(ad.name)) + escapeHtml(ad.name) +
         '</div>'
       ).join('');
 
       const payOpts = ['現金', '銀行轉帳', '刷卡'].map(p =>
-        '<div style="display:flex; align-items:center; margin-bottom:9px; font-size:18px; font-weight:900;">' +
+        '<div style="display:flex; align-items:center; margin-bottom:8px; font-size:18px; font-weight:900;">' +
           svgCheckbox(o.payment === p) + escapeHtml(p) +
         '</div>'
       ).join('');
@@ -2070,131 +1905,129 @@ document.addEventListener('click',function(event){
       const signerText = escapeHtml(o.storeSigner || '');
 
       return (
-        '<div style="width:794px; height:1123px; background:#FFFFFF; color:#111111; padding:34px 38px; font-family:\'Noto Sans TC\', \'Inter\', sans-serif; display:flex; flex-direction:column; justify-content:space-between;">' +
+        '<div style="width:794px; background:#FFFFFF; color:#111111; padding:26px 34px 48px 34px; font-family:\'Noto Sans TC\', \'Inter\', sans-serif; box-sizing:border-box;">' +
 
-          '<div>' +
-            '<!-- 表頭 -->' +
-            '<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">' +
-              '<div style="width:110px;"></div>' +
-              '<div style="font-size:34px; font-weight:900; letter-spacing:6px; color:#111111;">麻將先生商品出貨單</div>' +
-              '<div>' + getMrMahjongLogoSVG(104, false) + '</div>' +
-            '</div>' +
-
-            '<!-- 顧客訊息標題列 -->' +
-            '<div style="display:flex; align-items:flex-end; justify-content:space-between;">' +
-              '<div style="background:#E5E7EB; border-top:2px solid #111111; border-left:2px solid #111111; border-right:2px solid #111111; border-top-right-radius:18px; padding:5px 24px; font-size:20px; font-weight:900; letter-spacing:4px;">顧客訊息</div>' +
-              '<div style="font-size:19px; font-weight:900; padding-bottom:4px;">建單日期：&nbsp;' + escapeHtml(o.dateY) + '&nbsp;年&nbsp;&nbsp;' + escapeHtml(o.dateM) + '&nbsp;月&nbsp;&nbsp;' + escapeHtml(o.dateD) + '&nbsp;日</div>' +
-            '</div>' +
-
-            '<!-- 顧客資料表格 -->' +
-            '<table style="width:100%; border-collapse:collapse; border:2px solid #111111; margin-bottom:18px; table-layout:fixed;">' +
-              '<tr>' +
-                '<td style="width:125px; border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:19px; font-weight:900; padding:10px 6px;">顧客姓名</td>' +
-                '<td style="width:245px; border:1.8px solid #111111; font-size:28px; font-weight:900; padding:8px 14px; color:#0F2B5B;">' + escapeHtml(o.customerName) + '</td>' +
-                '<td style="width:100px; border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:19px; font-weight:900; padding:10px 6px;">電　話</td>' +
-                '<td style="border:1.8px solid #111111; font-size:24px; font-weight:900; padding:8px 14px;">' + escapeHtml(o.phone) + '</td>' +
-              '</tr>' +
-              '<tr>' +
-                '<td style="border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:19px; font-weight:900; padding:10px 6px;">安裝地址</td>' +
-                '<td colspan="3" style="border:1.8px solid #111111; font-size:24px; font-weight:900; padding:9px 14px; line-height:1.3;">' + escapeHtml(o.address) + '</td>' +
-              '</tr>' +
-              '<tr>' +
-                '<td style="border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:19px; font-weight:900; padding:10px 6px;">配送時間</td>' +
-                '<td colspan="3" style="border:1.8px solid #111111; padding:9px 14px; font-size:18px; font-weight:900;">' +
-                  slotList + '<span style="margin-left:10px;">' + escapeHtml(timeRangeText) + '</span>' +
-                '</td>' +
-              '</tr>' +
-            '</table>' +
-
-            '<!-- 商品內容標題 -->' +
-            '<div style="display:inline-block; background:#E5E7EB; border-top:2px solid #111111; border-left:2px solid #111111; border-right:2px solid #111111; border-top-right-radius:18px; padding:5px 24px; font-size:20px; font-weight:900; letter-spacing:4px;">商品內容</div>' +
-
-            '<!-- 商品內容 2x2 表格 -->' +
-            '<table style="width:100%; border-collapse:collapse; border:2px solid #111111; margin-bottom:18px; table-layout:fixed;">' +
-              '<tr>' +
-                '<td style="width:110px; border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:19px; font-weight:900; padding:11px 6px;">機　型</td>' +
-                '<td style="width:248px; border:1.8px solid #111111; padding:10px 12px;">' + modelOpts + '</td>' +
-                '<td style="width:110px; border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:19px; font-weight:900; padding:11px 6px;">顏　色</td>' +
-                '<td style="border:1.8px solid #111111; padding:10px 10px;">' + colorOpts + '</td>' +
-              '</tr>' +
-              '<tr>' +
-                '<td style="border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:19px; font-weight:900; padding:11px 6px;">款　式</td>' +
-                '<td style="border:1.8px solid #111111; padding:10px 12px;">' + styleOpts + '</td>' +
-                '<td style="border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:19px; font-weight:900; padding:11px 6px;">桌腳形式</td>' +
-                '<td style="border:1.8px solid #111111; padding:10px 10px;">' + legOpts + '</td>' +
-              '</tr>' +
-            '</table>' +
-
-            '<!-- 左右雙欄：左(附贈配件+麻將椅+總額) / 右(加購配件+付款方式+備註) -->' +
-            '<table style="width:100%; border-collapse:collapse; table-layout:fixed;">' +
-              '<tr>' +
-                '<!-- 左欄 -->' +
-                '<td style="width:48.5%; vertical-align:top; padding-right:8px;">' +
-                  '<table style="width:100%; border-collapse:collapse; border:2px solid #111111; margin-bottom:14px;">' +
-                    '<tr>' +
-                      '<td style="width:46px; height:406px; border-right:1.8px solid #111111; background:#F8FAFC; text-align:center; vertical-align:middle; font-size:20px; font-weight:900; line-height:2.1;">' + verticalStack('附贈配件') + '</td>' +
-                      '<td style="padding:12px 14px; vertical-align:top;">' +
-                        '<table style="width:100%; height:380px; border-collapse:collapse;">' +
-                          '<tr>' +
-                            '<td style="vertical-align:top; font-size:16.5px; font-weight:800; line-height:1.78; color:#111111;">' +
-                              STANDARD_ACCESSORIES_12.map(acc => '<div>• ' + escapeHtml(acc) + '</div>').join('') +
-                            '</td>' +
-                            '<td style="width:128px; vertical-align:bottom; border-left:1.5px dashed #CBD5E1; padding-left:10px;">' +
-                              '<div style="font-size:16px; font-weight:900; color:#0F2B5B; margin-bottom:8px;">麻將椅</div>' +
-                              chairOpts +
-                            '</td>' +
-                          '</tr>' +
-                        '</table>' +
-                      '</td>' +
-                    '</tr>' +
-                  '</table>' +
-
-                  '<table style="width:100%; border-collapse:collapse; border:2px solid #111111;">' +
-                    '<tr>' +
-                      '<td style="width:118px; height:74px; border-right:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:20px; font-weight:900;">商品總額</td>' +
-                      '<td style="padding:10px 16px; text-align:right; font-size:32px; font-weight:900; color:#0F2B5B;">NT$ ' + Number(o.total || 0).toLocaleString() + '</td>' +
-                    '</tr>' +
-                  '</table>' +
-                '</td>' +
-
-                '<!-- 右欄 -->' +
-                '<td style="width:51.5%; vertical-align:top; padding-left:8px;">' +
-                  '<table style="width:100%; border-collapse:collapse; border:2px solid #111111; margin-bottom:14px;">' +
-                    '<tr>' +
-                      '<td style="width:46px; height:136px; border-right:1.8px solid #111111; background:#F8FAFC; text-align:center; vertical-align:middle; font-size:20px; font-weight:900; line-height:1.7;">' + verticalStack('加購配件') + '</td>' +
-                      '<td style="padding:12px 14px; vertical-align:middle;">' + addonsOpts + '</td>' +
-                    '</tr>' +
-                  '</table>' +
-
-                  '<table style="width:100%; border-collapse:collapse; border:2px solid #111111; margin-bottom:14px;">' +
-                    '<tr>' +
-                      '<td style="width:46px; height:134px; border-right:1.8px solid #111111; background:#F8FAFC; text-align:center; vertical-align:middle; font-size:20px; font-weight:900; line-height:1.7;">' + verticalStack('付款方式') + '</td>' +
-                      '<td style="padding:12px 16px; vertical-align:middle;">' + payOpts + '</td>' +
-                    '</tr>' +
-                  '</table>' +
-
-                  '<table style="width:100%; border-collapse:collapse; border:2px solid #111111;">' +
-                    '<tr>' +
-                      '<td style="width:46px; height:198px; border-right:1.8px solid #111111; background:#F8FAFC; text-align:center; vertical-align:middle; padding:8px 2px; font-size:20px; font-weight:900; line-height:2.1;">' + verticalStack('備註') + '</td>' +
-                      '<td style="height:198px; padding:10px 14px; vertical-align:top; word-break:break-all;">' +
-                        '<div style="display:flex; flex-direction:column; justify-content:space-between; height:176px;">' +
-                          '<div>' + extraNoteHtml + tileDualLineHtml + floorHtml + '</div>' +
-                          bottomRedScheduleHtml +
-                        '</div>' +
-                      '</td>' +
-                    '</tr>' +
-                  '</table>' +
-                '</td>' +
-              '</tr>' +
-            '</table>' +
+          '<!-- 表頭 -->' +
+          '<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">' +
+            '<div style="width:104px;"></div>' +
+            '<div style="font-size:33px; font-weight:900; letter-spacing:6px; color:#111111;">麻將先生商品出貨單</div>' +
+            '<div>' + getMrMahjongLogoSVG(98, false) + '</div>' +
           '</div>' +
 
-          '<!-- 底部簽名欄 -->' +
-          '<table style="width:100%; border-collapse:collapse; font-size:20px; font-weight:900; color:#111111; table-layout:fixed; margin-top:8px;">' +
+          '<!-- 顧客訊息標題列 -->' +
+          '<div style="display:flex; align-items:flex-end; justify-content:space-between;">' +
+            '<div style="background:#E5E7EB; border-top:2px solid #111111; border-left:2px solid #111111; border-right:2px solid #111111; border-top-right-radius:18px; padding:4px 22px; font-size:19px; font-weight:900; letter-spacing:4px;">顧客訊息</div>' +
+            '<div style="font-size:18px; font-weight:900; padding-bottom:4px;">建單日期：&nbsp;' + escapeHtml(o.dateY) + '&nbsp;年&nbsp;&nbsp;' + escapeHtml(o.dateM) + '&nbsp;月&nbsp;&nbsp;' + escapeHtml(o.dateD) + '&nbsp;日</div>' +
+          '</div>' +
+
+          '<!-- 顧客資料表格 -->' +
+          '<table style="width:100%; border-collapse:collapse; border:2px solid #111111; margin-bottom:14px; table-layout:fixed;">' +
             '<tr>' +
-              '<td style="width:48.5%; padding-top:4px;">店家簽名：<span style="display:inline-block; width:215px; border-bottom:2px solid #111111; text-align:center; font-size:22px; color:#0F2B5B; padding-bottom:2px;">' + signerText + '</span></td>' +
+              '<td style="width:120px; border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:18px; font-weight:900; padding:9px 6px;">顧客姓名</td>' +
+              '<td style="width:250px; border:1.8px solid #111111; font-size:28px; font-weight:900; padding:7px 14px; color:#0F2B5B;">' + escapeHtml(o.customerName) + '</td>' +
+              '<td style="width:96px; border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:18px; font-weight:900; padding:9px 6px;">電　話</td>' +
+              '<td style="border:1.8px solid #111111; font-size:24px; font-weight:900; padding:7px 14px;">' + escapeHtml(o.phone) + '</td>' +
+            '</tr>' +
+            '<tr>' +
+              '<td style="border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:18px; font-weight:900; padding:9px 6px;">安裝地址</td>' +
+              '<td colspan="3" style="border:1.8px solid #111111; font-size:24px; font-weight:900; padding:8px 14px; line-height:1.3;">' + escapeHtml(o.address) + '</td>' +
+            '</tr>' +
+            '<tr>' +
+              '<td style="border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:18px; font-weight:900; padding:9px 6px;">配送時間</td>' +
+              '<td colspan="3" style="border:1.8px solid #111111; padding:8px 14px; font-size:18px; font-weight:900;">' +
+                slotList + '<span style="margin-left:10px;">' + escapeHtml(timeRangeText) + '</span>' +
+              '</td>' +
+            '</tr>' +
+          '</table>' +
+
+          '<!-- 商品內容標題 -->' +
+          '<div style="display:inline-block; background:#E5E7EB; border-top:2px solid #111111; border-left:2px solid #111111; border-right:2px solid #111111; border-top-right-radius:18px; padding:4px 22px; font-size:19px; font-weight:900; letter-spacing:4px;">商品內容</div>' +
+
+          '<!-- 商品內容 2x2 表格 -->' +
+          '<table style="width:100%; border-collapse:collapse; border:2px solid #111111; margin-bottom:14px; table-layout:fixed;">' +
+            '<tr>' +
+              '<td style="width:108px; border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:18px; font-weight:900; padding:10px 6px;">機　型</td>' +
+              '<td style="width:252px; border:1.8px solid #111111; padding:9px 12px;">' + modelOpts + '</td>' +
+              '<td style="width:108px; border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:18px; font-weight:900; padding:10px 6px;">顏　色</td>' +
+              '<td style="border:1.8px solid #111111; padding:9px 10px;">' + colorOpts + '</td>' +
+            '</tr>' +
+            '<tr>' +
+              '<td style="border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:18px; font-weight:900; padding:10px 6px;">款　式</td>' +
+              '<td style="border:1.8px solid #111111; padding:9px 12px;">' + styleOpts + '</td>' +
+              '<td style="border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:18px; font-weight:900; padding:10px 6px;">桌腳形式</td>' +
+              '<td style="border:1.8px solid #111111; padding:9px 10px;">' + legOpts + '</td>' +
+            '</tr>' +
+          '</table>' +
+
+          '<!-- 左右雙欄：左(附贈配件+麻將椅+總額) / 右(加購配件+付款方式+備註) -->' +
+          '<table style="width:100%; border-collapse:collapse; table-layout:fixed; margin-bottom:18px;">' +
+            '<tr>' +
+              '<!-- 左欄 -->' +
+              '<td style="width:48.5%; vertical-align:top; padding-right:8px;">' +
+                '<table style="width:100%; border-collapse:collapse; border:2px solid #111111; margin-bottom:12px;">' +
+                  '<tr>' +
+                    '<td style="width:44px; border-right:1.8px solid #111111; background:#F8FAFC; text-align:center; vertical-align:middle; font-size:19px; font-weight:900; line-height:2.0; padding:10px 2px;">' + verticalStack('附贈配件') + '</td>' +
+                    '<td style="padding:10px 12px; vertical-align:top;">' +
+                      '<table style="width:100%; border-collapse:collapse;">' +
+                        '<tr>' +
+                          '<td style="vertical-align:top; font-size:16px; font-weight:800; line-height:1.72; color:#111111;">' +
+                            STANDARD_ACCESSORIES_12.map(acc => '<div>• ' + escapeHtml(acc) + '</div>').join('') +
+                          '</td>' +
+                          '<td style="width:124px; vertical-align:bottom; border-left:1.5px dashed #CBD5E1; padding-left:10px;">' +
+                            '<div style="font-size:16px; font-weight:900; color:#0F2B5B; margin-bottom:8px;">麻將椅</div>' +
+                            chairOpts +
+                          '</td>' +
+                        '</tr>' +
+                      '</table>' +
+                    '</td>' +
+                  '</tr>' +
+                '</table>' +
+
+                '<table style="width:100%; border-collapse:collapse; border:2px solid #111111;">' +
+                  '<tr>' +
+                    '<td style="width:116px; height:68px; border-right:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:19px; font-weight:900;">商品總額</td>' +
+                    '<td style="padding:8px 14px; text-align:right; font-size:32px; font-weight:900; color:#0F2B5B;">NT$ ' + Number(o.total || 0).toLocaleString() + '</td>' +
+                  '</tr>' +
+                '</table>' +
+              '</td>' +
+
+              '<!-- 右欄 -->' +
+              '<td style="width:51.5%; vertical-align:top; padding-left:8px;">' +
+                '<table style="width:100%; border-collapse:collapse; border:2px solid #111111; margin-bottom:12px;">' +
+                  '<tr>' +
+                    '<td style="width:44px; border-right:1.8px solid #111111; background:#F8FAFC; text-align:center; vertical-align:middle; font-size:19px; font-weight:900; line-height:1.65; padding:10px 2px;">' + verticalStack('加購配件') + '</td>' +
+                    '<td style="padding:10px 12px; vertical-align:middle;">' + addonsOpts + '</td>' +
+                  '</tr>' +
+                '</table>' +
+
+                '<table style="width:100%; border-collapse:collapse; border:2px solid #111111; margin-bottom:12px;">' +
+                  '<tr>' +
+                    '<td style="width:44px; border-right:1.8px solid #111111; background:#F8FAFC; text-align:center; vertical-align:middle; font-size:19px; font-weight:900; line-height:1.65; padding:10px 2px;">' + verticalStack('付款方式') + '</td>' +
+                    '<td style="padding:10px 14px; vertical-align:middle;">' + payOpts + '</td>' +
+                  '</tr>' +
+                '</table>' +
+
+                '<table style="width:100%; border-collapse:collapse; border:2px solid #111111;">' +
+                  '<tr>' +
+                    '<td style="width:44px; border-right:1.8px solid #111111; background:#F8FAFC; text-align:center; vertical-align:middle; padding:10px 2px; font-size:19px; font-weight:900; line-height:2.0;">' + verticalStack('備註') + '</td>' +
+                    '<td style="min-height:175px; padding:10px 14px; vertical-align:top; word-break:break-all;">' +
+                      '<div style="display:flex; flex-direction:column; justify-content:space-between; min-height:155px;">' +
+                        '<div>' + extraNoteHtml + tileDualLineHtml + floorHtml + '</div>' +
+                        bottomRedScheduleHtml +
+                      '</div>' +
+                    '</td>' +
+                  '</tr>' +
+                '</table>' +
+              '</td>' +
+            '</tr>' +
+          '</table>' +
+
+          '<!-- 底部簽名欄（留足安全下邊距，絕不被裁切） -->' +
+          '<table style="width:100%; border-collapse:collapse; font-size:20px; font-weight:900; color:#111111; table-layout:fixed; margin-top:4px; padding-bottom:12px;">' +
+            '<tr>' +
+              '<td style="width:48.5%; padding:6px 0 12px 0;">店家簽名：<span style="display:inline-block; width:215px; border-bottom:2.5px solid #111111; text-align:center; font-size:22px; color:#0F2B5B; padding-bottom:3px;">' + signerText + '</span></td>' +
               '<td style="width:3%;"></td>' +
-              '<td style="width:48.5%; padding-top:4px;">顧客簽名：<span style="display:inline-block; width:215px; border-bottom:2px solid #111111; vertical-align:bottom; height:24px;"></span></td>' +
+              '<td style="width:48.5%; padding:6px 0 12px 0;">顧客簽名：<span style="display:inline-block; width:215px; border-bottom:2.5px solid #111111; vertical-align:bottom; height:26px;"></span></td>' +
             '</tr>' +
           '</table>' +
 
@@ -2202,22 +2035,11 @@ document.addEventListener('click',function(event){
       );
     }
 
-    // ==================== A4 PDF 匯出與背景自動上傳雲端 ====================
-    async function exportOrderAsPDF(orderId, autoArchiveToGoogleDrive, downloadLocalFile = true) {
+    // ==================== 完整不裁切 A4 PDF 匯出引擎 ====================
+    async function exportOrderAsPDF(orderId) {
       const order = orders.find(x => x.id === orderId);
       if (!order) {
         showToast('找不到訂單資料');
-        return;
-      }
-
-      const scriptUrl = (document.getElementById('admin-gdrive-script-url')?.value || safeStorage.getItem(KEYS.GDRIVE_SCRIPT) || '').trim();
-      const canAutoUploadCloud = Boolean(scriptUrl || googleAccessToken);
-
-      if (!downloadLocalFile && (!autoArchiveToGoogleDrive || !canAutoUploadCloud)) {
-        order.cloudSynced = true;
-        order.cloudSyncedAt = Date.now();
-        safeStorage.setItem(KEYS.ORDERS, JSON.stringify(orders));
-        renderOrdersGrid();
         return;
       }
 
@@ -2225,12 +2047,13 @@ document.addEventListener('click',function(event){
       overlay.style.cssText = 'position:fixed; inset:0; background:rgba(15,43,91,0.78); z-index:99999; display:flex; align-items:center; justify-content:center; color:#ffffff; padding:16px;';
       overlay.innerHTML =
         '<div style="background:#0F2B5B; border:2px solid #FFC800; padding:22px 28px; border-radius:16px; text-align:center;">' +
-          '<div style="font-size:16px; font-weight:900; color:#FFC800; margin-bottom:6px;">' + (downloadLocalFile ? '正在產生滿版 A4 PDF 並同步雲端...' : '正在背景產生 PDF 並全自動傳入 Google 雲端...') + '</div>' +
-          '<div style="font-size:12px; color:#e2e8f0;">歸檔分類：' + escapeHtml(order.folderName) + '</div>' +
+          '<div style="font-size:16px; font-weight:900; color:#FFC800; margin-bottom:6px;">正在產生完整不裁切 A4 出貨單 PDF...</div>' +
+          '<div style="font-size:12px; color:#e2e8f0;">自動適配 A4 比例並保留底部簽名區</div>' +
         '</div>';
 
+      // 不設固定高度與 overflow:hidden，讓內容自然展開測量實際 scrollHeight
       const container = document.createElement('div');
-      container.style.cssText = 'position:fixed; top:0; left:0; width:794px; height:1123px; background:#ffffff; z-index:99990; opacity:1; pointer-events:none;';
+      container.style.cssText = 'position:fixed; top:0; left:-10000px; width:794px; background:#ffffff; z-index:99990; pointer-events:none;';
       container.innerHTML = buildPrintablePaperHTML(order);
 
       document.body.appendChild(container);
@@ -2240,7 +2063,9 @@ document.addEventListener('click',function(event){
         if (document.fonts && document.fonts.ready) {
           await document.fonts.ready;
         }
-        await new Promise(resolve => setTimeout(resolve, 220));
+        await new Promise(resolve => setTimeout(resolve, 250));
+
+        const actualHeight = Math.max(1123, container.scrollHeight + 16);
 
         const canvas = await window.html2canvas(container, {
           scale: 2,
@@ -2251,28 +2076,31 @@ document.addEventListener('click',function(event){
           x: 0,
           y: 0,
           width: 794,
-          height: 1123,
+          height: actualHeight,
           windowWidth: 794,
-          windowHeight: 1123
+          windowHeight: actualHeight
         });
 
         const { jsPDF } = window.jspdf;
         const pdf = new jsPDF('p', 'mm', 'a4');
+        const pageW = 210;
+        const pageH = 297;
+
+        // 依據實際截圖長寬等比例縮放至單張直式 A4 頁面內，保證上下左右 100% 完整不裁切
+        const scaleRatio = Math.min(pageW / canvas.width, pageH / canvas.height);
+        const renderW = canvas.width * scaleRatio;
+        const renderH = canvas.height * scaleRatio;
+        const offsetX = (pageW - renderW) / 2;
+        const offsetY = (pageH - renderH) / 2;
+
         const imgData = canvas.toDataURL('image/jpeg', 0.96);
-        pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
+        pdf.addImage(imgData, 'JPEG', offsetX, offsetY, renderW, renderH);
 
         const safeName = (order.customerName || '顧客').replace(/[\\/:*?"<>|]/g, '');
         const filename = '麻將先生出貨單_' + order.id + '_' + safeName + '.pdf';
+        pdf.save(filename);
 
-        if (downloadLocalFile) {
-          pdf.save(filename);
-        }
-
-        if (autoArchiveToGoogleDrive && canAutoUploadCloud) {
-          await autoUploadPdfToGoogleCloud(pdf, filename, order);
-        } else if (downloadLocalFile) {
-          showToast('已匯出滿版 A4 PDF 並自動同步資料庫（歸檔：' + order.folderName + '）');
-        }
+        showToast('📄 已成功匯出完整 A4 出貨單 PDF：' + filename);
       } catch (err) {
         console.error('PDF 匯出失敗:', err);
         showToast('PDF 匯出發生異常，請重試');
@@ -2282,7 +2110,7 @@ document.addEventListener('click',function(event){
       }
     }
 
-    function openOrderPreviewModal(orderId, silentOpen) {
+    function openOrderPreviewModal(orderId) {
       const order = orders.find(x => x.id === orderId);
       if (!order) return;
       document.getElementById('preview-modal-order-id').textContent = order.id;
@@ -2291,9 +2119,10 @@ document.addEventListener('click',function(event){
 
       const scaleRatio = Math.min(1, (window.innerWidth - 48) / 794);
       holder.style.transform = scaleRatio < 1 ? 'scale(' + scaleRatio + ')' : 'none';
-      holder.style.marginBottom = scaleRatio < 1 ? '-' + Math.round(1123 * (1 - scaleRatio)) + 'px' : '0px';
+      const naturalH = holder.scrollHeight || 1150;
+      holder.style.marginBottom = scaleRatio < 1 ? '-' + Math.round(naturalH * (1 - scaleRatio)) + 'px' : '0px';
 
-      document.getElementById('preview-modal-pdf-btn').onclick = () => exportOrderAsPDF(order.id, true, true);
+      document.getElementById('preview-modal-pdf-btn').onclick = () => exportOrderAsPDF(order.id);
       const modal = document.getElementById('preview-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -2392,8 +2221,7 @@ document.addEventListener('click',function(event){
               '<div class="flex flex-wrap items-center justify-between gap-2">' +
                 '<div class="flex flex-wrap items-center gap-1.5">' +
                   '<span class="text-xs font-black text-[#0F2B5B]">' + escapeHtml(o.id) + '</span>' +
-                  '<span class="px-2 py-0.5 rounded border text-[11px] font-black ' + folderBadgeCls + '">📁 ' + escapeHtml(o.folderName) + '</span>' +
-                  '<span class="px-2 py-0.5 rounded border text-[11px] font-bold bg-emerald-50 text-emerald-700 border-emerald-200">☁️ ' + (o.gdriveUploaded ? '已自動傳入雲端硬碟' : '已自動同步資料庫') + '</span>' +
+                  '<span class="px-2 py-0.5 rounded border text-[11px] font-black ' + folderBadgeCls + '">' + escapeHtml(o.folderName) + '</span>' +
                 '</div>' +
                 (hasMissing
                   ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-rose-100 text-rose-700 border border-rose-300">⚠️ 缺配件 (' + missingList.length + '項)</span>'
@@ -2428,7 +2256,7 @@ document.addEventListener('click',function(event){
             '<div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">' +
               '<div class="flex flex-wrap gap-1.5">' +
                 '<button type="button" onclick="openOrderPreviewModal(\'' + escapeHtml(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 hover:bg-slate-200 text-slate-800">預覽出貨單</button>' +
-                '<button type="button" onclick="exportOrderAsPDF(\'' + escapeHtml(o.id) + '\', true, true)" class="px-3 py-1.5 rounded-xl text-xs font-black bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]">匯出 PDF</button>' +
+                '<button type="button" onclick="exportOrderAsPDF(\'' + escapeHtml(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]">匯出 PDF</button>' +
                 '<button type="button" onclick="openEditOrderModal(\'' + escapeHtml(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-blue-50 hover:bg-blue-100 text-[#0F2B5B]">更改客人資料</button>' +
               '</div>' +
               '<button type="button" onclick="deleteOrderById(\'' + escapeHtml(o.id) + '\')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50">刪除</button>' +
@@ -2448,7 +2276,7 @@ document.addEventListener('click',function(event){
 
       await persistOrdersAndSync(o, false);
       renderOrdersGrid();
-      showToast('已更新缺件登記並同步雲端');
+      showToast('已更新缺件登記並同步至資料庫');
     }
 
     async function deleteOrderById(orderId) {
@@ -2520,14 +2348,13 @@ document.addEventListener('click',function(event){
       await persistOrdersAndSync(editDraft, false);
       renderQuickFilterBar();
       renderOrdersGrid();
-      exportOrderAsPDF(editingOrderId, true, false);
 
       closeModal('edit-order-modal');
-      showToast('✅ 已更新訂單 ' + editingOrderId + ' 並自動同步至資料庫與雲端！');
+      showToast('✅ 已更新訂單 ' + editingOrderId + ' 並自動同步至全店手機！');
     }
 
     function exportAllOrdersCSV() {
-      const headers = ['訂單編號', '建單日期', '歸檔分類', '顧客姓名', '電話', '安裝地址', '指派師傅', '機型', '顏色', '款式', '桌腳', '麻將椅', '麻將顏色', '加購配件', '樓層費', '付款方式', '商品總額', '店家簽名', '缺配件清單', '備註'];
+      const headers = ['訂單編號', '建單日期', '月份分類', '顧客姓名', '電話', '安裝地址', '指派師傅', '機型', '顏色', '款式', '桌腳', '麻將椅', '麻將顏色', '加購配件', '樓層費', '付款方式', '商品總額', '店家簽名', '缺配件清單', '備註'];
       const rows = orders.map(o => [
         o.id, o.date, o.folderName, o.customerName, o.phone, o.address, o.assignedTech,
         o.model, o.color, o.style, o.leg, o.chairModel,
@@ -2548,29 +2375,7 @@ document.addEventListener('click',function(event){
       a.click();
     }
 
-    // ==================== 管理員後台控制與 Apps Script 教學彈窗 ====================
-    function showAppsScriptHelperModal() {
-      const codeSnippet =
-        'function doPost(e) {\n' +
-        '  var data = JSON.parse(e.postData.contents);\n' +
-        '  var root = data.parentId ? DriveApp.getFolderById(data.parentId) : DriveApp.getRootFolder();\n' +
-        '  var folders = root.getFoldersByName(data.folderName);\n' +
-        '  var folder = folders.hasNext() ? folders.next() : root.createFolder(data.folderName);\n' +
-        '  var blob = Utilities.newBlob(Utilities.base64Decode(data.pdfBase64), "application/pdf", data.filename);\n' +
-        '  folder.createFile(blob);\n' +
-        '  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);\n' +
-        '}';
-
-      showAlertModal(
-        'Google 雲端硬碟「零彈窗全自動上傳」設定步驟',
-        '1. 用門市 Google 帳號開啟 script.google.com，點「新專案」。\n' +
-        '2. 將預設程式碼清空，貼上以下程式碼並按儲存：\n\n' +
-        codeSnippet + '\n\n' +
-        '3. 點右上角「部署 → 新增部署作業」→ 類型選「網頁應用程式」→ 執行身分選「我」，誰可以存取選「所有人」→ 點部署並複製「網頁應用程式網址 (https://script.google.com/macros/s/.../exec)」。\n' +
-        '4. 貼回本後台的「Google 雲端全自動上傳網址」並儲存，之後全店任何手機新增訂單都會自動傳入 Google 雲端！'
-      );
-    }
-
+    // ==================== 管理員後台控制與 GitHub 程式碼匯出 ====================
     function renderAdminControls() {
       const signersEl = document.getElementById('admin-signers-list');
       signersEl.innerHTML = storeSigners.map((name, idx) =>
@@ -2630,6 +2435,7 @@ document.addEventListener('click',function(event){
       if (!storeSigners.includes(val)) {
         storeSigners.push(val);
         safeStorage.setItem(KEYS.SIGNERS, JSON.stringify(storeSigners));
+        syncSettingsToFirebase();
         renderStoreSignerDropdown();
         renderAdminControls();
         showToast('已新增店家簽名人員：' + val);
@@ -2641,6 +2447,7 @@ document.addEventListener('click',function(event){
       if (storeSigners.length <= 1) return;
       storeSigners.splice(idx, 1);
       safeStorage.setItem(KEYS.SIGNERS, JSON.stringify(storeSigners));
+      syncSettingsToFirebase();
       renderStoreSignerDropdown();
       renderAdminControls();
     }
@@ -2649,12 +2456,14 @@ document.addEventListener('click',function(event){
       if (!catalog[groupKey][idx]) return;
       catalog[groupKey][idx][field] = field === 'price' ? Number(val || 0) : val.trim();
       safeStorage.setItem(KEYS.CATALOG, JSON.stringify(catalog));
+      syncSettingsToFirebase();
       renderOrderFormControls();
     }
 
     function addCatalogItem(groupKey) {
       catalog[groupKey].push({ name: '新項目', price: 0 });
       safeStorage.setItem(KEYS.CATALOG, JSON.stringify(catalog));
+      syncSettingsToFirebase();
       renderAdminControls();
       renderOrderFormControls();
     }
@@ -2663,6 +2472,7 @@ document.addEventListener('click',function(event){
       if (catalog[groupKey].length <= 1) return;
       catalog[groupKey].splice(idx, 1);
       safeStorage.setItem(KEYS.CATALOG, JSON.stringify(catalog));
+      syncSettingsToFirebase();
       renderAdminControls();
       renderOrderFormControls();
     }
@@ -2670,6 +2480,7 @@ document.addEventListener('click',function(event){
     function toggleTileStock(idx) {
       tilesList[idx].inStock = !tilesList[idx].inStock;
       safeStorage.setItem(KEYS.TILES, JSON.stringify(tilesList));
+      syncSettingsToFirebase();
       renderAdminControls();
       renderTileSelectors();
     }
@@ -2679,7 +2490,6 @@ document.addEventListener('click',function(event){
       if (newPw) {
         storePassword = newPw;
         safeStorage.setItem(KEYS.PASSWORD, storePassword);
-        // 若此裝置有勾選自動登入，同步更新裝置驗證簽章
         if (safeStorage.getItem(KEYS.AUTO_LOGIN_TOKEN)) {
           safeStorage.setItem(KEYS.AUTO_LOGIN_TOKEN, computePasswordSignature(storePassword));
         }
@@ -2687,41 +2497,46 @@ document.addEventListener('click',function(event){
       cardSurcharge = Number(document.getElementById('admin-card-surcharge').value || 0);
       safeStorage.setItem(KEYS.CARD_FEE, String(cardSurcharge));
 
-      const fbCfg = document.getElementById('admin-firebase-config').value.trim();
-      const gdScript = document.getElementById('admin-gdrive-script-url').value.trim();
-      const gdClient = document.getElementById('admin-gdrive-client-id').value.trim();
-      const gdParent = document.getElementById('admin-gdrive-parent-id').value.trim();
-
-      safeStorage.setItem(KEYS.FIREBASE_CFG, fbCfg);
-      safeStorage.setItem(KEYS.GDRIVE_SCRIPT, gdScript);
-      safeStorage.setItem(KEYS.GDRIVE_CLIENT, gdClient);
-      safeStorage.setItem(KEYS.GDRIVE_PARENT, gdParent);
-
-      if (fbCfg) initFirebaseRealtime(fbCfg);
-      updateCloudHeaderStatus();
+      syncSettingsToFirebase();
       renderOrderFormControls();
-      showToast('✅ 門市密碼與全自動雲端設定已儲存並生效！');
+      showToast('✅ 門市密碼與刷卡加價設定已儲存並同步至全店手機！');
+    }
+
+    function buildCleanStandaloneHtmlString() {
+      const cfgScript = document.getElementById('embedded-store-config');
+      if (cfgScript) {
+        cfgScript.textContent = JSON.stringify({ storePassword: storePassword }, null, 2);
+      }
+      return '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    }
+
+    function copyCompleteHtmlCode() {
+      saveSystemSettings();
+      const fullHtml = buildCleanStandaloneHtmlString();
+      const ta = document.createElement('textarea');
+      ta.value = fullHtml;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('📋 已複製完整 HTML 程式碼！可直接貼入 GitHub 的 index.html');
+      } catch (e) {
+        showAlertModal('複製失敗', '請改按旁邊的「💾 下載 index.html 檔案」直接上傳至 GitHub。');
+      }
+      document.body.removeChild(ta);
     }
 
     function exportConfiguredHtmlFile() {
       saveSystemSettings();
-      const payload = {
-        storePassword: storePassword,
-        firebaseConfig: document.getElementById('admin-firebase-config').value.trim(),
-        gdriveScriptUrl: document.getElementById('admin-gdrive-script-url').value.trim(),
-        gdriveClientId: document.getElementById('admin-gdrive-client-id').value.trim(),
-        gdriveParentId: document.getElementById('admin-gdrive-parent-id').value.trim()
-      };
-      const cfgScript = document.getElementById('embedded-cloud-config');
-      cfgScript.textContent = JSON.stringify(payload, null, 2);
-
-      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const fullHtml = buildCleanStandaloneHtmlString();
       const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = 'index.html';
       a.click();
-      showToast('📥 已下載綁定設定的 index.html，直接上傳 GitHub 即可全店共用！');
+      showToast('📥 已下載完整 index.html，直接上傳 GitHub 即可全店共用！');
     }
 
     // ==================== 啟動初始化（含裝置自動登入檢查） ====================
@@ -2731,7 +2546,6 @@ document.addEventListener('click',function(event){
       document.getElementById('paper-header-logo').innerHTML = getMrMahjongLogoSVG(74, false);
       loadAllState();
 
-      // 檢查此手機／瀏覽器是否已記憶登入過
       const savedAuthSig = safeStorage.getItem(KEYS.AUTO_LOGIN_TOKEN);
       if (savedAuthSig && savedAuthSig === computePasswordSignature(storePassword)) {
         enterAppWorkspace(true);
