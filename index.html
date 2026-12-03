@@ -19,7 +19,7 @@
       font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: #F4F5F7;
       color: #111827;
-      overflow-x: hidden;
+      overflow-x: clip;
       width: 100%;
     }
     .paper-sheet {
@@ -242,7 +242,7 @@
   <div id="app-shell" class="hidden min-h-screen flex-col">
 
     <!-- 頂部導覽列 -->
-    <header class="sticky top-0 z-40 bg-[#0F2B5B] text-white shadow-lg border-b-4 border-[#FFC800]">
+    <header id="app-header" class="sticky top-0 z-40 bg-[#0F2B5B] text-white shadow-lg border-b-4 border-[#FFC800]">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5">
           <div id="nav-logo-holder" class="shrink-0"></div>
@@ -710,7 +710,7 @@
 
       <!-- ==================== TAB 2：訂單查詢與缺件一鍵核銷 ==================== -->
       <section id="view-orders" class="hidden space-y-4">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div id="orders-sticky-toolbar" class="sticky z-30 bg-white/95 backdrop-blur-xs rounded-2xl border border-slate-200 shadow-md p-2.5 sm:p-4 space-y-2 sm:space-y-3" style="top: calc(var(--app-header-h, 108px) + 6px);">
           <div id="order-category-tabs" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
             <button type="button" id="filter-tab-all" onclick="setOrderStatusFilter('all')"
               class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-[#0F2B5B] text-white transition">
@@ -2317,6 +2317,7 @@
         }
       });
       refreshAllViews();
+      syncStickyHeaderOffset();
     }
 
     function refreshAllViews() {
@@ -5426,10 +5427,18 @@
     }
 
     // ==================== 啟動初始化 ====================
+    function syncStickyHeaderOffset() {
+      const hdr = document.getElementById('app-header');
+      if (hdr && hdr.offsetHeight > 0) {
+        document.documentElement.style.setProperty('--app-header-h', hdr.offsetHeight + 'px');
+      }
+    }
+
     function updateResponsiveDeviceLayout() {
       const w = window.innerWidth || document.documentElement.clientWidth || 1024;
       const mode = w < 640 ? 'mobile' : (w < 1024 ? 'tablet' : 'desktop');
       document.documentElement.setAttribute('data-device', mode);
+      syncStickyHeaderOffset();
     }
     window.addEventListener('resize', updateResponsiveDeviceLayout);
 
