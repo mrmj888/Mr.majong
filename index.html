@@ -918,6 +918,25 @@
           <div id="admin-catalog-editor" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         </div>
 
+        <!-- 6. 附贈配件項目新增與更改管理 -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-black text-[#0F2B5B]">🎁 附贈配件項目管理（新增與更改名稱）</h3>
+              <p class="text-xs text-slate-500">可新增附贈配件或直接修改既有項目名稱，同步至開單與出貨單</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input id="admin-new-std-acc-input" type="text" placeholder="輸入新附贈配件名稱..."
+                class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-white" />
+              <button type="button" onclick="adminAddStdAccessory()"
+                class="px-3.5 py-1.5 rounded-xl font-black text-xs bg-emerald-600 text-white hover:bg-emerald-700">
+                + 新增附贈配件
+              </button>
+            </div>
+          </div>
+          <div id="admin-std-accessories-editor" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2"></div>
+        </div>
+
       </section>
 
       <!-- ==================== TAB 5：師傅專屬作業區（阿杰：北區/南區+滿5單通知 ｜ 阿齊：台中/宜蘭 ｜ 跨月單前10天提醒 ｜ 隨車庫存切換） ==================== -->
@@ -1153,6 +1172,55 @@
       '鋼化玻璃桌板', '麻將專用收納袋', '連莊骰一顆', '籌碼一套'
     ];
 
+    const KEYS_STD_ACC = 'mrmj_std_acc_v12';
+    let stdAccessoriesList = [...DEFAULT_STD_ACCESSORIES];
+
+    function getAllKnownStdAccessories(orderObj) {
+      const merged = [...stdAccessoriesList];
+      if (orderObj && Array.isArray(orderObj.stdAccessories)) {
+        orderObj.stdAccessories.forEach(item => {
+          if (item && !merged.includes(item)) merged.push(item);
+        });
+      }
+      return merged;
+    }
+
+    function addNewStdAccessoryItem(rawName) {
+      const clean = String(rawName || '').trim();
+      if (!clean) return false;
+      if (!stdAccessoriesList.includes(clean)) {
+        stdAccessoriesList.push(clean);
+      }
+      if (!orderDraft.stdAccessories.includes(clean)) {
+        orderDraft.stdAccessories.push(clean);
+      }
+      return true;
+    }
+
+    function renameStdAccessoryItem(oldName, rawNewName) {
+      const nextName = String(rawNewName || '').trim();
+      if (!nextName || nextName === oldName) return false;
+      const idx = stdAccessoriesList.indexOf(oldName);
+      if (idx !== -1) {
+        if (stdAccessoriesList.includes(nextName) && stdAccessoriesList[idx] !== nextName) {
+          stdAccessoriesList.splice(idx, 1);
+        } else {
+          stdAccessoriesList[idx] = nextName;
+        }
+      } else if (!stdAccessoriesList.includes(nextName)) {
+        stdAccessoriesList.push(nextName);
+      }
+      const dIdx = orderDraft.stdAccessories.indexOf(oldName);
+      if (dIdx !== -1) {
+        if (orderDraft.stdAccessories.includes(nextName) && orderDraft.stdAccessories[dIdx] !== nextName) {
+          orderDraft.stdAccessories.splice(dIdx, 1);
+        } else {
+          orderDraft.stdAccessories[dIdx] = nextName;
+        }
+      }
+      return true;
+    }
+
     const DEFAULT_ACCOUNTS = [
       { id: 'super_admin', role: 'super_admin', username: '1234', password: '1234', name: 'BOSS（最高權限）' },
       { id: 'store_dedicated', role: 'super_admin', roleTitle: '門市專用', username: 'store', password: '1234', name: '門市專用' },
@@ -1211,7 +1279,7 @@
       style: '折疊款',
       leg: '迷你摺疊腳',
       chairModel: '一般椅',
-      stdAccessories: [...DEFAULT_STD_ACCESSORIES],
+      stdAccessories: [...stdAccessoriesList],
       addons: [],
       addonQuantities: {},
       tiles: ['', ''],
@@ -1668,6 +1736,13 @@
       if (savedInst !== null) installmentSurcharge = Number(savedInst);
 
       try {
+        const sa = JSON.parse(safeStorage.getItem(KEYS_STD_ACC));
+        if (Array.isArray(sa) && sa.length > 0) stdAccessoriesList = sa;
+      } catch (e) {}
+
+      try {
+        const sa = JSON.parse(safeStorage.getItem(KEYS_STD_ACC));
+        if (Array.isArray(sa) && sa.length > 0) stdAccessoriesList = sa;
         const c = JSON.parse(safeStorage.getItem(KEYS.CATALOG));
         if (c && Array.isArray(c.models)) catalog = c;
       } catch (e) {}
@@ -1786,10 +1861,15 @@
               installmentSurcharge = d.installmentSurcharge;
               safeStorage.setItem(KEYS.INST_FEE, String(installmentSurcharge));
             }
+            if (Array.isArray(d.stdAccessoriesList) && d.stdAccessoriesList.length > 0) {
+              stdAccessoriesList = d.stdAccessoriesList;
+              safeStorage.setItem(KEYS_STD_ACC, JSON.stringify(stdAccessoriesList));
+            }
             if (d.catalog && Array.isArray(d.catalog.models)) {
               catalog = d.catalog;
               ensureRequiredAddonsInCatalog();
-              safeStorage.setItem(KEYS.CATALOG, JSON.stringify(catalog));
+              safeStorage.setItem(KEYS_STD_ACC, JSON.stringify(stdAccessoriesList));
+      safeStorage.setItem(KEYS.CATALOG, JSON.stringify(catalog));
             }
             if (Array.isArray(d.comboRules)) {
               comboRules = d.comboRules;
@@ -1843,6 +1923,7 @@
           accountsList,
           cardSurcharge,
           installmentSurcharge,
+          stdAccessoriesList,
           catalog,
           comboRules,
           techTilesMap,
@@ -2033,15 +2114,33 @@
         '</button>';
       }).join('');
 
-      // 可更改附贈配件
-      document.getElementById('spec-std-accessories-group').innerHTML = DEFAULT_STD_ACCESSORIES.map(acc => {
+      // 可新增與更改名稱的附贈配件
+      const allStdForCreate = getAllKnownStdAccessories({ stdAccessories: orderDraft.stdAccessories });
+      const createStdAddBar =
+        '<div class="flex items-center gap-1 mb-1.5">' +
+          '<input id="in-new-std-acc" type="text" placeholder="新增附贈配件..." onkeydown="if(event.key==='Enter'){event.preventDefault();handleCreateStdAccAdd();}" ' +
+            'class="flex-1 min-w-0 px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold bg-white outline-none focus:border-[#0F2B5B]" />' +
+          '<button type="button" onclick="handleCreateStdAccAdd()" ' +
+            'class="px-2 py-1 rounded-lg bg-[#0F2B5B] text-[#FFC800] text-[11px] font-black shrink-0 hover:opacity-90">+新增</button>' +
+        '</div>';
+
+      const createStdListHtml = allStdForCreate.map((acc, idx) => {
         const checked = orderDraft.stdAccessories.includes(acc);
-        return '<label class="flex items-center gap-1.5 cursor-pointer select-none px-2 py-1 rounded-lg border ' +
-          (checked ? 'bg-emerald-50/80 border-emerald-300 text-slate-900' : 'bg-slate-50 border-slate-200 text-slate-400 line-through') + '">' +
-          '<input type="checkbox" ' + (checked ? 'checked' : '') + ' onchange="toggleStdAccessory(\'' + escapeHtml(acc) + '\')" class="accent-emerald-600" />' +
-          '<span>' + escapeHtml(acc) + '</span>' +
-        '</label>';
+        return (
+          '<div class="flex items-center gap-1 px-1.5 py-1 rounded-lg border ' +
+            (checked ? 'bg-emerald-50/80 border-emerald-300 text-slate-900' : 'bg-slate-50 border-slate-200 text-slate-400') + '">' +
+            '<input type="checkbox" ' + (checked ? 'checked' : '') + ' onchange="toggleStdAccessory('' + escapeHtml(acc) + '')" class="accent-emerald-600 shrink-0 cursor-pointer" />' +
+            '<input type="text" value="' + escapeHtml(acc) + '" data-orig-acc="' + escapeHtml(acc) + '" id="std-acc-edit-' + idx + '" ' +
+              'onchange="handleCreateStdAccRename('' + escapeHtml(acc) + '', this.value)" ' +
+              'class="flex-1 min-w-0 bg-transparent border-b border-transparent focus:border-[#0F2B5B] focus:bg-white outline-none text-xs font-extrabold px-0.5 ' +
+              (checked ? 'text-slate-900' : 'line-through text-slate-400') + '" />' +
+            '<button type="button" title="更改名稱" onclick="focusStdAccRename(' + idx + ')" ' +
+              'class="text-[10px] px-1 py-0.5 rounded text-[#0F2B5B] hover:bg-amber-100 font-black shrink-0">改</button>' +
+          '</div>'
+        );
       }).join('');
+
+      document.getElementById('spec-std-accessories-group').innerHTML = createStdAddBar + createStdListHtml;
 
       // 加購配件（旋轉茶几、A5、麻將加購支援以「組」為單位選擇加購數量）
       document.getElementById('spec-addons-group').innerHTML = catalog.addons.map(item => {
@@ -2082,6 +2181,42 @@
       renderTileSelectors();
       recalculateFormTotals();
       updateLiveNotesPreview();
+    }
+
+    function focusStdAccRename(idx) {
+      const inp = document.getElementById('std-acc-edit-' + idx);
+      if (inp) {
+        inp.focus();
+        inp.select();
+      }
+    }
+
+    async function handleCreateStdAccAdd() {
+      const inp = document.getElementById('in-new-std-acc');
+      if (!inp) return;
+      const val = inp.value.trim();
+      if (!val) {
+        showToast('請先輸入新的附贈配件名稱');
+        return;
+      }
+      addNewStdAccessoryItem(val);
+      inp.value = '';
+      await syncMetaToFirebase();
+      renderOrderFormControls();
+      showToast('✅ 已新增附贈配件：' + val);
+    }
+
+    async function handleCreateStdAccRename(oldName, newVal) {
+      const clean = String(newVal || '').trim();
+      if (!clean) {
+        renderOrderFormControls();
+        return;
+      }
+      if (clean === oldName) return;
+      renameStdAccessoryItem(oldName, clean);
+      await syncMetaToFirebase();
+      renderOrderFormControls();
+      showToast('✅ 已將「' + oldName + '」更改為「' + clean + '」');
     }
 
     function toggleStdAccessory(accName) {
@@ -2521,7 +2656,7 @@
         style: catalog.styles[0]?.name || '折疊款',
         leg: catalog.legs[0]?.name || '迷你摺疊腳',
         chairModel: catalog.chairs.some(c => c.name === '一般椅') ? '一般椅' : (catalog.chairs[0]?.name || '無'),
-        stdAccessories: [...DEFAULT_STD_ACCESSORIES],
+        stdAccessories: [...stdAccessoriesList],
         addons: [],
         addonQuantities: {},
         tiles: ['', ''],
@@ -2775,8 +2910,8 @@
         '</div>'
       ).join('');
 
-      const activeStdAcc = Array.isArray(o.stdAccessories) ? o.stdAccessories : DEFAULT_STD_ACCESSORIES;
-      const stdAccHtml = DEFAULT_STD_ACCESSORIES.map(acc => {
+      const activeStdAcc = Array.isArray(o.stdAccessories) ? o.stdAccessories : stdAccessoriesList;
+      const stdAccHtml = getAllKnownStdAccessories(o).map(acc => {
         const included = activeStdAcc.includes(acc);
         return '<div style="text-decoration:' + (included ? 'none' : 'line-through') + '; color:' + (included ? '#111111' : '#94A3B8') + ';">• ' + escapeHtml(acc) + '</div>';
       }).join('');
@@ -3102,7 +3237,7 @@
           ? 'bg-amber-50 text-amber-800 border-amber-300'
           : 'bg-indigo-50 text-indigo-800 border-indigo-300';
 
-        const checklistItems = [...DEFAULT_STD_ACCESSORIES, ...(Array.isArray(o.addons) ? o.addons : [])];
+        const checklistItems = [...getAllKnownStdAccessories(o), ...(Array.isArray(o.addons) ? o.addons : [])];
         const checklistHtml = checklistItems.map(acc => {
           const isMissing = missingList.includes(acc);
           return '<label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none ' +
@@ -3229,8 +3364,8 @@
         '<option value="' + escapeHtml(ch.name) + '" ' + (o.chairModel === ch.name ? 'selected' : '') + '>' + escapeHtml(ch.name) + ' (+$' + ch.price.toLocaleString() + ')</option>'
       ).join('');
 
-      const activeStdAcc = Array.isArray(o.stdAccessories) ? o.stdAccessories : DEFAULT_STD_ACCESSORIES;
-      const stdAccCheckboxes = DEFAULT_STD_ACCESSORIES.map(acc => {
+      const activeStdAcc = Array.isArray(o.stdAccessories) ? o.stdAccessories : stdAccessoriesList;
+      const stdAccCheckboxes = getAllKnownStdAccessories(o).map(acc => {
         const chk = activeStdAcc.includes(acc) ? 'checked' : '';
         return '<label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border bg-emerald-50/60 border-emerald-200 text-xs font-bold cursor-pointer">' +
           '<input type="checkbox" name="ed-std-acc" value="' + escapeHtml(acc) + '" ' + chk + ' class="accent-emerald-600" />' +
@@ -3959,7 +4094,7 @@
       }).join('');
 
       const missingList = Array.isArray(o.missingAccessories) ? o.missingAccessories : [];
-      const allAccItems = [...DEFAULT_STD_ACCESSORIES, ...(Array.isArray(o.addons) ? o.addons : [])];
+      const allAccItems = [...getAllKnownStdAccessories(o), ...(Array.isArray(o.addons) ? o.addons : [])];
       const missingCheckboxes = allAccItems.map(acc => {
         const isMiss = missingList.includes(acc);
         return '<label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ' +
@@ -4219,6 +4354,20 @@
         '</div>'
       ).join('');
 
+      // 附贈配件項目新增與更改
+      const stdEditorEl = document.getElementById('admin-std-accessories-editor');
+      if (stdEditorEl) {
+        stdEditorEl.innerHTML = stdAccessoriesList.map((acc, idx) =>
+          '<div class="flex items-center gap-1.5 p-2 rounded-xl bg-slate-50 border border-slate-200">' +
+            '<input type="text" value="' + escapeHtml(acc) + '" onchange="adminRenameStdAccessory(' + idx + ', this.value)" ' +
+              'class="flex-1 min-w-0 px-2 py-1 rounded-lg border border-slate-300 text-xs font-black bg-white" />' +
+            (stdAccessoriesList.length > 1
+              ? '<button type="button" onclick="adminRemoveStdAccessory(' + idx + ')" class="text-rose-600 font-black px-1.5" title="移除">&times;</button>'
+              : '') +
+          '</div>'
+        ).join('');
+      }
+
       // 商品款式與價格管理
       const groups = [
         { key: 'models', title: '機型（主機基準價）' },
@@ -4245,6 +4394,44 @@
           '</div>'
         );
       }).join('');
+    }
+
+    async function adminAddStdAccessory() {
+      const inp = document.getElementById('admin-new-std-acc-input');
+      const val = (inp?.value || '').trim();
+      if (!val) return;
+      addNewStdAccessoryItem(val);
+      if (inp) inp.value = '';
+      await syncMetaToFirebase();
+      renderAdminControls();
+      renderOrderFormControls();
+      showToast('✅ 已新增附贈配件：' + val);
+    }
+
+    async function adminRenameStdAccessory(idx, newVal) {
+      const cur = stdAccessoriesList[idx];
+      if (!cur) return;
+      const clean = String(newVal || '').trim();
+      if (!clean) {
+        renderAdminControls();
+        return;
+      }
+      renameStdAccessoryItem(cur, clean);
+      await syncMetaToFirebase();
+      renderAdminControls();
+      renderOrderFormControls();
+      showToast('✅ 已更新附贈配件名稱為：' + clean);
+    }
+
+    async function adminRemoveStdAccessory(idx) {
+      if (stdAccessoriesList.length <= 1) return;
+      const removed = stdAccessoriesList[idx];
+      stdAccessoriesList.splice(idx, 1);
+      orderDraft.stdAccessories = orderDraft.stdAccessories.filter(x => x !== removed);
+      await syncMetaToFirebase();
+      renderAdminControls();
+      renderOrderFormControls();
+      showToast('已移除附贈配件：' + removed);
     }
 
     async function saveSurchargeSettings() {
