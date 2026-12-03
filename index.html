@@ -168,6 +168,34 @@
     </div>
   </div>
 
+  <!-- 手機／電腦通用：滿版 A4 照片儲存彈窗（支援長按存相簿＋一鍵分享存圖） -->
+  <div id="photo-save-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-xs z-[9700] hidden items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full border-2 border-[#0F2B5B] shadow-2xl overflow-hidden my-auto">
+      <div class="px-4 py-3 bg-[#0F2B5B] text-white flex items-center justify-between gap-2">
+        <span class="font-black text-sm sm:text-base text-[#FFC800]">🖼️ 滿版 A4 出貨單照片</span>
+        <button type="button" onclick="closeModal('photo-save-modal')" class="text-slate-300 hover:text-white text-2xl font-black px-2 leading-none">&times;</button>
+      </div>
+      <div class="p-3 sm:p-4 bg-emerald-50 border-b border-emerald-200 text-center space-y-2">
+        <div class="text-xs sm:text-sm font-black text-emerald-900">
+          📱 手機請直接「長按下方圖片」→ 選「儲存影像／加入照片」即可存入相簿
+        </div>
+        <div class="flex flex-wrap justify-center gap-2">
+          <button type="button" onclick="triggerPhotoModalShare()"
+            class="px-4 py-2 rounded-xl font-black text-xs bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs">
+            📤 呼叫系統分享／存相簿
+          </button>
+          <button type="button" onclick="triggerPhotoModalDownload()"
+            class="px-4 py-2 rounded-xl font-black text-xs bg-[#0F2B5B] hover:opacity-95 text-[#FFC800] shadow-xs">
+            ⬇️ 下載圖片檔案 (PNG)
+          </button>
+        </div>
+      </div>
+      <div class="p-3 bg-slate-200 max-h-[65vh] overflow-y-auto flex justify-center">
+        <img id="photo-save-modal-img" alt="滿版 A4 出貨單" class="w-full max-w-md h-auto rounded-xl border border-slate-300 shadow-md bg-white select-auto" />
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== 1. 正式版純淨獨立帳號密碼登入畫面 ==================== -->
   <div id="login-screen" class="min-h-screen flex items-center justify-center p-4" style="background: radial-gradient(circle at top, #FFE047 0%, #FFC800 58%, #E5B000 100%);">
     <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl border-4 border-[#0F2B5B] overflow-hidden">
@@ -3415,6 +3443,41 @@
       }
     }
 
+    let currentPhotoSaveData = { dataUrl: '', blob: null, fileName: '' };
+
+    function triggerPhotoModalShare() {
+      const { blob, fileName } = currentPhotoSaveData;
+      if (!blob) return;
+      if (navigator.share && typeof File !== 'undefined') {
+        try {
+          const fileObj = new File([blob], fileName, { type: 'image/png' });
+          if (!navigator.canShare || navigator.canShare({ files: [fileObj] })) {
+            navigator.share({ files: [fileObj], title: fileName }).catch(() => {});
+            return;
+          }
+        } catch (e) {}
+      }
+      showToast('此瀏覽器不支援系統分享，請直接長按下方圖片儲存到相簿！');
+    }
+
+    function triggerPhotoModalDownload() {
+      const { blob, dataUrl, fileName } = currentPhotoSaveData;
+      if (!dataUrl && !blob) return;
+      try {
+        const href = blob ? URL.createObjectURL(blob) : dataUrl;
+        const link = document.createElement('a');
+        link.href = href;
+        link.download = fileName || '麻將先生出貨單.png';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        if (blob) setTimeout(() => URL.revokeObjectURL(href), 5000);
+        showToast('⬇️ 已觸發下載；若手機未自動存檔，請直接長按圖片存入相簿！');
+      } catch (e) {
+        showToast('請直接長按下方圖片儲存到手機相簿！');
+      }
+    }
+
     async function exportOrderAsImage(orderId) {
       const order = orders.find(x => x.id === orderId);
       if (!order) return;
@@ -3424,7 +3487,7 @@
       overlay.innerHTML =
         '<div style="background:#0F2B5B; border:2px solid #FFC800; padding:22px 28px; border-radius:16px; text-align:center;">' +
           '<div style="font-size:16px; font-weight:900; color:#FFC800; margin-bottom:6px;">正在產生滿版 A4 出貨單照片...</div>' +
-          '<div style="font-size:12px; color:#e2e8f0;">自動適配 A4 比例，下載後可直接傳 LINE 給師傅</div>' +
+          '<div style="font-size:12px; color:#e2e8f0;">自動適配 A4 比例，手機可長按存入相簿或傳 LINE</div>' +
         '</div>';
 
       const container = document.createElement('div');
@@ -3451,15 +3514,24 @@
 
         // 繪製成標準滿版 A4 比例高解析度圖片 (1588 x 2246)
         const a4Canvas = buildA4CanvasFromSrc(srcCanvas);
-
         const safeName = (order.customerName || '顧客').replace(/[\\/:*?"<>|]/g, '');
-        const link = document.createElement('a');
-        link.href = a4Canvas.toDataURL('image/png');
-        link.download = '麻將先生出貨單_' + order.id + '_' + safeName + '.png';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        showToast('🖼️ 已成功下載滿版 A4 出貨單照片，可直接傳 LINE 給師傅！');
+        const fileName = '麻將先生出貨單_' + order.id + '_' + safeName + '.png';
+        const dataUrl = a4Canvas.toDataURL('image/png');
+        const blob = await new Promise(res => a4Canvas.toBlob(res, 'image/png'));
+
+        currentPhotoSaveData = { dataUrl, blob, fileName };
+        document.getElementById('photo-save-modal-img').src = dataUrl;
+        const modal = document.getElementById('photo-save-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        // 電腦版順便自動觸發下載；手機版則可在彈窗內直接長按圖片或按系統分享存入相簿
+        const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+        if (!isMobile) {
+          triggerPhotoModalDownload();
+        } else {
+          showToast('📱 圖片已產生！請長按圖片或點「呼叫系統分享／存相簿」');
+        }
       } catch (err) {
         showToast('照片匯出發生異常，請重試');
       } finally {
@@ -4647,73 +4719,7 @@
     }
 
     async function saveOrderPhotoToAlbum(orderId) {
-      const order = orders.find(x => x.id === orderId);
-      if (!order) return;
-
-      const overlay = document.createElement('div');
-      overlay.style.cssText = 'position:fixed; inset:0; background:rgba(15,43,91,0.78); z-index:99999; display:flex; align-items:center; justify-content:center; color:#ffffff; padding:16px;';
-      overlay.innerHTML =
-        '<div style="background:#0F2B5B; border:2px solid #FFC800; padding:22px 28px; border-radius:16px; text-align:center;">' +
-          '<div style="font-size:16px; font-weight:900; color:#FFC800; margin-bottom:6px;">正在產生滿版 A4 出貨單照片...</div>' +
-          '<div style="font-size:12px; color:#e2e8f0;">即將開啟儲存至裝置相簿或下載</div>' +
-        '</div>';
-
-      const container = document.createElement('div');
-      container.style.cssText = 'position:fixed; top:0; left:-10000px; width:794px; background:#ffffff; z-index:99990; pointer-events:none;';
-      container.innerHTML = buildPrintablePaperHTML(order);
-      document.body.appendChild(container);
-      document.body.appendChild(overlay);
-
-      try {
-        if (document.fonts && document.fonts.ready) await document.fonts.ready;
-        await new Promise(resolve => setTimeout(resolve, 250));
-        const actualHeight = Math.max(1123, container.scrollHeight + 16);
-
-        const srcCanvas = await window.html2canvas(container, {
-          scale: 2,
-          useCORS: true,
-          backgroundColor: '#ffffff',
-          width: 794,
-          height: actualHeight,
-          windowWidth: 794,
-          windowHeight: actualHeight
-        });
-
-        const a4Canvas = buildA4CanvasFromSrc(srcCanvas);
-
-        const safeName = (order.customerName || '顧客').replace(/[\\/:*?"<>|]/g, '');
-        const fileName = '麻將先生出貨單_' + order.id + '_' + safeName + '.png';
-
-        const blob = await new Promise(res => a4Canvas.toBlob(res, 'image/png'));
-        let shared = false;
-        if (blob && navigator.share && typeof File !== 'undefined') {
-          try {
-            const fileObj = new File([blob], fileName, { type: 'image/png' });
-            if (!navigator.canShare || navigator.canShare({ files: [fileObj] })) {
-              await navigator.share({ files: [fileObj], title: fileName });
-              shared = true;
-              showToast('🖼️ 已開啟儲存／分享選單，請選擇「儲存影像」存入相簿！');
-            }
-          } catch (shareErr) {
-            if (shareErr && shareErr.name === 'AbortError') return;
-          }
-        }
-
-        if (!shared) {
-          const link = document.createElement('a');
-          link.href = a4Canvas.toDataURL('image/png');
-          link.download = fileName;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          showToast('🖼️ 已下載滿版 A4 照片，手機可長按或從下載項目存入相簿！');
-        }
-      } catch (err) {
-        showToast('照片產生失敗，請重試');
-      } finally {
-        if (container.parentNode) container.parentNode.removeChild(container);
-        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-      }
+      await exportOrderAsImage(orderId);
     }
 
     async function dispatchOrderToSubTech(orderId, selId) {
