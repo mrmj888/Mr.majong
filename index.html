@@ -481,7 +481,7 @@
 
               </div>
 
-              <!-- 區塊四：底部簽名欄（一般帳號綁定登入者；「門市專用」權限可自由切換店家簽名人並計入該人業績） -->
+              <!-- 區塊四：底部簽名欄（店家簽名自動綁定登入者姓名） -->
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t-2 border-slate-800">
                 <div class="flex items-center gap-2">
                   <span class="font-black text-sm sm:text-base text-slate-900 whitespace-nowrap">店家簽名：</span>
@@ -489,9 +489,6 @@
                     class="flex-1 border-b-2 border-slate-800 text-center font-black text-lg text-[#0F2B5B] pb-0.5">
                     —
                   </div>
-                  <select id="sel-store-signer"
-                    class="hidden flex-1 px-3 py-1.5 rounded-xl border-2 border-[#0F2B5B] bg-amber-50 font-black text-base text-[#0F2B5B] outline-none cursor-pointer">
-                  </select>
                 </div>
                 <div class="flex items-center gap-2">
                   <span class="font-black text-sm sm:text-base text-slate-900 whitespace-nowrap">顧客簽名：</span>
@@ -811,7 +808,6 @@
                 class="px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-black bg-white text-[#0F2B5B]">
                 <option value="admin">管理員</option>
                 <option value="super_admin">最高權限</option>
-                <option value="store_dedicated">門市專用（最高權限+可選簽名人）</option>
                 <option value="tech">師傅權限</option>
               </select>
               <select id="new-acc-tech-key" class="hidden px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-black bg-blue-50 text-[#0F2B5B]">
@@ -1126,31 +1122,12 @@
 
     const DEFAULT_ACCOUNTS = [
       { id: 'super_admin', role: 'super_admin', username: '1234', password: '1234', name: 'BOSS（最高權限）' },
-      { id: 'store_dedicated', role: 'store_dedicated', roleTitle: '門市專用', username: 'store', password: '1234', name: '門市專用' },
       { id: 'admin_1', role: 'admin', username: 'admin1', password: '1234', name: '雋弘' },
       { id: 'admin_2', role: 'admin', username: 'admin2', password: '1234', name: 'LISA~' },
       { id: 'admin_3', role: 'admin', username: 'admin3', password: '1234', name: '小蔣' },
       { id: 'tech_ajie', role: 'tech', techKey: 'ajie', username: 'ajie', password: '1111', name: '阿杰' },
       { id: 'tech_aqi', role: 'tech', techKey: 'aqi', username: 'aqi', password: '2222', name: '阿齊' }
     ];
-
-    function isSuperPrivileged(user) {
-      return !!user && (user.role === 'super_admin' || user.role === 'store_dedicated');
-    }
-
-    function ensureStoreDedicatedAccount() {
-      if (!Array.isArray(accountsList)) return;
-      if (!accountsList.some(a => a.id === 'store_dedicated' || a.role === 'store_dedicated')) {
-        accountsList.splice(1, 0, {
-          id: 'store_dedicated',
-          role: 'store_dedicated',
-          roleTitle: '門市專用',
-          username: 'store',
-          password: '1234',
-          name: '門市專用'
-        });
-      }
-    }
 
     // ==================== 全域狀態 ====================
     let accountsList = JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
@@ -1378,7 +1355,13 @@
     function detectRegionAndTech(address) {
       const addr = String(address || '').trim();
 
-      // 1. 檢查無服務地區（離島、花蓮、台東）
+      // 1. 檢查無服務地區（離島、花蓮、台東；排除明確包含本島服務縣市或「新城路/街/巷/弄/段」的路名）
+      const hasKnownServedCityOrDist =
+        ['台北', '臺北', '新北', '基隆', '桃園', '新竹', '宜蘭', '台中', '臺中', '苗栗', '彰化', '南投', '雲林', '嘉義', '台南', '臺南', '高雄', '屏東']
+          .some(c => addr.includes(c)) ||
+        [...AQI_NEW_TAIPEI_DISTRICTS, ...AJIE_NEW_TAIPEI_DISTRICTS].some(d => addr.includes(d)) ||
+        DISTRICT_CITY_MAP.some(g => g.keys.some(k => addr.includes(k)));
+
       const unsupportedKeywords = [
         '花蓮', '台東', '臺東', '澎湖', '金門', '馬祖', '連江', '綠島', '蘭嶼', '琉球', '離島',
         '吉安', '壽豐', '鳳林', '玉里', '瑞穗', '光復', '新城', '秀林', '萬榮', '卓溪', '富里', '豐濱',
@@ -1386,6 +1369,9 @@
       ];
       for (const uw of unsupportedKeywords) {
         if (addr.includes(uw)) {
+          if (uw === '新城' && (hasKnownServedCityOrDist || /新城[路街巷弄段]/.test(addr))) {
+            continue;
+          }
           return {
             isUnsupported: true,
             unsupportedName: uw,
@@ -1578,7 +1564,6 @@
         const acc = JSON.parse(safeStorage.getItem(KEYS.ACCOUNTS));
         if (Array.isArray(acc) && acc.length > 0) accountsList = acc;
       } catch (e) {}
-      ensureStoreDedicatedAccount();
 
       const savedCard = safeStorage.getItem(KEYS.CARD_FEE);
       if (savedCard !== null) cardSurcharge = Number(savedCard);
@@ -1693,7 +1678,6 @@
             const d = docSnap.data();
             if (Array.isArray(d.accountsList) && d.accountsList.length > 0) {
               accountsList = d.accountsList;
-              ensureStoreDedicatedAccount();
               safeStorage.setItem(KEYS.ACCOUNTS, JSON.stringify(accountsList));
             }
             if (typeof d.cardSurcharge === 'number') {
@@ -1819,22 +1803,20 @@
         techNavs.forEach(el => el.classList.remove('hidden'));
         switchTab('tech');
       } else {
-        const roleTag = currentUser.role === 'store_dedicated'
-          ? '🏪 門市專用（最高權限）：'
-          : (currentUser.role === 'super_admin' ? '👑 最高權限：' : '📋 管理員：');
+        const roleTag = currentUser.role === 'super_admin' ? '👑 最高權限：' : '📋 管理員：';
         badge.textContent = roleTag + currentUser.name;
         adminNavs.forEach(el => el.classList.remove('hidden'));
         techNavs.forEach(el => el.classList.add('hidden'));
 
-        // 最高權限與門市專用帳號皆可檢視與管理「人員獨立帳號與密碼管理」
+        // 僅最高權限帳號看得到「人員獨立帳號與密碼管理」
         const superPanel = document.getElementById('super-admin-accounts-panel');
-        if (isSuperPrivileged(currentUser)) {
+        if (currentUser.role === 'super_admin') {
           superPanel.classList.remove('hidden');
         } else {
           superPanel.classList.add('hidden');
         }
 
-        updateStoreSignerControl();
+        document.getElementById('bound-store-signer-display').textContent = currentUser.name;
         syncSystemDateToForm();
         const { y, m } = getTodayParts();
         document.getElementById('settlement-month-picker').value = y + '-' + m;
@@ -1879,7 +1861,7 @@
       if (currentUser.role === 'tech') {
         renderTechWorkspace();
       } else {
-        updateStoreSignerControl();
+        document.getElementById('bound-store-signer-display').textContent = currentUser.name;
         renderOrderFormControls();
         renderQuickFilterBar();
         renderOrdersGrid();
@@ -1889,45 +1871,6 @@
     }
 
     // ==================== 填單區渲染、套組優惠、運費與明細算式 ====================
-    function updateStoreSignerControl() {
-      const dispEl = document.getElementById('bound-store-signer-display');
-      const selEl = document.getElementById('sel-store-signer');
-      if (!dispEl || !selEl || !currentUser) return;
-
-      if (currentUser.role === 'store_dedicated') {
-        dispEl.classList.add('hidden');
-        selEl.classList.remove('hidden');
-        const prevVal = selEl.value;
-        // 列出所有管理員／最高權限人員名稱供門市專用帳號選擇（排除門市專用本身與師傅）
-        const candidateNames = Array.from(new Set(
-          accountsList
-            .filter(a => a.role === 'super_admin' || a.role === 'admin')
-            .map(a => a.name)
-            .filter(Boolean)
-        ));
-        if (candidateNames.length === 0) candidateNames.push(currentUser.name);
-        selEl.innerHTML = candidateNames.map(n =>
-          '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>'
-        ).join('');
-        if (prevVal && candidateNames.includes(prevVal)) {
-          selEl.value = prevVal;
-        }
-      } else {
-        selEl.classList.add('hidden');
-        dispEl.classList.remove('hidden');
-        dispEl.textContent = currentUser.name;
-      }
-    }
-
-    function getSelectedStoreSignerName() {
-      if (!currentUser) return 'BOSS';
-      if (currentUser.role === 'store_dedicated') {
-        const selEl = document.getElementById('sel-store-signer');
-        return (selEl && selEl.value) ? selEl.value : currentUser.name;
-      }
-      return currentUser.name;
-    }
-
     function syncSystemDateToForm() {
       const { y, m, d } = getTodayParts();
       document.getElementById('in-date-y').value = y;
@@ -2545,7 +2488,7 @@
       const totals = recalculateFormTotals();
       const seqNum = String(orders.filter(x => x.date === orderDateStr).length + 1).padStart(3, '0');
       const orderId = 'MR-' + y + m + d + '-' + seqNum;
-      const boundSigner = getSelectedStoreSignerName();
+      const boundSigner = currentUser ? currentUser.name : 'BOSS';
 
       const newOrder = {
         id: orderId,
@@ -3517,7 +3460,7 @@
       }).join('');
 
       // 2. 業務員業績統計報表（依店家簽名統計，本月單 vs 跨月單分開計算）
-      const adminAccounts = accountsList.filter(a => a.role === 'super_admin' || a.role === 'admin');
+      const adminAccounts = accountsList.filter(a => a.role !== 'tech');
       const signerNames = Array.from(new Set([
         ...adminAccounts.map(a => a.name),
         ...completedMonthOrders.map(o => o.storeSigner).filter(Boolean)
@@ -4055,7 +3998,7 @@
       renderAdminTileStockGrid();
 
       // 帳號表格（僅最高權限帳號看得到此區塊）
-      if (isSuperPrivileged(currentUser)) {
+      if (currentUser && currentUser.role === 'super_admin') {
         document.getElementById('accounts-table-tbody').innerHTML = accountsList.map((acc, idx) => {
           const isTech = acc.role === 'tech';
           const techSubSelect = isTech
@@ -4070,7 +4013,6 @@
               '<td class="py-2 px-2.5">' +
                 '<select onchange="handleAccountRoleChange(' + idx + ', this.value)" class="w-full px-2 py-1 rounded border font-black text-[#0F2B5B] bg-white">' +
                   '<option value="super_admin" ' + (acc.role === 'super_admin' ? 'selected' : '') + '>最高權限</option>' +
-                  '<option value="store_dedicated" ' + (acc.role === 'store_dedicated' ? 'selected' : '') + '>門市專用（可選簽名人）</option>' +
                   '<option value="admin" ' + (acc.role === 'admin' ? 'selected' : '') + '>管理員</option>' +
                   '<option value="tech" ' + (acc.role === 'tech' ? 'selected' : '') + '>師傅權限</option>' +
                 '</select>' +
@@ -4162,7 +4104,7 @@
     }
 
     async function addNewAccount() {
-      if (!isSuperPrivileged(currentUser)) return;
+      if (!currentUser || currentUser.role !== 'super_admin') return;
       const roleTitle = (document.getElementById('new-acc-role-title')?.value || '').trim();
       const perm = document.getElementById('new-acc-perm')?.value || 'admin';
       const techKey = document.getElementById('new-acc-tech-key')?.value || 'ajie';
@@ -4201,7 +4143,7 @@
     }
 
     async function removeAccountByIdx(idx) {
-      if (!isSuperPrivileged(currentUser)) return;
+      if (!currentUser || currentUser.role !== 'super_admin') return;
       const target = accountsList[idx];
       if (!target) return;
       if (target.id === currentUser.id) {
@@ -4215,7 +4157,7 @@
     }
 
     async function saveAccountsSettings() {
-      if (!isSuperPrivileged(currentUser)) return;
+      if (!currentUser || currentUser.role !== 'super_admin') return;
       const unames = accountsList.map(a => a.username);
       if (unames.some(u => !u) || new Set(unames).size !== unames.length) {
         showAlertModal('帳號格式錯誤', '登入帳號不可為空或重複，請檢查後再儲存。');
