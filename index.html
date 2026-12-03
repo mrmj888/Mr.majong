@@ -713,6 +713,24 @@
             </div>
           </div>
 
+          <!-- 每日統計單數（依日期統計本月單／跨月單／總單數） -->
+          <div class="pt-3 border-t border-slate-200 space-y-3">
+            <h3 class="text-base font-black text-[#0F2B5B]">📊 每日統計單數（依日期統計本月單／跨月單完工單數）</h3>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="bg-[#0A1F44] text-white">
+                    <th class="py-2.5 px-3 font-black">日期</th>
+                    <th class="py-2.5 px-3 font-black text-center text-amber-300">本月單數</th>
+                    <th class="py-2.5 px-3 font-black text-center text-sky-300">跨月單數</th>
+                    <th class="py-2.5 px-3 font-black text-center text-[#FFC800]">每日合計單數</th>
+                  </tr>
+                </thead>
+                <tbody id="daily-order-count-tbody" class="divide-y divide-slate-200 bg-white"></tbody>
+              </table>
+            </div>
+          </div>
+
           <!-- 每日完工單量與現金明細報表 -->
           <div class="pt-3 border-t border-slate-200 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -962,8 +980,23 @@
           <button type="button" onclick="closeModal('preview-modal')" class="text-slate-300 hover:text-white text-2xl font-black px-2 leading-none">&times;</button>
         </div>
       </div>
-      <div class="p-3 sm:p-5 bg-slate-200 overflow-x-auto max-h-[80vh] flex justify-center">
+      <div class="p-3 sm:p-5 bg-slate-200 overflow-x-auto max-h-[75vh] flex justify-center">
         <div id="preview-modal-canvas-holder" class="shadow-xl bg-white origin-top"></div>
+      </div>
+      <div id="preview-modal-footer-actions" class="hidden px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2.5">
+        <button type="button" onclick="closeModal('preview-modal')"
+          class="px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-slate-200 hover:bg-slate-300 text-slate-700">
+          返回修改
+        </button>
+        <button type="button" onclick="confirmDraftOrderAndDispatch('saveOnly')"
+          class="px-5 py-2.5 rounded-xl font-black text-xs sm:text-sm text-white hover:opacity-95 transition"
+          style="background-color: #0F2B5B;">
+          儲存訂單並分配師傅
+        </button>
+        <button type="button" onclick="confirmDraftOrderAndDispatch('saveAndPdf')"
+          class="px-5 py-2.5 rounded-xl font-black text-xs sm:text-sm bg-[#FFC800] text-[#0F2B5B] border-2 border-[#0F2B5B] hover:opacity-95 transition">
+          儲存並匯出 PDF（分配師傅）
+        </button>
       </div>
     </div>
   </div>
@@ -1371,131 +1404,184 @@
       { city: '基隆', tech: 'ajie', sub: '北區', keys: ['安樂', '暖暖', '七堵'] }
     ];
 
+    // 嚴格依「縣市＋行政區」解析台灣地址，避免跨縣市同名路名/地名誤判（如：新北市五股區新城一路 -> 新北五股 -> 阿杰）
     function detectRegionAndTech(address) {
       const addr = String(address || '').trim();
+      const normAddr = addr.replace(/臺/g, '台');
 
-      // 1. 檢查無服務地區（離島、花蓮、台東）
-      const unsupportedKeywords = [
-        '花蓮', '台東', '臺東', '澎湖', '金門', '馬祖', '連江', '綠島', '蘭嶼', '琉球', '離島',
-        '吉安', '壽豐', '鳳林', '玉里', '瑞穗', '光復', '新城', '秀林', '萬榮', '卓溪', '富里', '豐濱',
-        '卑南', '池上', '關山', '成功', '東河', '鹿野', '太麻里', '大武', '達仁', '長濱', '海端', '延平'
+      // 1. 明確比對台灣縣市（含台/臺正規化）
+      const ALL_CITIES = [
+        '台北市', '台北', '新北市', '新北', '基隆市', '基隆', '桃園市', '桃園',
+        '新竹市', '新竹縣', '新竹', '苗栗縣', '苗栗', '台中市', '台中',
+        '彰化縣', '彰化', '南投縣', '南投', '雲林縣', '雲林',
+        '嘉義市', '嘉義縣', '嘉義', '台南市', '台南', '高雄市', '高雄',
+        '屏東縣', '屏東', '宜蘭縣', '宜蘭', '花蓮縣', '花蓮',
+        '台東縣', '台東', '澎湖縣', '澎湖', '金門縣', '金門',
+        '連江縣', '馬祖', '綠島', '蘭嶼', '小琉球', '琉球'
       ];
-      for (const uw of unsupportedKeywords) {
-        if (addr.includes(uw)) {
-          return {
-            isUnsupported: true,
-            unsupportedName: uw,
-            cityLabel: uw,
-            regionLabel: '無服務地區（' + uw + '）',
-            assignedTech: '阿杰',
-            techKey: 'ajie',
-            subRegion: '北區'
-          };
+
+      let matchedCity = '';
+      for (const c of ALL_CITIES) {
+        if (normAddr.includes(c)) {
+          matchedCity = c.replace('市', '').replace('縣', '');
+          if (matchedCity === '新竹市' || matchedCity === '新竹縣') matchedCity = '新竹';
+          if (matchedCity === '嘉義市' || matchedCity === '嘉義縣') matchedCity = '嘉義';
+          if (matchedCity === '小琉球' || matchedCity === '琉球') matchedCity = '澎湖';
+          break;
         }
       }
 
-      // 2. 優先檢查新北市細分行政區（阿齊 vs 阿杰）
-      for (const d of AQI_NEW_TAIPEI_DISTRICTS) {
-        if (addr.includes(d)) {
+      // 2. 明確比對各縣市行政區／鄉鎮市
+      const AQI_NT_DISTS = ['三芝', '石門', '金山', '萬里', '汐止', '深坑', '石碇', '烏來', '坪林', '平溪', '瑞芳', '雙溪', '貢寮'];
+      const AJIE_NT_DISTS = ['淡水', '八里', '林口', '五股', '蘆洲', '泰山', '新莊', '三重', '板橋', '永和', '中和', '樹林', '鶯歌', '土城', '三峽', '新店'];
+
+      let matchedDistrict = '';
+      let inferredCityFromDist = '';
+      let inferredTechFromDist = '';
+      let inferredSubFromDist = '';
+
+      for (const d of AQI_NT_DISTS) {
+        if (normAddr.includes(d)) {
+          matchedDistrict = d;
+          inferredCityFromDist = '新北';
+          inferredTechFromDist = 'aqi';
+          inferredSubFromDist = '新北';
+          break;
+        }
+      }
+      if (!matchedDistrict) {
+        for (const d of AJIE_NT_DISTS) {
+          if (normAddr.includes(d)) {
+            matchedDistrict = d;
+            inferredCityFromDist = '新北';
+            inferredTechFromDist = 'ajie';
+            inferredSubFromDist = '北區';
+            break;
+          }
+        }
+      }
+      if (!matchedDistrict) {
+        for (const group of DISTRICT_CITY_MAP) {
+          for (const k of group.keys) {
+            const cleanK = k.replace(/區$|市$|鎮$|鄉$/, '');
+            if (normAddr.includes(k) || (cleanK.length >= 2 && normAddr.includes(cleanK))) {
+              matchedDistrict = k;
+              inferredCityFromDist = group.city;
+              inferredTechFromDist = group.tech;
+              inferredSubFromDist = group.sub;
+              break;
+            }
+          }
+          if (matchedDistrict) break;
+        }
+      }
+
+      const effectiveCity = matchedCity || inferredCityFromDist;
+
+      // 3. 無服務地區檢查（僅在縣市或行政區確實屬於離島／花蓮／台東時才攔截，絕不因路名「新城一路」誤判）
+      const unsupportedCities = ['花蓮', '台東', '澎湖', '金門', '馬祖', '連江', '綠島', '蘭嶼'];
+      const hualienTaitungDists = ['吉安', '壽豐', '鳳林', '玉里', '瑞穗', '光復', '秀林', '萬榮', '卓溪', '富里', '豐濱', '卑南', '池上', '關山', '成功', '東河', '鹿野', '太麻里', '大武', '達仁', '長濱', '海端', '延平'];
+      const hasExplicitHualienXincheng = (effectiveCity === '花蓮' && normAddr.includes('新城')) ||
+        (matchedDistrict === '新城' && effectiveCity !== '新北' && effectiveCity !== '台北' && effectiveCity !== '桃園' && effectiveCity !== '台中');
+
+      if (
+        unsupportedCities.includes(effectiveCity) ||
+        hualienTaitungDists.some(d => normAddr.includes(d)) ||
+        hasExplicitHualienXincheng ||
+        normAddr.includes('離島')
+      ) {
+        const label = matchedDistrict ? (effectiveCity + matchedDistrict) : (effectiveCity || '離島/花東');
+        return {
+          isUnsupported: true,
+          unsupportedName: label,
+          cityLabel: label,
+          regionLabel: '無服務地區（' + label + '）',
+          assignedTech: '阿杰',
+          techKey: 'ajie',
+          subRegion: '北區'
+        };
+      }
+
+      // 4. 依縣市與行政區精準判定派工師傅與分區
+      if (effectiveCity === '新北') {
+        if (AQI_NT_DISTS.includes(matchedDistrict)) {
           return {
             isUnsupported: false,
-            cityLabel: '新北（' + d + '）',
-            regionLabel: '新北（' + d + '）',
+            cityLabel: '新北（' + matchedDistrict + '）',
+            regionLabel: '新北（' + matchedDistrict + '）',
             assignedTech: '阿齊',
             techKey: 'aqi',
             subRegion: '新北'
           };
         }
-      }
-      for (const d of AJIE_NEW_TAIPEI_DISTRICTS) {
-        if (addr.includes(d)) {
-          return {
-            isUnsupported: false,
-            cityLabel: '新北（' + d + '）',
-            regionLabel: '北區（新北' + d + '）',
-            assignedTech: '阿杰',
-            techKey: 'ajie',
-            subRegion: '北區'
-          };
-        }
+        const distTag = matchedDistrict ? '（' + matchedDistrict + '）' : '';
+        return {
+          isUnsupported: false,
+          cityLabel: '新北' + distTag,
+          regionLabel: '北區（新北' + (matchedDistrict || '') + '）',
+          assignedTech: '阿杰',
+          techKey: 'ajie',
+          subRegion: '北區'
+        };
       }
 
-      // 3. 比對其他縣市名稱
-      const aqiCities = [
-        { kw: '宜蘭', city: '宜蘭', sub: '宜蘭' },
-        { kw: '台中', city: '台中', sub: '台中' },
-        { kw: '臺中', city: '台中', sub: '台中' },
-        { kw: '雲林', city: '雲林', sub: '台中' },
-        { kw: '苗栗', city: '苗栗', sub: '台中' },
-        { kw: '彰化', city: '彰化', sub: '台中' },
-        { kw: '南投', city: '南投', sub: '台中' }
-      ];
-      for (const c of aqiCities) {
-        if (addr.includes(c.kw)) {
-          const distMatch = DISTRICT_CITY_MAP.find(g => g.city === c.city && g.keys.some(k => addr.includes(k)));
-          const matchedDist = distMatch ? distMatch.keys.find(k => addr.includes(k)) : '';
-          return {
-            isUnsupported: false,
-            cityLabel: c.city + (matchedDist ? '（' + matchedDist + '）' : ''),
-            regionLabel: c.city + (matchedDist ? '（' + matchedDist + '）' : ''),
-            assignedTech: '阿齊',
-            techKey: 'aqi',
-            subRegion: c.sub
-          };
-        }
+      const aqiCityMap = {
+        '宜蘭': '宜蘭',
+        '台中': '台中',
+        '雲林': '台中',
+        '苗栗': '台中',
+        '彰化': '台中',
+        '南投': '台中'
+      };
+      if (effectiveCity && aqiCityMap[effectiveCity]) {
+        const distTag = matchedDistrict ? '（' + matchedDistrict + '）' : '';
+        return {
+          isUnsupported: false,
+          cityLabel: effectiveCity + distTag,
+          regionLabel: effectiveCity + distTag,
+          assignedTech: '阿齊',
+          techKey: 'aqi',
+          subRegion: aqiCityMap[effectiveCity]
+        };
       }
 
-      const southCities = ['嘉義', '台南', '臺南', '高雄', '屏東'];
-      for (const sc of southCities) {
-        if (addr.includes(sc)) {
-          const cleanCity = sc.replace('臺', '台');
-          return {
-            isUnsupported: false,
-            cityLabel: cleanCity,
-            regionLabel: '南區（' + cleanCity + '）',
-            assignedTech: '阿杰',
-            techKey: 'ajie',
-            subRegion: '南區'
-          };
-        }
+      const southCityList = ['嘉義', '台南', '高雄', '屏東'];
+      if (effectiveCity && southCityList.includes(effectiveCity)) {
+        const distTag = matchedDistrict ? matchedDistrict : '';
+        return {
+          isUnsupported: false,
+          cityLabel: effectiveCity + (distTag ? '（' + distTag + '）' : ''),
+          regionLabel: '南區（' + effectiveCity + distTag + '）',
+          assignedTech: '阿杰',
+          techKey: 'ajie',
+          subRegion: '南區'
+        };
       }
 
-      const northCities = ['台北', '臺北', '新北', '基隆', '桃園', '新竹'];
-      for (const nc of northCities) {
-        if (addr.includes(nc)) {
-          const cleanCity = nc.replace('臺', '台');
-          return {
-            isUnsupported: false,
-            cityLabel: cleanCity,
-            regionLabel: '北區（' + cleanCity + '）',
-            assignedTech: '阿杰',
-            techKey: 'ajie',
-            subRegion: '北區'
-          };
-        }
+      const northCityList = ['台北', '基隆', '桃園', '新竹'];
+      if (effectiveCity && northCityList.includes(effectiveCity)) {
+        const distTag = matchedDistrict ? matchedDistrict : '';
+        return {
+          isUnsupported: false,
+          cityLabel: effectiveCity + (distTag ? '（' + distTag + '）' : ''),
+          regionLabel: '北區（' + effectiveCity + distTag + '）',
+          assignedTech: '阿杰',
+          techKey: 'ajie',
+          subRegion: '北區'
+        };
       }
 
-      // 4. 若未寫縣市，透過行政區／鄉鎮市反推（如「北屯區」-> 台中 -> 阿齊）
-      for (const group of DISTRICT_CITY_MAP) {
-        for (const k of group.keys) {
-          if (addr.includes(k)) {
-            const techName = group.tech === 'aqi' ? '阿齊' : '阿杰';
-            const rLabel = group.tech === 'aqi'
-              ? group.city + '（' + k + '）'
-              : group.sub + '（' + group.city + k + '）';
-            return {
-              isUnsupported: false,
-              cityLabel: group.city + '（' + k + '）',
-              regionLabel: rLabel,
-              assignedTech: techName,
-              techKey: group.tech,
-              subRegion: group.sub
-            };
-          }
-        }
+      if (inferredTechFromDist) {
+        return {
+          isUnsupported: false,
+          cityLabel: inferredCityFromDist + (matchedDistrict ? '（' + matchedDistrict + '）' : ''),
+          regionLabel: (inferredTechFromDist === 'aqi' ? inferredCityFromDist : inferredSubFromDist) + (matchedDistrict ? '（' + matchedDistrict + '）' : ''),
+          assignedTech: inferredTechFromDist === 'aqi' ? '阿齊' : '阿杰',
+          techKey: inferredTechFromDist,
+          subRegion: inferredSubFromDist
+        };
       }
 
-      // 預設歸入阿杰北區
       return {
         isUnsupported: false,
         cityLabel: '北區',
@@ -1957,7 +2043,7 @@
         '</label>';
       }).join('');
 
-      // 加購配件（旋轉茶几、A5、麻將加購支援選擇加購數量）
+      // 加購配件（旋轉茶几、A5、麻將加購支援以「組」為單位選擇加購數量）
       document.getElementById('spec-addons-group').innerHTML = catalog.addons.map(item => {
         const countable = isCountableAddon(item.name);
         const qty = getAddonQty(item.name, orderDraft.addons, orderDraft.addonQuantities);
@@ -1967,7 +2053,7 @@
             '<div class="opt-pill !text-xs justify-between !py-1.5 !px-2.5 ' + (active ? 'active' : '') + '">' +
               '<button type="button" onclick="changeAddonQty(\'' + escapeHtml(item.name) + '\', ' + (active ? -qty : 1) + ')" class="text-left flex-1 min-w-0">' +
                 '<div class="font-black truncate">' + escapeHtml(item.name) + '</div>' +
-                '<div class="text-[11px] text-slate-500">+$' + item.price.toLocaleString() + '/個</div>' +
+                '<div class="text-[11px] text-slate-500">+$' + item.price.toLocaleString() + '/組</div>' +
               '</button>' +
               '<div class="inline-flex items-center gap-1 shrink-0 ml-1">' +
                 '<button type="button" onclick="changeAddonQty(\'' + escapeHtml(item.name) + '\', -1)" class="w-6 h-6 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-900 font-black flex items-center justify-center">−</button>' +
@@ -2453,7 +2539,9 @@
     }
 
     // ==================== 儲存訂單與匯出 A4 PDF ====================
-    async function submitOrderForm(actionType) {
+    let pendingDraftOrder = null;
+
+    function buildDraftOrderPayload() {
       const customerName = document.getElementById('in-customer-name').value.trim();
       const phone = document.getElementById('in-phone').value.trim();
       const address = document.getElementById('in-address').value.trim();
@@ -2472,14 +2560,14 @@
         missing.push('• 安裝地址');
       }
       if (missing.length > 0) {
-        showAlertModal('請填寫必填欄位', '以下欄位尚未填寫，請補齊後再儲存：\n\n' + missing.join('\n'));
-        return;
+        showAlertModal('請填寫必填欄位', '以下欄位尚未填寫，請補齊後再預覽／儲存：\n\n' + missing.join('\n'));
+        return null;
       }
 
       const autoInfo = detectRegionAndTech(address);
       if (autoInfo.isUnsupported) {
         showAlertModal('無服務地區提醒', '地址包含「' + autoInfo.unsupportedName + '」，本公司目前無提供離島、花蓮、台東配送與安裝服務，請確認地址！');
-        return;
+        return null;
       }
 
       const y = document.getElementById('in-date-y').value.trim() || getTodayParts().y;
@@ -2507,7 +2595,7 @@
       const orderId = 'MR-' + y + m + d + '-' + seqNum;
       const boundSigner = currentUser ? currentUser.name : 'BOSS';
 
-      const newOrder = {
+      return {
         id: orderId,
         dateY: y, dateM: m, dateD: d,
         date: orderDateStr,
@@ -2554,16 +2642,48 @@
         total: totals.grandTotal,
         createdAt: Date.now()
       };
+    }
 
-      orders.unshift(newOrder);
-      await persistOrdersAndSync(newOrder, false);
+    // 先顯示預覽畫面，由使用者在預覽畫面下方點擊「儲存訂單」或「儲存並匯出 PDF」後再正式儲存並分配師傅
+    async function submitOrderForm(actionType) {
+      const draftOrder = buildDraftOrderPayload();
+      if (!draftOrder) return;
+      pendingDraftOrder = draftOrder;
+      openDraftOrderPreviewModal(draftOrder);
+    }
+
+    function openDraftOrderPreviewModal(draftOrder) {
+      document.getElementById('preview-modal-order-id').textContent = draftOrder.id + '（預覽・尚未分配師傅）';
+      const holder = document.getElementById('preview-modal-canvas-holder');
+      holder.innerHTML = buildPrintablePaperHTML(draftOrder);
+
+      const scaleRatio = Math.min(1, (window.innerWidth - 48) / 794);
+      holder.style.transform = scaleRatio < 1 ? 'scale(' + scaleRatio + ')' : 'none';
+      const naturalH = holder.scrollHeight || 1150;
+      holder.style.marginBottom = scaleRatio < 1 ? '-' + Math.round(naturalH * (1 - scaleRatio)) + 'px' : '0px';
+
+      document.getElementById('preview-modal-pdf-btn').classList.add('hidden');
+      document.getElementById('preview-modal-footer-actions').classList.remove('hidden');
+
+      const modal = document.getElementById('preview-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    async function confirmDraftOrderAndDispatch(actionType) {
+      if (!pendingDraftOrder) return;
+      const finalOrder = { ...pendingDraftOrder, createdAt: Date.now() };
+      pendingDraftOrder = null;
+
+      orders.unshift(finalOrder);
+      await persistOrdersAndSync(finalOrder, false);
+      closeModal('preview-modal');
       refreshAllViews();
       resetOrderForm();
 
-      showToast('✅ 訂單 ' + orderId + ' 已儲存並派發給【' + finalTechName + '（' + finalSubRegion + '）】！');
-      openOrderPreviewModal(orderId);
+      showToast('✅ 訂單 ' + finalOrder.id + ' 已儲存並分配給【' + finalOrder.assignedTech + '（' + finalOrder.subRegion + '）】！');
       if (actionType === 'saveAndPdf') {
-        setTimeout(() => exportOrderAsPDF(orderId), 240);
+        setTimeout(() => exportOrderAsPDF(finalOrder.id), 200);
       }
     }
 
@@ -2868,6 +2988,9 @@
     function openOrderPreviewModal(orderId) {
       const order = orders.find(x => x.id === orderId);
       if (!order) return;
+      pendingDraftOrder = null;
+      document.getElementById('preview-modal-pdf-btn').classList.remove('hidden');
+      document.getElementById('preview-modal-footer-actions').classList.add('hidden');
       document.getElementById('preview-modal-order-id').textContent = order.id;
       const holder = document.getElementById('preview-modal-canvas-holder');
       holder.innerHTML = buildPrintablePaperHTML(order);
@@ -3501,6 +3624,35 @@
           '</tr>'
         );
       }).join('');
+
+      // 2.5 每日統計單數報表（依日期彙總本月單數、跨月單數與每日總單數）
+      const countByDateMap = {};
+      completedMonthOrders.forEach(o => {
+        const d = o.completedDate || o.date || '';
+        if (!d) return;
+        if (!countByDateMap[d]) {
+          countByDateMap[d] = { date: d, currentCount: 0, crossCount: 0, totalCount: 0 };
+        }
+        if (o.folderType === 'cross') countByDateMap[d].crossCount += 1;
+        else countByDateMap[d].currentCount += 1;
+        countByDateMap[d].totalCount += 1;
+      });
+      const countRows = Object.values(countByDateMap).sort((a, b) => b.date.localeCompare(a.date));
+      const countTbody = document.getElementById('daily-order-count-tbody');
+      if (countTbody) {
+        if (countRows.length === 0) {
+          countTbody.innerHTML = '<tr><td colspan="4" class="py-6 text-center text-slate-400 font-bold">此月份尚無已完工的每日單數紀錄</td></tr>';
+        } else {
+          countTbody.innerHTML = countRows.map(cr =>
+            '<tr class="hover:bg-slate-50">' +
+              '<td class="py-2.5 px-3 font-bold">' + escapeHtml(cr.date) + '</td>' +
+              '<td class="py-2.5 px-3 text-center font-black text-amber-700">' + cr.currentCount + ' 單</td>' +
+              '<td class="py-2.5 px-3 text-center font-black text-indigo-700">' + cr.crossCount + ' 單</td>' +
+              '<td class="py-2.5 px-3 text-center font-black text-[#0F2B5B]">' + cr.totalCount + ' 單</td>' +
+            '</tr>'
+          ).join('');
+        }
+      }
 
       // 3. 每日報表（分開本月單與跨月單，點擊可展開當日各區裝機客人明細）
       const filtered = techFilter === 'ALL' ? completedMonthOrders : completedMonthOrders.filter(o => o.techKey === techFilter);
