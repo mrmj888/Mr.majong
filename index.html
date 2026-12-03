@@ -102,6 +102,31 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* 依螢幕寬度自動最佳化版面（手機 / 平板 / 電腦） */
+    @media (max-width: 639px) {
+      .paper-sheet {
+        padding: 12px !important;
+      }
+      .paper-input-lg {
+        font-size: 16px !important;
+        padding: 6px 4px !important;
+      }
+      .paper-table td, .paper-table th {
+        font-size: 12px;
+      }
+      .opt-pill {
+        padding: 6px 9px;
+        font-size: 12px;
+      }
+      button, select, input[type="text"], input[type="tel"], input[type="date"], input[type="time"] {
+        min-height: 38px;
+      }
+    }
+    @media (min-width: 640px) and (max-width: 1023px) {
+      .paper-input-lg {
+        font-size: 18px;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -124,6 +149,21 @@
       <div id="alert-modal-body" class="p-5 text-sm text-slate-700 font-bold leading-relaxed whitespace-pre-line max-h-[70vh] overflow-y-auto"></div>
       <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
         <button type="button" onclick="closeModal('alert-modal')" class="px-5 py-2 rounded-xl font-black text-sm bg-[#FFC800] text-[#0F2B5B] border-2 border-[#0F2B5B]">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通用防呆確認彈窗 -->
+  <div id="confirm-modal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-[9600] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full border-2 border-[#0F2B5B] shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 bg-[#0F2B5B] text-white flex items-center justify-between">
+        <span id="confirm-modal-title" class="font-black text-base text-[#FFC800]">操作確認</span>
+        <button type="button" onclick="closeModal('confirm-modal')" class="text-slate-300 hover:text-white text-xl font-black px-2">&times;</button>
+      </div>
+      <div id="confirm-modal-body" class="p-5 text-sm text-slate-700 font-bold leading-relaxed whitespace-pre-line"></div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button type="button" onclick="closeModal('confirm-modal')" class="px-4 py-2 rounded-xl font-bold text-sm bg-slate-200 hover:bg-slate-300 text-slate-700">取消</button>
+        <button type="button" id="confirm-modal-ok-btn" class="px-5 py-2 rounded-xl font-black text-sm bg-rose-600 text-white hover:opacity-95">確認執行</button>
       </div>
     </div>
   </div>
@@ -622,6 +662,11 @@
                   <span>儲存並匯出 PDF</span>
                 </button>
 
+                <button type="button" onclick="submitOrderForm('saveAndImage')"
+                  class="w-full py-3.5 px-4 font-black rounded-xl shadow-sm hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2 text-sm bg-emerald-600 text-white">
+                  <span>🖼️ 儲存並匯出 A4 照片（傳 LINE）</span>
+                </button>
+
                 <div class="flex items-center justify-between pt-1 text-xs">
                   <span class="text-emerald-700 font-bold">🔥 儲存即自動同步全店</span>
                   <button type="button" onclick="resetOrderForm()" class="font-bold text-slate-500 hover:text-slate-800 py-1 px-2 shrink-0">
@@ -638,27 +683,39 @@
       <!-- ==================== TAB 2：訂單查詢與缺件一鍵核銷 ==================== -->
       <section id="view-orders" class="hidden space-y-4">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" id="filter-tab-all" onclick="setOrderStatusFilter('all')"
-                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-[#0F2B5B] text-white transition">
-                全部訂單 (<span id="count-all-orders">0</span>)
-              </button>
-              <button type="button" id="filter-tab-pending" onclick="setOrderStatusFilter('pending')"
-                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-amber-50 transition">
-                ⏳ 待安裝 (<span id="count-pending-orders">0</span>)
-              </button>
-              <button type="button" id="filter-tab-completed" onclick="setOrderStatusFilter('completed')"
-                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-emerald-50 transition">
-                ✅ 歷史訂單（已完工 <span id="count-completed-orders">0</span>）
-              </button>
-              <button type="button" id="filter-tab-missing" onclick="setOrderStatusFilter('missing')"
-                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-rose-50 transition">
-                ⚠️ 缺配件訂單 (<span id="count-missing-orders">0</span>)
-              </button>
-            </div>
-
-            <div id="quick-filter-bar" class="flex flex-wrap items-center gap-2"></div>
+          <div id="order-category-tabs" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+            <button type="button" id="filter-tab-all" onclick="setOrderStatusFilter('all')"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-[#0F2B5B] text-white transition">
+              ⏳ 全部訂單（待安裝 <span id="count-all-orders">0</span>）
+            </button>
+            <button type="button" id="filter-tab-completed" onclick="setOrderStatusFilter('completed')"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-emerald-50 transition">
+              ✅ 歷史訂單 (<span id="count-completed-orders">0</span>)
+            </button>
+            <button type="button" id="filter-tab-missing" onclick="setOrderStatusFilter('missing')"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-rose-50 transition">
+              ⚠️ 缺配件訂單 (<span id="count-missing-orders">0</span>)
+            </button>
+            <button type="button" id="filter-tab-ajie_north" onclick="setOrderStatusFilter('ajie_north')"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-amber-50 transition">
+              📍 阿杰（北區） (<span id="count-ajie-north-orders">0</span>)
+            </button>
+            <button type="button" id="filter-tab-ajie_south" onclick="setOrderStatusFilter('ajie_south')"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-amber-50 transition">
+              📍 阿杰（南區） (<span id="count-ajie-south-orders">0</span>)
+            </button>
+            <button type="button" id="filter-tab-aqi" onclick="setOrderStatusFilter('aqi')"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-amber-50 transition">
+              🚚 阿齊 (<span id="count-aqi-orders">0</span>)
+            </button>
+            <button type="button" id="filter-tab-current" onclick="setOrderStatusFilter('current')"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-amber-50 transition">
+              📅 本月單 (<span id="count-current-orders">0</span>)
+            </button>
+            <button type="button" id="filter-tab-cross" onclick="setOrderStatusFilter('cross')"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-indigo-50 transition">
+              🗓️ 跨月單 (<span id="count-cross-orders">0</span>)
+            </button>
           </div>
 
           <div class="flex flex-col sm:flex-row gap-2">
@@ -713,14 +770,14 @@
             </div>
           </div>
 
-          <!-- 每日統計單數（依日期統計本月單／跨月單／總單數） -->
+          <!-- 每日建檔單數（依建單日期統計本月單／跨月單／總單數） -->
           <div class="pt-3 border-t border-slate-200 space-y-3">
-            <h3 class="text-base font-black text-[#0F2B5B]">📊 每日統計單數（依日期統計本月單／跨月單完工單數）</h3>
+            <h3 class="text-base font-black text-[#0F2B5B]">📊 每日建檔單數（依建單日期統計本月單／跨月單建檔單數）</h3>
             <div class="overflow-x-auto border border-slate-200 rounded-xl">
               <table class="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
                   <tr class="bg-[#0A1F44] text-white">
-                    <th class="py-2.5 px-3 font-black">日期</th>
+                    <th class="py-2.5 px-3 font-black">建單日期</th>
                     <th class="py-2.5 px-3 font-black text-center text-amber-300">本月單數</th>
                     <th class="py-2.5 px-3 font-black text-center text-sky-300">跨月單數</th>
                     <th class="py-2.5 px-3 font-black text-center text-[#FFC800]">每日合計單數</th>
@@ -779,153 +836,229 @@
       </section>
 
       <!-- ==================== TAB 4：管理員後台 ==================== -->
-      <section id="view-admin" class="hidden space-y-5">
+      <section id="view-admin" class="hidden space-y-3.5">
 
-        <!-- 1. 刷卡加價與分期加價設定（精簡僅保留此兩項加價設定） -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
-          <div>
-            <h3 class="text-base sm:text-lg font-black text-[#0F2B5B]">💳 付款方式加價金額設定</h3>
-            <p class="text-xs text-slate-500 mt-0.5">修改後即時同步至全店開單頁面</p>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
-            <div>
-              <label class="block text-xs font-black text-[#0F2B5B] mb-1">刷卡自動加價金額（NT$）</label>
-              <input id="admin-card-surcharge" type="number" step="100" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-black text-sm bg-white" />
-            </div>
-            <div>
-              <label class="block text-xs font-black text-[#0F2B5B] mb-1">分期自動加價金額（NT$）</label>
-              <input id="admin-installment-surcharge" type="number" step="100" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-black text-sm bg-white" />
-            </div>
-            <div class="sm:col-span-2 flex justify-end">
-              <button type="button" onclick="saveSurchargeSettings()"
-                class="px-6 py-2.5 rounded-xl font-black text-sm text-white bg-[#0F2B5B] hover:opacity-95 transition">
-                儲存刷卡與分期加價設定
-              </button>
+        <!-- 每日公告發布（預設展開） -->
+        <details open class="bg-amber-50 rounded-2xl border border-amber-300 shadow-sm overflow-hidden">
+          <summary class="p-4 sm:px-6 cursor-pointer select-none flex items-center justify-between gap-2 list-none">
+            <span class="text-base font-black text-[#0F2B5B]">📢 發布每日置頂公告（同步顯示於所有管理員與師傅畫面）</span>
+            <span class="text-xs font-black px-2.5 py-1 rounded-lg bg-amber-200/80 text-[#0F2B5B] shrink-0">點擊展開 / 收折</span>
+          </summary>
+          <div class="px-4 pb-4 sm:px-6 sm:pb-6 space-y-3 border-t border-amber-200/80 pt-3">
+            <textarea id="admin-announcement-input" rows="2" placeholder="輸入今日各區裝機注意事項或交辦事項..."
+              class="w-full p-3 rounded-xl border border-amber-300 bg-white text-sm font-bold text-slate-800"></textarea>
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="saveAnnouncementText('')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 text-slate-700">清除公告</button>
+              <button type="button" onclick="saveAnnouncementText(document.getElementById('admin-announcement-input').value)" class="px-5 py-2 rounded-xl text-xs font-black bg-[#0F2B5B] text-[#FFC800]">發布公告</button>
             </div>
           </div>
-        </div>
+        </details>
 
-        <!-- 2. 最高權限專屬：獨立帳號與密碼管理（僅最高權限帳號看得到，其餘管理員隱藏） -->
-        <div id="super-admin-accounts-panel" class="hidden bg-white rounded-2xl border-2 border-amber-400 shadow-sm p-4 sm:p-6 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- 1. 刷卡加價與分期加價設定 -->
+        <details class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <summary class="p-4 sm:px-6 cursor-pointer select-none flex items-center justify-between gap-2 list-none hover:bg-slate-50 transition">
             <div>
-              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-[#FFC800] text-[#0F2B5B]">👑 最高權限專屬設定</span>
-              <h3 class="text-base sm:text-lg font-black text-[#0F2B5B] mt-1">🔐 人員獨立帳號與密碼管理</h3>
-              <p class="text-xs text-slate-500">可自由新增或修改各人員帳號、密碼與顯示名稱；角色定位為選填，權限下拉選單可設定「最高權限／管理員／師傅權限」</p>
+              <h3 class="text-base sm:text-lg font-black text-[#0F2B5B]">💳 付款方式加價金額設定</h3>
+              <p class="text-xs text-slate-500 mt-0.5">刷卡／分期自動加價設定，修改後即時同步全店</p>
             </div>
-          </div>
-
-          <!-- 新增帳號設定區 -->
-          <div class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-300 space-y-2.5">
-            <div class="text-xs font-black text-[#0F2B5B]">➕ 新增人員帳號設定</div>
-            <div class="grid grid-cols-1 sm:grid-cols-6 gap-2">
-              <input id="new-acc-role-title" type="text" placeholder="角色定位（選填，如：店長）"
-                class="px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white" />
-              <select id="new-acc-perm" onchange="toggleNewAccTechSelect()"
-                class="px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-black bg-white text-[#0F2B5B]">
-                <option value="admin">管理員</option>
-                <option value="super_admin">最高權限</option>
-                <option value="tech">師傅權限</option>
-              </select>
-              <select id="new-acc-tech-key" class="hidden px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-black bg-blue-50 text-[#0F2B5B]">
-                <option value="ajie">對應派工：阿杰線（北/南）</option>
-                <option value="aqi">對應派工：阿齊線（中/宜/新北）</option>
-              </select>
-              <input id="new-acc-username" type="text" placeholder="登入帳號 *"
-                class="px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-mono font-bold bg-white" />
-              <input id="new-acc-password" type="text" placeholder="登入密碼 *"
-                class="px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-mono font-bold bg-white" />
-              <div class="flex gap-1.5">
-                <input id="new-acc-name" type="text" placeholder="顯示名稱（簽名）*"
-                  class="flex-1 min-w-0 px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white" />
-                <button type="button" onclick="addNewAccount()"
-                  class="px-3.5 py-2 rounded-xl font-black text-xs bg-[#0F2B5B] text-[#FFC800] hover:opacity-95 shrink-0">
-                  新增
+            <span class="text-xs font-black px-2.5 py-1 rounded-lg bg-slate-100 text-[#0F2B5B] shrink-0">點擊展開 / 收折</span>
+          </summary>
+          <div class="px-4 pb-4 sm:px-6 sm:pb-6 border-t border-slate-100 pt-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div>
+                <label class="block text-xs font-black text-[#0F2B5B] mb-1">刷卡自動加價金額（NT$）</label>
+                <input id="admin-card-surcharge" type="number" step="100" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-black text-sm bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-black text-[#0F2B5B] mb-1">分期自動加價金額（NT$）</label>
+                <input id="admin-installment-surcharge" type="number" step="100" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-black text-sm bg-white" />
+              </div>
+              <div class="sm:col-span-2 flex justify-end">
+                <button type="button" onclick="saveSurchargeSettings()"
+                  class="px-6 py-2.5 rounded-xl font-black text-sm text-white bg-[#0F2B5B] hover:opacity-95 transition">
+                  儲存刷卡與分期加價設定
                 </button>
               </div>
             </div>
           </div>
+        </details>
 
-          <div class="overflow-x-auto border border-slate-200 rounded-xl">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
-                  <th class="py-2 px-2.5 font-black">角色定位（選填）</th>
-                  <th class="py-2 px-2.5 font-black">系統權限</th>
-                  <th class="py-2 px-2.5 font-black">登入帳號</th>
-                  <th class="py-2 px-2.5 font-black">登入密碼</th>
-                  <th class="py-2 px-2.5 font-black">顯示名稱（店家簽名）</th>
-                  <th class="py-2 px-2.5 font-black text-center">操作</th>
-                </tr>
-              </thead>
-              <tbody id="accounts-table-tbody" class="divide-y divide-slate-200 bg-white"></tbody>
-            </table>
+        <!-- 1.5 Google 雲端硬碟自動存檔設定 -->
+        <details class="bg-white rounded-2xl border-2 border-sky-300 shadow-sm overflow-hidden">
+          <summary class="p-4 sm:px-6 cursor-pointer select-none flex flex-wrap items-center justify-between gap-2 list-none hover:bg-sky-50/40 transition">
+            <div>
+              <h3 class="text-base sm:text-lg font-black text-[#0F2B5B]">☁️ Google 雲端硬碟自動存檔設定（依建檔月份自動分類）</h3>
+              <p class="text-xs text-slate-500 mt-0.5">每次儲存訂單自動依建檔月份（12月、1月…）歸類存進指定雲端資料夾</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="gdrive-status-badge" class="px-2.5 py-1 rounded-full text-xs font-black bg-slate-100 text-slate-600">尚未設定</span>
+              <span class="text-xs font-black px-2.5 py-1 rounded-lg bg-sky-100 text-[#0F2B5B] shrink-0">點擊展開 / 收折</span>
+            </div>
+          </summary>
+          <div class="px-4 pb-4 sm:px-6 sm:pb-6 border-t border-sky-100 pt-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-xl bg-sky-50/60 border border-sky-200">
+              <div class="sm:col-span-2">
+                <label for="admin-gdrive-url" class="block text-xs font-black text-[#0F2B5B] mb-1">Google Apps Script 接收網址（Web App URL）</label>
+                <input id="admin-gdrive-url" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs font-bold bg-white" />
+              </div>
+              <div>
+                <label for="admin-gdrive-mode" class="block text-xs font-black text-[#0F2B5B] mb-1">儲存訂單自動匯入格式</label>
+                <select id="admin-gdrive-mode" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-black text-xs bg-white">
+                  <option value="both">滿版 A4 照片 + A4 PDF</option>
+                  <option value="image">僅滿版 A4 照片 (PNG)</option>
+                  <option value="pdf">僅 A4 出貨單 (PDF)</option>
+                  <option value="off">關閉自動上傳（僅手動上傳）</option>
+                </select>
+              </div>
+              <div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-2 pt-1">
+                <button type="button" onclick="copyGasScriptTemplate()"
+                  class="px-4 py-2 rounded-xl font-black text-xs bg-white border-2 border-[#0F2B5B] text-[#0F2B5B] hover:bg-amber-50 transition">
+                  📋 複製 Google Apps Script 部署程式碼
+                </button>
+                <button type="button" onclick="saveGdriveSettings()"
+                  class="px-6 py-2.5 rounded-xl font-black text-sm text-white bg-[#0F2B5B] hover:opacity-95 transition">
+                  儲存雲端存檔設定
+                </button>
+              </div>
+            </div>
           </div>
+        </details>
 
-          <div class="flex justify-end">
-            <button type="button" onclick="saveAccountsSettings()"
-              class="px-6 py-2.5 rounded-xl font-black text-sm bg-[#FFC800] text-[#0F2B5B] border-2 border-[#0F2B5B] hover:opacity-95 transition">
-              儲存所有帳號密碼與權限設定
-            </button>
+        <!-- 2. 最高權限專屬：獨立帳號與密碼管理（僅最高權限帳號看得到，其餘管理員隱藏） -->
+        <details id="super-admin-accounts-panel" class="hidden bg-white rounded-2xl border-2 border-amber-400 shadow-sm overflow-hidden">
+          <summary class="p-4 sm:px-6 cursor-pointer select-none flex flex-wrap items-center justify-between gap-2 list-none hover:bg-amber-50/40 transition">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-[#FFC800] text-[#0F2B5B]">👑 最高權限專屬設定</span>
+              <h3 class="text-base sm:text-lg font-black text-[#0F2B5B] mt-1">🔐 人員獨立帳號與密碼管理</h3>
+              <p class="text-xs text-slate-500">新增或修改各人員帳號、密碼、顯示名稱與系統權限</p>
+            </div>
+            <span class="text-xs font-black px-2.5 py-1 rounded-lg bg-amber-100 text-[#0F2B5B] shrink-0">點擊展開 / 收折</span>
+          </summary>
+          <div class="px-4 pb-4 sm:px-6 sm:pb-6 space-y-4 border-t border-amber-200/70 pt-4">
+            <!-- 新增帳號設定區 -->
+            <div class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-300 space-y-2.5">
+              <div class="text-xs font-black text-[#0F2B5B]">➕ 新增人員帳號設定</div>
+              <div class="grid grid-cols-1 sm:grid-cols-6 gap-2">
+                <input id="new-acc-role-title" type="text" placeholder="角色定位（選填，如：店長）"
+                  class="px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white" />
+                <select id="new-acc-perm" onchange="toggleNewAccTechSelect()"
+                  class="px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-black bg-white text-[#0F2B5B]">
+                  <option value="admin">管理員</option>
+                  <option value="super_admin">最高權限</option>
+                  <option value="tech">師傅權限</option>
+                </select>
+                <select id="new-acc-tech-key" class="hidden px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-black bg-blue-50 text-[#0F2B5B]">
+                  <option value="ajie">對應派工：阿杰線（北/南）</option>
+                  <option value="aqi">對應派工：阿齊線（中/宜/新北）</option>
+                </select>
+                <select id="new-acc-tech-level" class="hidden px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-black bg-emerald-50 text-emerald-900">
+                  <option value="master">大師傅（完整功能＋可派單）</option>
+                  <option value="sub">其他師傅（僅當日配發訂單）</option>
+                </select>
+                <input id="new-acc-username" type="text" placeholder="登入帳號 *"
+                  class="px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-mono font-bold bg-white" />
+                <input id="new-acc-password" type="text" placeholder="登入密碼 *"
+                  class="px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-mono font-bold bg-white" />
+                <div class="flex gap-1.5">
+                  <input id="new-acc-name" type="text" placeholder="顯示名稱（簽名）*"
+                    class="flex-1 min-w-0 px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white" />
+                  <button type="button" onclick="addNewAccount()"
+                    class="px-3.5 py-2 rounded-xl font-black text-xs bg-[#0F2B5B] text-[#FFC800] hover:opacity-95 shrink-0">
+                    新增
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                    <th class="py-2 px-2.5 font-black">角色定位（選填）</th>
+                    <th class="py-2 px-2.5 font-black">系統權限</th>
+                    <th class="py-2 px-2.5 font-black">登入帳號</th>
+                    <th class="py-2 px-2.5 font-black">登入密碼</th>
+                    <th class="py-2 px-2.5 font-black">顯示名稱（店家簽名）</th>
+                    <th class="py-2 px-2.5 font-black text-center">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="accounts-table-tbody" class="divide-y divide-slate-200 bg-white"></tbody>
+              </table>
+            </div>
+
+            <div class="flex justify-end">
+              <button type="button" onclick="saveAccountsSettings()"
+                class="px-6 py-2.5 rounded-xl font-black text-sm bg-[#FFC800] text-[#0F2B5B] border-2 border-[#0F2B5B] hover:opacity-95 transition">
+                儲存所有帳號密碼與權限設定
+              </button>
+            </div>
           </div>
-        </div>
+        </details>
 
-        <!-- 3. 套組優惠規則管理（如：迷你折疊腳 + 邊框燈 = 兩件3000） -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- 3. 套組優惠規則管理 -->
+        <details class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <summary class="p-4 sm:px-6 cursor-pointer select-none flex flex-wrap items-center justify-between gap-2 list-none hover:bg-slate-50 transition">
             <div>
               <h3 class="text-base font-black text-[#0F2B5B]">🎁 套組優惠條件管理（自動偵測並折抵差額）</h3>
-              <p class="text-xs text-slate-500">當訂單同時選中指定「桌腳形式」與「加購配件」時，系統自動以套組優惠價計算</p>
+              <p class="text-xs text-slate-500">同時選中指定桌腳形式與加購配件時，自動以套組優惠價計算</p>
             </div>
-            <button type="button" onclick="addComboRule()"
-              class="px-3.5 py-1.5 rounded-xl font-black text-xs bg-emerald-600 text-white hover:bg-emerald-700">
-              + 新增套組優惠
-            </button>
+            <span class="text-xs font-black px-2.5 py-1 rounded-lg bg-slate-100 text-[#0F2B5B] shrink-0">點擊展開 / 收折</span>
+          </summary>
+          <div class="px-4 pb-4 sm:px-6 sm:pb-6 space-y-3 border-t border-slate-100 pt-4">
+            <div class="flex justify-end">
+              <button type="button" onclick="addComboRule()"
+                class="px-3.5 py-1.5 rounded-xl font-black text-xs bg-emerald-600 text-white hover:bg-emerald-700">
+                + 新增套組優惠
+              </button>
+            </div>
+            <div id="admin-combo-rules-list" class="space-y-2.5"></div>
           </div>
-          <div id="admin-combo-rules-list" class="space-y-2.5"></div>
-        </div>
+        </details>
 
-        <!-- 4. 每日公告發布 -->
-        <div class="bg-amber-50 rounded-2xl border border-amber-300 shadow-sm p-4 sm:p-6 space-y-3">
-          <h3 class="text-base font-black text-[#0F2B5B]">📢 發布每日置頂公告（同步顯示於所有管理員與師傅畫面）</h3>
-          <textarea id="admin-announcement-input" rows="2" placeholder="輸入今日各區裝機注意事項或交辦事項..."
-            class="w-full p-3 rounded-xl border border-amber-300 bg-white text-sm font-bold text-slate-800"></textarea>
-          <div class="flex justify-end gap-2">
-            <button type="button" onclick="saveAnnouncementText('')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 text-slate-700">清除公告</button>
-            <button type="button" onclick="saveAnnouncementText(document.getElementById('admin-announcement-input').value)" class="px-5 py-2 rounded-xl text-xs font-black bg-[#0F2B5B] text-[#FFC800]">發布公告</button>
-          </div>
-        </div>
-
-        <!-- 麻將顏色有貨／缺貨選擇器 -->
-        <div class="bg-white rounded-2xl border-2 border-[#0F2B5B] shadow-sm p-4 sm:p-6 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- 4. 麻將顏色有貨／缺貨選擇器 -->
+        <details class="bg-white rounded-2xl border-2 border-[#0F2B5B] shadow-sm overflow-hidden">
+          <summary class="p-4 sm:px-6 cursor-pointer select-none flex flex-wrap items-center justify-between gap-2 list-none hover:bg-slate-50 transition">
             <div>
               <h3 class="text-base font-black text-[#0F2B5B]">🀄 麻將顏色有貨／缺貨選擇器</h3>
               <p class="text-xs text-slate-500">切換任一師傅（阿杰／阿齊）的 23 色麻將有貨／缺貨狀態，即時同步全店</p>
             </div>
-            <div class="flex items-center gap-1.5">
+            <span class="text-xs font-black px-2.5 py-1 rounded-lg bg-blue-50 text-[#0F2B5B] shrink-0">點擊展開 / 收折</span>
+          </summary>
+          <div class="px-4 pb-4 sm:px-6 sm:pb-6 space-y-3 border-t border-slate-200 pt-4">
+            <div class="flex items-center justify-end gap-1.5">
               <button type="button" id="admin-stock-tab-ajie" onclick="setAdminStockTech('ajie')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-[#0F2B5B] text-[#FFC800]">阿杰（北/南）</button>
               <button type="button" id="admin-stock-tab-aqi" onclick="setAdminStockTech('aqi')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700">阿齊（中/宜/新北）</button>
             </div>
+            <div id="admin-tiles-stock-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2"></div>
           </div>
-          <div id="admin-tiles-stock-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2"></div>
-        </div>
+        </details>
 
         <!-- 5. 動態商品款式與配件價格管理 -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
-          <h3 class="text-base font-black text-[#0F2B5B]">💰 商品款式、桌腳形式、椅型與加購配件價格管理</h3>
-          <div id="admin-catalog-editor" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-        </div>
+        <details class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <summary class="p-4 sm:px-6 cursor-pointer select-none flex flex-wrap items-center justify-between gap-2 list-none hover:bg-slate-50 transition">
+            <div>
+              <h3 class="text-base font-black text-[#0F2B5B]">💰 商品款式、桌腳形式、椅型與加購配件價格管理</h3>
+              <p class="text-xs text-slate-500">調整機型基準價、款式加價、桌腳、麻將椅與加購配件項目及金額</p>
+            </div>
+            <span class="text-xs font-black px-2.5 py-1 rounded-lg bg-slate-100 text-[#0F2B5B] shrink-0">點擊展開 / 收折</span>
+          </summary>
+          <div class="px-4 pb-4 sm:px-6 sm:pb-6 border-t border-slate-100 pt-4">
+            <div id="admin-catalog-editor" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          </div>
+        </details>
 
         <!-- 6. 附贈配件項目新增與更改管理 -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+        <details class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <summary class="p-4 sm:px-6 cursor-pointer select-none flex flex-wrap items-center justify-between gap-2 list-none hover:bg-slate-50 transition">
             <div>
               <h3 class="text-base font-black text-[#0F2B5B]">🎁 附贈配件項目管理（新增與更改名稱）</h3>
-              <p class="text-xs text-slate-500">可新增附贈配件或直接修改既有項目名稱，同步至開單與出貨單</p>
+              <p class="text-xs text-slate-500">新增附贈配件或修改既有項目名稱，同步至開單與出貨單</p>
             </div>
-            <div class="flex items-center gap-1.5">
+            <span class="text-xs font-black px-2.5 py-1 rounded-lg bg-slate-100 text-[#0F2B5B] shrink-0">點擊展開 / 收折</span>
+          </summary>
+          <div class="px-4 pb-4 sm:px-6 sm:pb-6 space-y-4 border-t border-slate-100 pt-4">
+            <div class="flex items-center justify-end gap-1.5">
               <input id="admin-new-std-acc-input" type="text" placeholder="輸入新附贈配件名稱..."
                 class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-white" />
               <button type="button" onclick="adminAddStdAccessory()"
@@ -933,9 +1066,9 @@
                 + 新增附贈配件
               </button>
             </div>
+            <div id="admin-std-accessories-editor" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2"></div>
           </div>
-          <div id="admin-std-accessories-editor" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2"></div>
-        </div>
+        </details>
 
       </section>
 
@@ -975,6 +1108,37 @@
           <div id="tech-tiles-stock-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2"></div>
         </div>
 
+        <!-- 師傅系統搜尋列（姓名、地址、電話） -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="tech-order-search-input" type="text" oninput="renderTechWorkspace()"
+              placeholder="搜尋待安裝訂單（輸入顧客姓名、安裝地址或電話）..."
+              class="flex-1 px-3.5 py-2.5 rounded-xl border-2 border-slate-300 text-sm font-bold focus:border-[#0F2B5B] outline-none" />
+            <div class="flex gap-2 shrink-0">
+              <button type="button" onclick="renderTechWorkspace()"
+                class="px-4 py-2.5 rounded-xl font-black text-xs sm:text-sm bg-[#0F2B5B] text-[#FFC800] hover:opacity-95 transition">
+                🔍 搜尋
+              </button>
+              <button type="button" onclick="clearTechSearch()"
+                class="px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                清除
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 當日安裝訂單專區 -->
+        <div id="tech-today-orders-section" class="bg-white rounded-2xl border-2 border-emerald-500 shadow-sm p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 pb-2.5">
+            <div class="flex items-center gap-2">
+              <h3 id="tech-today-section-title" class="text-base sm:text-lg font-black text-emerald-800">📅 當日安裝訂單</h3>
+              <span id="tech-today-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-800">0 單</span>
+            </div>
+            <span id="tech-today-section-hint" class="text-xs font-bold text-slate-500">於下方待安裝訂單點擊「📅 加入當日安裝」即可加入此區</span>
+          </div>
+          <div id="tech-today-orders-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+
         <!-- 分區待安裝派工單（阿杰：北區 / 南區分開 ｜ 阿齊：台中 / 宜蘭分開，且本月單 / 跨月單分開顯示） -->
         <div id="tech-regional-orders-container" class="space-y-5"></div>
 
@@ -996,6 +1160,10 @@
             class="px-3.5 py-1.5 rounded-xl font-black text-xs bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]">
             下載完整 A4 PDF
           </button>
+          <button type="button" id="preview-modal-img-btn"
+            class="px-3.5 py-1.5 rounded-xl font-black text-xs bg-emerald-500 hover:bg-emerald-400 text-slate-950">
+            🖼️ 下載滿版 A4 照片
+          </button>
           <button type="button" onclick="closeModal('preview-modal')" class="text-slate-300 hover:text-white text-2xl font-black px-2 leading-none">&times;</button>
         </div>
       </div>
@@ -1015,6 +1183,10 @@
         <button type="button" onclick="confirmDraftOrderAndDispatch('saveAndPdf')"
           class="px-5 py-2.5 rounded-xl font-black text-xs sm:text-sm bg-[#FFC800] text-[#0F2B5B] border-2 border-[#0F2B5B] hover:opacity-95 transition">
           儲存並匯出 PDF（分配師傅）
+        </button>
+        <button type="button" onclick="confirmDraftOrderAndDispatch('saveAndImage')"
+          class="px-5 py-2.5 rounded-xl font-black text-xs sm:text-sm bg-emerald-600 text-white hover:bg-emerald-700 transition">
+          🖼️ 儲存並匯出 A4 照片（分配師傅）
         </button>
       </div>
     </div>
@@ -1091,7 +1263,9 @@
       CARD_FEE: 'mrmj_card_fee_v12',
       INST_FEE: 'mrmj_inst_fee_v12',
       COMBOS: 'mrmj_combos_v12',
-      ANNOUNCEMENT: 'mrmj_announcement_v12'
+      ANNOUNCEMENT: 'mrmj_announcement_v12',
+      GDRIVE_URL: 'mrmj_gdrive_url_v12',
+      GDRIVE_MODE: 'mrmj_gdrive_mode_v12'
     };
 
     // ==================== 1～23 號麻將牌色票資料庫 ====================
@@ -1264,6 +1438,8 @@
     };
     let orders = [];
     let announcementText = '';
+    let gdriveWebhookUrl = '';
+    let gdriveUploadMode = 'both';
     let tileClickTarget = 0;
 
     let currentStatusFilter = 'all';
@@ -1401,6 +1577,21 @@
       m.classList.add('flex');
     }
 
+    function openConfirmModal(title, body, okLabel, okCls, onConfirm) {
+      document.getElementById('confirm-modal-title').textContent = title;
+      document.getElementById('confirm-modal-body').textContent = body;
+      const okBtn = document.getElementById('confirm-modal-ok-btn');
+      okBtn.textContent = okLabel || '確認執行';
+      okBtn.className = 'px-5 py-2 rounded-xl font-black text-sm transition ' + (okCls || 'bg-rose-600 text-white hover:bg-rose-700');
+      okBtn.onclick = async () => {
+        closeModal('confirm-modal');
+        if (typeof onConfirm === 'function') await onConfirm();
+      };
+      const m = document.getElementById('confirm-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
     function closeModal(id) {
       const m = document.getElementById(id);
       if (!m) return;
@@ -1417,22 +1608,60 @@
       };
     }
 
-    function classifyOrderMonth(y, m) {
+    function classifyOrderMonth(y, m, installDate, isSpecificTime) {
       const now = new Date();
       const curY = String(now.getFullYear());
       const curM = String(now.getMonth() + 1).padStart(2, '0');
+      const curYM = curY + '-' + curM;
       const yy = String(y).padStart(4, '0');
       const mm = String(m).padStart(2, '0');
-      if (yy === curY && mm === curM) {
+      const orderYM = yy + '-' + mm;
+      const installYM = (isSpecificTime && installDate) ? String(installDate).slice(0, 7) : '';
+
+      if (orderYM === curYM && (!installYM || installYM === curYM)) {
         return {
           folderType: 'current',
           folderName: yy + '年' + mm + '月（本月單）'
         };
       }
+      const tagYM = (installYM && installYM !== curYM) ? installYM.replace('-', '年') + '月' : (yy + '年' + mm + '月');
       return {
         folderType: 'cross',
-        folderName: '跨月單（' + yy + '年' + mm + '月）'
+        folderName: '跨月單（' + tagYM + '）'
       };
+    }
+
+    // 動態判定本月單／跨月單（不動到既有資料，支援跨月順延與指定他月安裝）
+    function getDynamicFolderInfo(o, refYM, isSettlement) {
+      if (!o) return { folderType: 'current', folderName: '本月單' };
+      const now = new Date();
+      const targetYM = refYM || (String(now.getFullYear()) + '-' + String(now.getMonth() + 1).padStart(2, '0'));
+      const yy = o.dateY ? String(o.dateY).padStart(4, '0') : String(o.date || '').slice(0, 4);
+      const mm = o.dateM ? String(o.dateM).padStart(2, '0') : String(o.date || '').slice(5, 7);
+      const orderYM = (yy && mm) ? (yy + '-' + mm) : '';
+      const installYM = (o.isSpecificTime && o.installDate) ? String(o.installDate).slice(0, 7) : '';
+
+      if (o.manualFolderType === 'current') {
+        return { folderType: 'current', folderName: (yy && mm ? yy + '年' + mm + '月' : '') + '（本月單）' };
+      }
+      if (o.manualFolderType === 'cross') {
+        return { folderType: 'cross', folderName: '跨月單' + (yy && mm ? '（' + yy + '年' + mm + '月）' : '') };
+      }
+
+      if (isSettlement) {
+        if (orderYM === targetYM) {
+          return { folderType: 'current', folderName: yy + '年' + mm + '月（本月單）' };
+        }
+        return { folderType: 'cross', folderName: '跨月單（' + (yy && mm ? yy + '年' + mm + '月' : '') + '）' };
+      }
+
+      if (orderYM === targetYM && (!installYM || installYM === targetYM)) {
+        return { folderType: 'current', folderName: yy + '年' + mm + '月（本月單）' };
+      }
+      const labelYM = (installYM && installYM !== targetYM)
+        ? installYM.slice(0, 4) + '年' + installYM.slice(5, 7) + '月'
+        : (yy && mm ? yy + '年' + mm + '月' : '');
+      return { folderType: 'cross', folderName: '跨月單' + (labelYM ? '（' + labelYM + '）' : '') };
     }
 
     // ==================== 台灣縣市與行政區智慧派工判定 ====================
@@ -1760,6 +1989,8 @@
 
       announcementText = safeStorage.getItem(KEYS.ANNOUNCEMENT) || '';
       updateAnnouncementBanner();
+      gdriveWebhookUrl = safeStorage.getItem(KEYS.GDRIVE_URL) || '';
+      gdriveUploadMode = safeStorage.getItem(KEYS.GDRIVE_MODE) || 'both';
 
       try {
         const o = JSON.parse(safeStorage.getItem(KEYS.ORDERS));
@@ -1805,6 +2036,8 @@
       try {
         const acc = JSON.parse(safeStorage.getItem(KEYS.ACCOUNTS));
         if (Array.isArray(acc) && acc.length > 0) accountsList = acc;
+        const sa = JSON.parse(safeStorage.getItem(KEYS_STD_ACC));
+        if (Array.isArray(sa) && sa.length > 0) stdAccessoriesList = sa;
         const c = JSON.parse(safeStorage.getItem(KEYS.CATALOG));
         if (c && Array.isArray(c.models)) catalog = c;
         const cb = JSON.parse(safeStorage.getItem(KEYS.COMBOS));
@@ -1817,6 +2050,8 @@
         if (si !== null) installmentSurcharge = Number(si);
         announcementText = safeStorage.getItem(KEYS.ANNOUNCEMENT) || '';
         updateAnnouncementBanner();
+        gdriveWebhookUrl = safeStorage.getItem(KEYS.GDRIVE_URL) || '';
+        gdriveUploadMode = safeStorage.getItem(KEYS.GDRIVE_MODE) || 'both';
       } catch (e) {}
     }
 
@@ -1831,7 +2066,7 @@
         firestoreDb.collection('mr_mahjong_orders').orderBy('createdAt', 'desc').onSnapshot((snap) => {
           const remoteOrders = [];
           snap.forEach(doc => remoteOrders.push(doc.data()));
-          if (remoteOrders.length > 0) {
+          if (!snap.metadata.fromCache || remoteOrders.length > 0) {
             orders = remoteOrders.map(item => ({
               ...item,
               status: item.status || 'pending',
@@ -1882,7 +2117,17 @@
             if (typeof d.announcementText === 'string') {
               announcementText = d.announcementText;
               safeStorage.setItem(KEYS.ANNOUNCEMENT, announcementText);
+      safeStorage.setItem(KEYS.GDRIVE_URL, gdriveWebhookUrl);
+      safeStorage.setItem(KEYS.GDRIVE_MODE, gdriveUploadMode);
               updateAnnouncementBanner();
+            }
+            if (typeof d.gdriveWebhookUrl === 'string') {
+              gdriveWebhookUrl = d.gdriveWebhookUrl;
+              safeStorage.setItem(KEYS.GDRIVE_URL, gdriveWebhookUrl);
+            }
+            if (typeof d.gdriveUploadMode === 'string') {
+              gdriveUploadMode = d.gdriveUploadMode;
+              safeStorage.setItem(KEYS.GDRIVE_MODE, gdriveUploadMode);
             }
             refreshAllViews();
           }
@@ -1911,6 +2156,7 @@
       safeStorage.setItem(KEYS.ACCOUNTS, JSON.stringify(accountsList));
       safeStorage.setItem(KEYS.CARD_FEE, String(cardSurcharge));
       safeStorage.setItem(KEYS.INST_FEE, String(installmentSurcharge));
+      safeStorage.setItem(KEYS_STD_ACC, JSON.stringify(stdAccessoriesList));
       safeStorage.setItem(KEYS.CATALOG, JSON.stringify(catalog));
       safeStorage.setItem(KEYS.COMBOS, JSON.stringify(comboRules));
       safeStorage.setItem(KEYS.TECH_TILES, JSON.stringify(techTilesMap));
@@ -1928,6 +2174,8 @@
           comboRules,
           techTilesMap,
           announcementText,
+          gdriveWebhookUrl,
+          gdriveUploadMode,
           updatedAt: Date.now()
         }, { merge: true });
       } catch (err) {}
@@ -2022,7 +2270,10 @@
       showToast('已登出系統');
     }
 
+    let activeTabName = 'create';
+
     function switchTab(tabName) {
+      activeTabName = tabName;
       ['create', 'orders', 'settlement', 'admin', 'tech'].forEach(t => {
         const view = document.getElementById('view-' + t);
         const btn = document.getElementById('tab-btn-' + t);
@@ -2046,11 +2297,17 @@
         renderTechWorkspace();
       } else {
         document.getElementById('bound-store-signer-display').textContent = currentUser.name;
-        renderOrderFormControls();
-        renderQuickFilterBar();
-        renderOrdersGrid();
-        renderSettlementAndSalesView();
-        renderAdminControls();
+        const pendingCnt = orders.filter(o => o.status !== 'completed').length;
+        const navCntEl = document.getElementById('nav-order-count');
+        if (navCntEl) navCntEl.textContent = pendingCnt;
+        if (activeTabName === 'create') renderOrderFormControls();
+        else if (activeTabName === 'orders') renderOrdersGrid();
+        else if (activeTabName === 'settlement') renderSettlementAndSalesView();
+        else if (activeTabName === 'admin') renderAdminControls();
+        else {
+          renderOrderFormControls();
+          renderOrdersGrid();
+        }
       }
     }
 
@@ -2710,7 +2967,8 @@
       const d = (document.getElementById('in-date-d').value.trim() || getTodayParts().d).padStart(2, '0');
       const orderDateStr = y + '-' + m + '-' + d;
 
-      const folderInfo = classifyOrderMonth(y, m);
+      const installDateVal = document.getElementById('in-install-date').value || '';
+      const folderInfo = classifyOrderMonth(y, m, installDateVal, orderDraft.isSpecificTime);
 
       let finalTechKey = autoInfo.techKey;
       let finalTechName = autoInfo.assignedTech;
@@ -2726,8 +2984,23 @@
       }
 
       const totals = recalculateFormTotals();
-      const seqNum = String(orders.filter(x => x.date === orderDateStr).length + 1).padStart(3, '0');
-      const orderId = 'MR-' + y + m + d + '-' + seqNum;
+      const datePrefix = 'MR-' + y + m + d + '-';
+      let maxGlobalSeq = 0;
+      orders.forEach(x => {
+        if (x.id) {
+          const mSeq = String(x.id).match(/-(\d+)$/);
+          if (mSeq) {
+            const tail = parseInt(mSeq[1], 10);
+            if (!isNaN(tail) && tail > maxGlobalSeq) maxGlobalSeq = tail;
+          }
+        }
+      });
+      let nextSeq = Math.max(maxGlobalSeq, orders.length) + 1;
+      let orderId = datePrefix + String(nextSeq).padStart(3, '0');
+      while (orders.some(x => x.id === orderId)) {
+        nextSeq += 1;
+        orderId = datePrefix + String(nextSeq).padStart(3, '0');
+      }
       const boundSigner = currentUser ? currentUser.name : 'BOSS';
 
       return {
@@ -2798,6 +3071,7 @@
       holder.style.marginBottom = scaleRatio < 1 ? '-' + Math.round(naturalH * (1 - scaleRatio)) + 'px' : '0px';
 
       document.getElementById('preview-modal-pdf-btn').classList.add('hidden');
+      document.getElementById('preview-modal-img-btn').classList.add('hidden');
       document.getElementById('preview-modal-footer-actions').classList.remove('hidden');
 
       const modal = document.getElementById('preview-modal');
@@ -2817,8 +3091,13 @@
       resetOrderForm();
 
       showToast('✅ 訂單 ' + finalOrder.id + ' 已儲存並分配給【' + finalOrder.assignedTech + '（' + finalOrder.subRegion + '）】！');
+      if (gdriveWebhookUrl && gdriveUploadMode !== 'off') {
+        setTimeout(() => uploadOrderToGoogleDrive(finalOrder.id, true), 350);
+      }
       if (actionType === 'saveAndPdf') {
         setTimeout(() => exportOrderAsPDF(finalOrder.id), 200);
+      } else if (actionType === 'saveAndImage') {
+        setTimeout(() => exportOrderAsImage(finalOrder.id), 200);
       }
     }
 
@@ -3064,6 +3343,22 @@
       );
     }
 
+    function buildA4CanvasFromSrc(srcCanvas) {
+      const a4Canvas = document.createElement('canvas');
+      a4Canvas.width = 1588;
+      a4Canvas.height = 2246;
+      const ctx = a4Canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, a4Canvas.width, a4Canvas.height);
+      const scaleRatio = Math.min(a4Canvas.width / srcCanvas.width, a4Canvas.height / srcCanvas.height);
+      const drawW = Math.round(srcCanvas.width * scaleRatio);
+      const drawH = Math.round(srcCanvas.height * scaleRatio);
+      const offsetX = Math.round((a4Canvas.width - drawW) / 2);
+      const offsetY = Math.round((a4Canvas.height - drawH) / 2);
+      ctx.drawImage(srcCanvas, offsetX, offsetY, drawW, drawH);
+      return a4Canvas;
+    }
+
     async function exportOrderAsPDF(orderId) {
       const order = orders.find(x => x.id === orderId);
       if (!order) return;
@@ -3120,11 +3415,241 @@
       }
     }
 
+    async function exportOrderAsImage(orderId) {
+      const order = orders.find(x => x.id === orderId);
+      if (!order) return;
+
+      const overlay = document.createElement('div');
+      overlay.style.cssText = 'position:fixed; inset:0; background:rgba(15,43,91,0.78); z-index:99999; display:flex; align-items:center; justify-content:center; color:#ffffff; padding:16px;';
+      overlay.innerHTML =
+        '<div style="background:#0F2B5B; border:2px solid #FFC800; padding:22px 28px; border-radius:16px; text-align:center;">' +
+          '<div style="font-size:16px; font-weight:900; color:#FFC800; margin-bottom:6px;">正在產生滿版 A4 出貨單照片...</div>' +
+          '<div style="font-size:12px; color:#e2e8f0;">自動適配 A4 比例，下載後可直接傳 LINE 給師傅</div>' +
+        '</div>';
+
+      const container = document.createElement('div');
+      container.style.cssText = 'position:fixed; top:0; left:-10000px; width:794px; background:#ffffff; z-index:99990; pointer-events:none;';
+      container.innerHTML = buildPrintablePaperHTML(order);
+
+      document.body.appendChild(container);
+      document.body.appendChild(overlay);
+
+      try {
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        await new Promise(resolve => setTimeout(resolve, 250));
+        const actualHeight = Math.max(1123, container.scrollHeight + 16);
+
+        const srcCanvas = await window.html2canvas(container, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          width: 794,
+          height: actualHeight,
+          windowWidth: 794,
+          windowHeight: actualHeight
+        });
+
+        // 繪製成標準滿版 A4 比例高解析度圖片 (1588 x 2246)
+        const a4Canvas = buildA4CanvasFromSrc(srcCanvas);
+
+        const safeName = (order.customerName || '顧客').replace(/[\\/:*?"<>|]/g, '');
+        const link = document.createElement('a');
+        link.href = a4Canvas.toDataURL('image/png');
+        link.download = '麻將先生出貨單_' + order.id + '_' + safeName + '.png';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('🖼️ 已成功下載滿版 A4 出貨單照片，可直接傳 LINE 給師傅！');
+      } catch (err) {
+        showToast('照片匯出發生異常，請重試');
+      } finally {
+        if (container.parentNode) container.parentNode.removeChild(container);
+        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      }
+    }
+
+    async function uploadOrderToGoogleDrive(orderId, silent = false, oldOrderId = '') {
+      const order = orders.find(x => x.id === orderId);
+      if (!order) return;
+      if (!gdriveWebhookUrl || !gdriveWebhookUrl.startsWith('https://')) {
+        if (!silent) {
+          showAlertModal('尚未設定 Google 雲端網址', '請先到「⚙️ 管理員後台 → ☁️ Google 雲端硬碟自動存檔設定」貼上 Google Apps Script 接收網址並儲存。');
+        }
+        return;
+      }
+
+      if (!silent) showToast('☁️ 正在產生出貨單並上傳至 Google 雲端...');
+
+      const container = document.createElement('div');
+      container.style.cssText = 'position:fixed; top:0; left:-10000px; width:794px; background:#ffffff; z-index:99990; pointer-events:none;';
+      container.innerHTML = buildPrintablePaperHTML(order);
+      document.body.appendChild(container);
+
+      try {
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        await new Promise(resolve => setTimeout(resolve, 250));
+        const actualHeight = Math.max(1123, container.scrollHeight + 16);
+
+        const srcCanvas = await window.html2canvas(container, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          width: 794,
+          height: actualHeight,
+          windowWidth: 794,
+          windowHeight: actualHeight
+        });
+
+        const safeName = (order.customerName || '顧客').replace(/[\\/:*?"<>|]/g, '');
+        const mode = gdriveUploadMode === 'off' ? 'both' : gdriveUploadMode;
+        const filesPayload = [];
+
+        if (mode === 'image' || mode === 'both') {
+          const a4Canvas = document.createElement('canvas');
+          a4Canvas.width = 1588;
+          a4Canvas.height = 2246;
+          const ctx = a4Canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, a4Canvas.width, a4Canvas.height);
+          const scaleRatio = Math.min(a4Canvas.width / srcCanvas.width, a4Canvas.height / srcCanvas.height);
+          const drawW = Math.round(srcCanvas.width * scaleRatio);
+          const drawH = Math.round(srcCanvas.height * scaleRatio);
+          const offsetX = Math.round((a4Canvas.width - drawW) / 2);
+          const offsetY = Math.round((a4Canvas.height - drawH) / 2);
+          ctx.drawImage(srcCanvas, offsetX, offsetY, drawW, drawH);
+          const pngBase64 = a4Canvas.toDataURL('image/png').split(',')[1];
+          filesPayload.push({
+            fileName: '麻將先生出貨單_' + order.id + '_' + safeName + '.png',
+            mimeType: 'image/png',
+            base64: pngBase64
+          });
+        }
+
+        if (mode === 'pdf' || mode === 'both') {
+          const { jsPDF } = window.jspdf;
+          const pdf = new jsPDF('p', 'mm', 'a4');
+          const pageW = 210;
+          const pageH = 297;
+          const scaleRatio = Math.min(pageW / srcCanvas.width, pageH / srcCanvas.height);
+          const renderW = srcCanvas.width * scaleRatio;
+          const renderH = srcCanvas.height * scaleRatio;
+          const offsetX = (pageW - renderW) / 2;
+          const offsetY = (pageH - renderH) / 2;
+          pdf.addImage(srcCanvas.toDataURL('image/jpeg', 0.96), 'JPEG', offsetX, offsetY, renderW, renderH);
+          const pdfBase64 = pdf.output('datauristring').split(',')[1];
+          filesPayload.push({
+            fileName: '麻將先生出貨單_' + order.id + '_' + safeName + '.pdf',
+            mimeType: 'application/pdf',
+            base64: pdfBase64
+          });
+        }
+
+        await fetch(gdriveWebhookUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            orderId: order.id,
+            oldOrderId: oldOrderId || order.id,
+            deleteOldPrefix: '麻將先生出貨單_' + (oldOrderId || order.id) + '_',
+            customerName: order.customerName,
+            date: order.date,
+            monthFolderName: (parseInt(order.dateM || String(order.date || '').slice(5, 7), 10) || (new Date().getMonth() + 1)) + '月',
+            folderName: getDynamicFolderInfo(order).folderName,
+            files: filesPayload
+          })
+        });
+
+        showToast('☁️ 已將 ' + order.id + ' 傳送至 Google 雲端資料夾！');
+      } catch (err) {
+        if (!silent) showToast('☁️ Google 雲端上傳失敗，請檢查接收網址是否正確');
+      } finally {
+        if (container.parentNode) container.parentNode.removeChild(container);
+      }
+    }
+
+    function copyGasScriptTemplate() {
+      const code = [
+        'const FOLDER_ID = "1ub8u_sZLymG8uDd9O42e6Ax7OPxbkDQK"; // 麻將先生出貨單母資料夾 ID',
+        '',
+        'function doPost(e) {',
+        '  try {',
+        '    const data = JSON.parse(e.postData.contents);',
+        '    const rootFolder = DriveApp.getFolderById(FOLDER_ID);',
+        '    const subName = String(data.monthFolderName || "").trim();',
+        '    let targetFolder = rootFolder;',
+        '    if (subName) {',
+        '      const it = rootFolder.getFoldersByName(subName);',
+        '      targetFolder = it.hasNext() ? it.next() : rootFolder.createFolder(subName);',
+        '    }',
+        '    const delPrefix = String(data.deleteOldPrefix || "").trim();',
+        '    if (delPrefix) {',
+        '      const trashInFolder = function(fldr) {',
+        '        const fit = fldr.getFiles();',
+        '        while (fit.hasNext()) {',
+        '          const f = fit.next();',
+        '          if (f.getName().indexOf(delPrefix) === 0) f.setTrashed(true);',
+        '        }',
+        '      };',
+        '      trashInFolder(rootFolder);',
+        '      const subIt = rootFolder.getFolders();',
+        '      while (subIt.hasNext()) trashInFolder(subIt.next());',
+        '    }',
+        '    const files = Array.isArray(data.files) ? data.files : [];',
+        '    files.forEach(function(f) {',
+        '      const bytes = Utilities.base64Decode(f.base64);',
+        '      const blob = Utilities.newBlob(bytes, f.mimeType, f.fileName);',
+        '      targetFolder.createFile(blob);',
+        '    });',
+        '    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);',
+        '  } catch (err) {',
+        '    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) })).setMimeType(ContentService.MimeType.JSON);',
+        '  }',
+        '}'
+      ].join('\n');
+
+      const fallbackCopy = () => {
+        const ta = document.createElement('textarea');
+        ta.value = code;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(() => {
+          showToast('📋 已複製 Google Apps Script 程式碼！');
+        }).catch(() => {
+          fallbackCopy();
+          showToast('📋 已複製 Google Apps Script 程式碼！');
+        });
+      } else {
+        fallbackCopy();
+        showToast('📋 已複製 Google Apps Script 程式碼！');
+      }
+    }
+
+    async function saveGdriveSettings() {
+      const urlVal = (document.getElementById('admin-gdrive-url')?.value || '').trim();
+      const modeVal = document.getElementById('admin-gdrive-mode')?.value || 'both';
+      if (urlVal && !urlVal.startsWith('https://')) {
+        showAlertModal('網址格式錯誤', 'Google Apps Script 網址必須以 https:// 開頭，請確認後再儲存。');
+        return;
+      }
+      gdriveWebhookUrl = urlVal;
+      gdriveUploadMode = modeVal;
+      await syncMetaToFirebase();
+      renderAdminControls();
+      showToast(gdriveWebhookUrl ? '☁️ Google 雲端存檔設定已儲存並同步全店！' : '已清除 Google 雲端自動存檔網址');
+    }
+
     function openOrderPreviewModal(orderId) {
       const order = orders.find(x => x.id === orderId);
       if (!order) return;
       pendingDraftOrder = null;
       document.getElementById('preview-modal-pdf-btn').classList.remove('hidden');
+      document.getElementById('preview-modal-img-btn').classList.remove('hidden');
       document.getElementById('preview-modal-footer-actions').classList.add('hidden');
       document.getElementById('preview-modal-order-id').textContent = order.id;
       const holder = document.getElementById('preview-modal-canvas-holder');
@@ -3136,6 +3661,7 @@
       holder.style.marginBottom = scaleRatio < 1 ? '-' + Math.round(naturalH * (1 - scaleRatio)) + 'px' : '0px';
 
       document.getElementById('preview-modal-pdf-btn').onclick = () => exportOrderAsPDF(order.id);
+      document.getElementById('preview-modal-img-btn').onclick = () => exportOrderAsImage(order.id);
       const modal = document.getElementById('preview-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -3146,9 +3672,13 @@
       currentStatusFilter = status;
       const tabConfigs = [
         { id: 'filter-tab-all', key: 'all', activeCls: 'bg-[#0F2B5B] text-white' },
-        { id: 'filter-tab-pending', key: 'pending', activeCls: 'bg-amber-500 text-[#0F2B5B]' },
         { id: 'filter-tab-completed', key: 'completed', activeCls: 'bg-emerald-600 text-white' },
-        { id: 'filter-tab-missing', key: 'missing', activeCls: 'bg-rose-600 text-white' }
+        { id: 'filter-tab-missing', key: 'missing', activeCls: 'bg-rose-600 text-white' },
+        { id: 'filter-tab-ajie_north', key: 'ajie_north', activeCls: 'bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]' },
+        { id: 'filter-tab-ajie_south', key: 'ajie_south', activeCls: 'bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]' },
+        { id: 'filter-tab-aqi', key: 'aqi', activeCls: 'bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]' },
+        { id: 'filter-tab-current', key: 'current', activeCls: 'bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]' },
+        { id: 'filter-tab-cross', key: 'cross', activeCls: 'bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]' }
       ];
       tabConfigs.forEach(tc => {
         const el = document.getElementById(tc.id);
@@ -3162,59 +3692,45 @@
       renderOrdersGrid();
     }
 
-    function setQuickFilter(val) {
-      currentQuickFilter = val;
-      renderQuickFilterBar();
-      renderOrdersGrid();
-    }
-
     function renderQuickFilterBar() {
-      const bar = document.getElementById('quick-filter-bar');
-      if (!bar) return;
-      const filters = [
-        { key: 'all', label: '全部區域/月份' },
-        { key: 'ajie_north', label: '阿杰（北區）' },
-        { key: 'ajie_south', label: '阿杰（南區）' },
-        { key: 'aqi_taichung', label: '阿齊（台中）' },
-        { key: 'aqi_yilan', label: '阿齊（宜蘭）' },
-        { key: 'aqi_newtaipei', label: '阿齊（新北）' },
-        { key: 'current', label: '本月單' },
-        { key: 'cross', label: '跨月單' }
-      ];
-      bar.innerHTML = filters.map(f => {
-        const active = currentQuickFilter === f.key;
-        return '<button type="button" onclick="setQuickFilter(\'' + f.key + '\')" ' +
-          'class="px-2.5 py-1.5 rounded-xl text-xs font-black border transition ' +
-          (active ? 'bg-[#FFC800] text-[#0F2B5B] border-[#0F2B5B]' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100') + '">' +
-          f.label + '</button>';
-      }).join('');
+      // 已整合為 8 大訂單分類頁籤
     }
 
     function renderOrdersGrid() {
-      const totalCount = orders.length;
-      const pendingCount = orders.filter(o => o.status !== 'completed').length;
+      const pendingOrders = orders.filter(o => o.status !== 'completed');
+      const pendingCount = pendingOrders.length;
       const completedCount = orders.filter(o => o.status === 'completed').length;
       const missingCount = orders.filter(o => Array.isArray(o.missingAccessories) && o.missingAccessories.length > 0).length;
+      const ajieNorthCount = pendingOrders.filter(o => o.techKey === 'ajie' && o.subRegion === '北區').length;
+      const ajieSouthCount = pendingOrders.filter(o => o.techKey === 'ajie' && o.subRegion === '南區').length;
+      const aqiCount = pendingOrders.filter(o => o.techKey === 'aqi').length;
+      const currentCount = pendingOrders.filter(o => getDynamicFolderInfo(o).folderType === 'current').length;
+      const crossCount = pendingOrders.filter(o => getDynamicFolderInfo(o).folderType === 'cross').length;
 
-      document.getElementById('nav-order-count').textContent = totalCount;
-      document.getElementById('count-all-orders').textContent = totalCount;
-      if (document.getElementById('count-pending-orders')) document.getElementById('count-pending-orders').textContent = pendingCount;
-      if (document.getElementById('count-completed-orders')) document.getElementById('count-completed-orders').textContent = completedCount;
+      document.getElementById('nav-order-count').textContent = pendingCount;
+      document.getElementById('count-all-orders').textContent = pendingCount;
+      document.getElementById('count-completed-orders').textContent = completedCount;
       document.getElementById('count-missing-orders').textContent = missingCount;
+      document.getElementById('count-ajie-north-orders').textContent = ajieNorthCount;
+      document.getElementById('count-ajie-south-orders').textContent = ajieSouthCount;
+      document.getElementById('count-aqi-orders').textContent = aqiCount;
+      document.getElementById('count-current-orders').textContent = currentCount;
+      document.getElementById('count-cross-orders').textContent = crossCount;
 
       const kw = (document.getElementById('order-search-input')?.value || '').trim().toLowerCase();
       const filtered = orders.filter(o => {
         const hasMissing = Array.isArray(o.missingAccessories) && o.missingAccessories.length > 0;
-        if (currentStatusFilter === 'pending' && o.status === 'completed') return false;
-        if (currentStatusFilter === 'completed' && o.status !== 'completed') return false;
+        const isCompleted = o.status === 'completed';
+
+        if (currentStatusFilter === 'all' && isCompleted) return false;
+        if (currentStatusFilter === 'completed' && !isCompleted) return false;
         if (currentStatusFilter === 'missing' && !hasMissing) return false;
-        if (currentQuickFilter === 'ajie_north' && !(o.techKey === 'ajie' && o.subRegion === '北區')) return false;
-        if (currentQuickFilter === 'ajie_south' && !(o.techKey === 'ajie' && o.subRegion === '南區')) return false;
-        if (currentQuickFilter === 'aqi_taichung' && !(o.techKey === 'aqi' && o.subRegion === '台中')) return false;
-        if (currentQuickFilter === 'aqi_yilan' && !(o.techKey === 'aqi' && o.subRegion === '宜蘭')) return false;
-        if (currentQuickFilter === 'aqi_newtaipei' && !(o.techKey === 'aqi' && o.subRegion === '新北')) return false;
-        if (currentQuickFilter === 'current' && o.folderType !== 'current') return false;
-        if (currentQuickFilter === 'cross' && o.folderType !== 'cross') return false;
+        if (currentStatusFilter === 'ajie_north' && (isCompleted || !(o.techKey === 'ajie' && o.subRegion === '北區'))) return false;
+        if (currentStatusFilter === 'ajie_south' && (isCompleted || !(o.techKey === 'ajie' && o.subRegion === '南區'))) return false;
+        if (currentStatusFilter === 'aqi' && (isCompleted || o.techKey !== 'aqi')) return false;
+        const dynFolder = getDynamicFolderInfo(o);
+        if (currentStatusFilter === 'current' && (isCompleted || dynFolder.folderType !== 'current')) return false;
+        if (currentStatusFilter === 'cross' && (isCompleted || dynFolder.folderType !== 'cross')) return false;
 
         if (kw) {
           const hay = [o.id, o.customerName, o.phone, o.address, o.assignedTech, o.subRegion, o.storeSigner].join(' ').toLowerCase();
@@ -3233,7 +3749,8 @@
         const missingList = Array.isArray(o.missingAccessories) ? o.missingAccessories : [];
         const hasMissing = missingList.length > 0;
         const isCompleted = o.status === 'completed';
-        const folderBadgeCls = o.folderType === 'current'
+        const dynInfo = getDynamicFolderInfo(o);
+        const folderBadgeCls = dynInfo.folderType === 'current'
           ? 'bg-amber-50 text-amber-800 border-amber-300'
           : 'bg-indigo-50 text-indigo-800 border-indigo-300';
 
@@ -3253,7 +3770,7 @@
               '<div class="flex flex-wrap items-center justify-between gap-2">' +
                 '<div class="flex flex-wrap items-center gap-1.5">' +
                   '<span class="text-xs font-black text-[#0F2B5B]">' + escapeHtml(o.id) + '</span>' +
-                  '<span class="px-2 py-0.5 rounded border text-[11px] font-black ' + folderBadgeCls + '">' + escapeHtml(o.folderName) + '</span>' +
+                  '<span class="px-2 py-0.5 rounded border text-[11px] font-black ' + folderBadgeCls + '">' + escapeHtml(dynInfo.folderName) + '</span>' +
                   (isCompleted
                     ? '<span class="px-2 py-0.5 rounded text-[11px] font-black bg-emerald-600 text-white">✅ 已完工 (' + escapeHtml(o.completedDate || '') + ')</span>'
                     : '<span class="px-2 py-0.5 rounded text-[11px] font-black bg-amber-100 text-amber-800">⏳ 待安裝</span>') +
@@ -3297,7 +3814,10 @@
               '<div class="flex flex-wrap gap-1.5">' +
                 '<button type="button" onclick="openOrderPreviewModal(\'' + escapeHtml(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 hover:bg-slate-200 text-slate-800">預覽出貨單</button>' +
                 '<button type="button" onclick="exportOrderAsPDF(\'' + escapeHtml(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]">匯出 PDF</button>' +
+                '<button type="button" onclick="exportOrderAsImage(\'' + escapeHtml(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white">🖼️ 匯出照片</button>' +
+                '<button type="button" onclick="uploadOrderToGoogleDrive(\'' + escapeHtml(o.id) + '\', false)" class="px-3 py-1.5 rounded-xl text-xs font-black bg-sky-600 hover:bg-sky-700 text-white">☁️ 上傳雲端</button>' +
                 '<button type="button" onclick="openEditOrderModal(\'' + escapeHtml(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-blue-50 hover:bg-blue-100 text-[#0F2B5B]">更改客人資料</button>' +
+                (isCompleted ? '<button type="button" onclick="revertCompletedOrder(\'' + escapeHtml(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-amber-100 hover:bg-amber-200 text-amber-900">↩️ 退回待安裝</button>' : '') +
               '</div>' +
               '<button type="button" onclick="deleteOrderById(\'' + escapeHtml(o.id) + '\')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50">刪除</button>' +
             '</div>' +
@@ -3332,14 +3852,44 @@
       showToast('✅ 已標記缺配件補寄完成並完成核銷！');
     }
 
-    async function deleteOrderById(orderId) {
-      const idx = orders.findIndex(x => x.id === orderId);
-      if (idx === -1) return;
-      const removed = orders[idx];
-      orders.splice(idx, 1);
-      await persistOrdersAndSync(removed, true);
-      refreshAllViews();
-      showToast('已刪除訂單 ' + orderId);
+    function deleteOrderById(orderId) {
+      const target = orders.find(x => x.id === orderId);
+      if (!target) return;
+      openConfirmModal(
+        '⚠️ 確認刪除訂單',
+        '確定要刪除「' + (target.customerName || '顧客') + '（' + orderId + '）」的訂單嗎？\n\n此操作將會同步從系統移除，無法復原。',
+        '確認刪除',
+        'bg-rose-600 text-white hover:bg-rose-700',
+        async () => {
+          const idx = orders.findIndex(x => x.id === orderId);
+          if (idx === -1) return;
+          const removed = orders[idx];
+          orders.splice(idx, 1);
+          await persistOrdersAndSync(removed, true);
+          refreshAllViews();
+          showToast('已刪除訂單 ' + orderId);
+        }
+      );
+    }
+
+    function revertCompletedOrder(orderId) {
+      const target = orders.find(x => x.id === orderId);
+      if (!target) return;
+      openConfirmModal(
+        '↩️ 退回待安裝',
+        '確定將「' + (target.customerName || '顧客') + '（' + orderId + '）」退回「全部訂單（待安裝）」嗎？',
+        '確認退回',
+        'bg-amber-500 text-[#0F2B5B] hover:bg-amber-400',
+        async () => {
+          const o = orders.find(x => x.id === orderId);
+          if (!o) return;
+          o.status = 'pending';
+          o.completedDate = '';
+          await persistOrdersAndSync(o, false);
+          refreshAllViews();
+          showToast('↩️ 已將訂單 ' + orderId + ' 退回「待安裝」');
+        }
+      );
     }
 
     // ==================== 更改客人資料與全規格訂單編輯 Modal ====================
@@ -3604,11 +4154,32 @@
       const selSlots = Array.from(document.querySelectorAll('input[name="ed-slot"]:checked')).map(el => el.value);
       const newOrderDate = document.getElementById('ed-order-date').value || orders[idx].date;
       const dParts = newOrderDate.split('-');
-      const folderInfo = dParts.length === 3 ? classifyOrderMonth(dParts[0], dParts[1]) : { folderType: orders[idx].folderType, folderName: orders[idx].folderName };
+      const edInstallDate = document.getElementById('ed-install-date').value;
+      const edSpecTime = document.getElementById('ed-spec-time').checked;
+      const folderInfo = dParts.length === 3 ? classifyOrderMonth(dParts[0], dParts[1], edInstallDate, edSpecTime) : { folderType: orders[idx].folderType, folderName: orders[idx].folderName };
       const newStatus = document.getElementById('ed-status').value;
+
+      const oldId = orders[idx].id;
+      let newId = oldId;
+      if (dParts.length === 3) {
+        const ny = dParts[0].padStart(4, '0');
+        const nm = dParts[1].padStart(2, '0');
+        const nd = dParts[2].padStart(2, '0');
+        const newDatePrefix = 'MR-' + ny + nm + nd + '-';
+        if (!String(oldId).startsWith(newDatePrefix)) {
+          const seqMatch = String(oldId).match(/-(\d+)$/);
+          let seqNum = seqMatch ? parseInt(seqMatch[1], 10) : (idx + 1);
+          newId = newDatePrefix + String(seqNum).padStart(3, '0');
+          while (orders.some((x, i) => i !== idx && x.id === newId)) {
+            seqNum += 1;
+            newId = newDatePrefix + String(seqNum).padStart(3, '0');
+          }
+        }
+      }
 
       const editDraft = {
         ...orders[idx],
+        id: newId,
         date: newOrderDate,
         dateY: dParts[0] || orders[idx].dateY,
         dateM: dParts[1] || orders[idx].dateM,
@@ -3654,11 +4225,19 @@
       };
 
       orders[idx] = editDraft;
+      if (newId !== oldId) {
+        await persistOrdersAndSync({ id: oldId }, true);
+      }
       await persistOrdersAndSync(editDraft, false);
+      editingOrderId = newId;
       refreshAllViews();
 
+      if (gdriveWebhookUrl && gdriveUploadMode !== 'off') {
+        setTimeout(() => uploadOrderToGoogleDrive(newId, true, oldId), 300);
+      }
+
       closeModal('edit-order-modal');
-      showToast('✅ 已更新訂單 ' + editingOrderId + ' 的完整資料與規格！');
+      showToast('✅ 已更新訂單 ' + newId + ' 的完整資料與規格！');
     }
 
     function exportAllOrdersCSV() {
@@ -3703,8 +4282,8 @@
 
       document.getElementById('tech-cash-settlement-cards').innerHTML = techs.map(t => {
         const list = completedMonthOrders.filter(o => o.techKey === t.key);
-        const curCashOrders = list.filter(o => o.folderType === 'current' && o.payment === '現金');
-        const crossCashOrders = list.filter(o => o.folderType === 'cross' && o.payment === '現金');
+        const curCashOrders = list.filter(o => getDynamicFolderInfo(o, targetMonth, true).folderType === 'current' && o.payment === '現金');
+        const crossCashOrders = list.filter(o => getDynamicFolderInfo(o, targetMonth, true).folderType === 'cross' && o.payment === '現金');
 
         const curCashSum = curCashOrders.reduce((s, o) => s + Number(o.total || 0), 0);
         const crossCashSum = crossCashOrders.reduce((s, o) => s + Number(o.total || 0), 0);
@@ -3743,8 +4322,8 @@
 
       document.getElementById('sales-performance-tbody').innerHTML = signerNames.map(sName => {
         const myOrders = completedMonthOrders.filter(o => o.storeSigner === sName);
-        const curList = myOrders.filter(o => o.folderType === 'current');
-        const crossList = myOrders.filter(o => o.folderType === 'cross');
+        const curList = myOrders.filter(o => getDynamicFolderInfo(o, targetMonth, true).folderType === 'current');
+        const crossList = myOrders.filter(o => getDynamicFolderInfo(o, targetMonth, true).folderType === 'cross');
         const curRev = curList.reduce((s, o) => s + Number(o.total || 0), 0);
         const crossRev = crossList.reduce((s, o) => s + Number(o.total || 0), 0);
 
@@ -3760,15 +4339,19 @@
         );
       }).join('');
 
-      // 2.5 每日統計單數報表（依日期彙總本月單數、跨月單數與每日總單數）
+      // 2.5 每日建檔單數報表（依建單日期彙總本月單數、跨月單數與每日合計建檔單數）
+      const createdMonthOrders = orders.filter(o => {
+        const d = o.date || '';
+        return d.startsWith(targetMonth);
+      });
       const countByDateMap = {};
-      completedMonthOrders.forEach(o => {
-        const d = o.completedDate || o.date || '';
+      createdMonthOrders.forEach(o => {
+        const d = o.date || '';
         if (!d) return;
         if (!countByDateMap[d]) {
           countByDateMap[d] = { date: d, currentCount: 0, crossCount: 0, totalCount: 0 };
         }
-        if (o.folderType === 'cross') countByDateMap[d].crossCount += 1;
+        if (getDynamicFolderInfo(o, targetMonth, true).folderType === 'cross') countByDateMap[d].crossCount += 1;
         else countByDateMap[d].currentCount += 1;
         countByDateMap[d].totalCount += 1;
       });
@@ -3776,7 +4359,7 @@
       const countTbody = document.getElementById('daily-order-count-tbody');
       if (countTbody) {
         if (countRows.length === 0) {
-          countTbody.innerHTML = '<tr><td colspan="4" class="py-6 text-center text-slate-400 font-bold">此月份尚無已完工的每日單數紀錄</td></tr>';
+          countTbody.innerHTML = '<tr><td colspan="4" class="py-6 text-center text-slate-400 font-bold">此月份尚無建檔單數紀錄</td></tr>';
         } else {
           countTbody.innerHTML = countRows.map(cr =>
             '<tr class="hover:bg-slate-50">' +
@@ -3794,7 +4377,7 @@
       const dailyMap = {};
       filtered.forEach(o => {
         const d = o.completedDate || o.date;
-        const fType = o.folderType === 'cross' ? '跨月單' : '本月單';
+        const fType = getDynamicFolderInfo(o, targetMonth, true).folderType === 'cross' ? '跨月單' : '本月單';
         const key = d + '__' + fType + '__' + o.techKey;
         if (!dailyMap[key]) {
           dailyMap[key] = { date: d, fType, techKey: o.techKey, tech: o.assignedTech, units: 0, cashUnits: 0, cashAmt: 0, storeAmt: 0 };
@@ -3835,6 +4418,7 @@
     }
 
     function openDailyDrilldown(dateStr, fTypeLabel, techKey) {
+      const targetMonth = document.getElementById('settlement-month-picker')?.value || dateStr.slice(0, 7);
       const panel = document.getElementById('daily-drilldown-panel');
       const titleEl = document.getElementById('drilldown-title');
       const listEl = document.getElementById('drilldown-orders-list');
@@ -3843,7 +4427,7 @@
       const dayOrders = orders.filter(o => {
         if (o.status !== 'completed') return false;
         const d = o.completedDate || o.date;
-        const fType = o.folderType === 'cross' ? '跨月單' : '本月單';
+        const fType = getDynamicFolderInfo(o, targetMonth, true).folderType === 'cross' ? '跨月單' : '本月單';
         return d === dateStr && fType === fTypeLabel && o.techKey === techKey;
       });
 
@@ -3882,13 +4466,16 @@
     // ==================== 師傅專屬作業區（分區顯示 + 南區滿5單通知 + 跨月單前10天提醒 + 隨車庫存切換） ====================
     function renderTechWorkspace() {
       if (!currentUser || currentUser.role !== 'tech') return;
-      const myTechKey = currentUser.techKey;
-      const myPending = orders.filter(o => o.status !== 'completed' && o.techKey === myTechKey);
+      const myTechKey = currentUser.techKey || 'ajie';
+      const isSubTech = currentUser.techLevel === 'sub';
+      const myPending = isSubTech
+        ? orders.filter(o => o.status !== 'completed' && o.dispatchedToTechId === currentUser.id)
+        : orders.filter(o => o.status !== 'completed' && o.techKey === myTechKey);
       document.getElementById('nav-tech-count').textContent = myPending.length;
 
-      // 1. 南區滿五單裝機通知（阿杰專屬）
+      // 1. 南區滿五單裝機通知（阿杰大師傅專屬）
       const southAlert = document.getElementById('tech-south-5-alert');
-      if (myTechKey === 'ajie') {
+      if (!isSubTech && myTechKey === 'ajie') {
         const southOrders = myPending.filter(o => o.subRegion === '南區');
         if (southOrders.length >= 5) {
           southAlert.classList.remove('hidden');
@@ -3904,7 +4491,7 @@
       const todayMs = new Date().setHours(0, 0, 0, 0);
       const tenDaysMs = 10 * 24 * 60 * 60 * 1000;
       const urgentCrossOrders = myPending.filter(o => {
-        if (o.folderType !== 'cross') return false;
+        if (getDynamicFolderInfo(o).folderType !== 'cross') return false;
         const targetDateStr = o.installDate || o.date;
         if (!targetDateStr) return false;
         const targetMs = new Date(targetDateStr).setHours(0, 0, 0, 0);
@@ -3913,7 +4500,7 @@
       });
 
       const crossAlert = document.getElementById('tech-cross-10days-alert');
-      if (urgentCrossOrders.length > 0) {
+      if (!isSubTech && urgentCrossOrders.length > 0) {
         crossAlert.classList.remove('hidden');
         document.getElementById('tech-cross-10days-list').innerHTML = urgentCrossOrders.map(o =>
           '<div>• 【' + escapeHtml(o.subRegion || '') + '】' + escapeHtml(o.customerName) + '（' + escapeHtml(o.phone) + '）— 預計/指定日期：' + escapeHtml(o.installDate || o.date) + '</div>'
@@ -3938,38 +4525,69 @@
         '</button>'
       ).join('');
 
-      // 4. 訂單顯示：阿杰分「北區／南區」；阿齊不分細區，統一顯示全部待安裝訂單（本月單 / 跨月單分開）
+      // 3.5 搜尋關鍵字過濾（支援顧客姓名、地址、電話、單號）
+      const kw = (document.getElementById('tech-order-search-input')?.value || '').trim().toLowerCase();
+      const visiblePending = kw
+        ? myPending.filter(o => [o.customerName, o.address, o.phone, o.id].join(' ').toLowerCase().includes(kw))
+        : myPending;
+
+      // 3.6 渲染「當日安裝訂單 / 當日配發訂單」專區
+      const todayOrders = isSubTech ? visiblePending : visiblePending.filter(o => !!o.isTodayInstall);
+      const todayTitleEl = document.getElementById('tech-today-section-title');
+      const todayHintEl = document.getElementById('tech-today-section-hint');
+      const todayBadge = document.getElementById('tech-today-count-badge');
+      const todayListEl = document.getElementById('tech-today-orders-list');
+      if (todayTitleEl) todayTitleEl.textContent = isSubTech ? '📅 當日配發訂單' : '📅 當日安裝訂單';
+      if (todayHintEl) {
+        todayHintEl.textContent = isSubTech
+          ? '顯示師傅今日派發給您的安裝訂單（可儲存照片、修改訂購／缺件、回報完工）'
+          : '於下方待安裝訂單點擊「📅 加入當日安裝」即可加入此區，或直接派發給其他師傅';
+      }
+      if (todayBadge) todayBadge.textContent = todayOrders.length + ' 單';
+      if (todayListEl) {
+        todayListEl.innerHTML = todayOrders.length === 0
+          ? '<div class="col-span-full text-xs text-slate-400 font-bold py-4 text-center">' + (isSubTech ? '目前尚未收到師傅派發的當日訂單' : '尚未加入當日安裝訂單') + '</div>'
+          : todayOrders.map(o => renderTechOrderCard(o, true)).join('');
+      }
+
+      // 4. 訂單顯示：其他師傅不顯示待安裝訂單總覽；大師傅依阿杰／阿齊顯示分區待安裝訂單
       const container = document.getElementById('tech-regional-orders-container');
+      if (isSubTech) {
+        container.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+      }
+      container.classList.remove('hidden');
 
       if (myTechKey === 'aqi') {
-        const curOrders = myPending.filter(o => o.folderType === 'current');
-        const crossOrders = myPending.filter(o => o.folderType === 'cross');
+        const curOrders = visiblePending.filter(o => getDynamicFolderInfo(o).folderType === 'current');
+        const crossOrders = visiblePending.filter(o => getDynamicFolderInfo(o).folderType === 'cross');
         container.innerHTML =
           '<div class="bg-white rounded-2xl border-2 border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">' +
             '<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">' +
-              '<h3 class="text-lg font-black text-[#0F2B5B]">🚚 待安裝訂單總覽（共 ' + myPending.length + ' 單）</h3>' +
+              '<h3 class="text-lg font-black text-[#0F2B5B]">🚚 待安裝訂單總覽（共 ' + visiblePending.length + ' 單）</h3>' +
             '</div>' +
 
             '<div class="space-y-3">' +
               '<div class="text-xs font-black text-amber-800 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200">📅 本月單（' + curOrders.length + ' 單）</div>' +
               (curOrders.length === 0
-                ? '<div class="text-xs text-slate-400 font-bold py-2 px-2">尚無本月單</div>'
-                : '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">' + curOrders.map(o => renderTechOrderCard(o)).join('') + '</div>') +
+                ? '<div class="text-xs text-slate-400 font-bold py-2 px-2">尚無符合的本月單</div>'
+                : '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">' + curOrders.map(o => renderTechOrderCard(o, false)).join('') + '</div>') +
             '</div>' +
 
             '<div class="space-y-3 pt-2 border-t border-slate-100">' +
               '<div class="text-xs font-black text-indigo-800 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-200">🗓️ 跨月單（' + crossOrders.length + ' 單・前10天自動提醒聯絡客人）</div>' +
               (crossOrders.length === 0
-                ? '<div class="text-xs text-slate-400 font-bold py-2 px-2">尚無跨月單</div>'
-                : '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">' + crossOrders.map(o => renderTechOrderCard(o)).join('') + '</div>') +
+                ? '<div class="text-xs text-slate-400 font-bold py-2 px-2">尚無符合的跨月單</div>'
+                : '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">' + crossOrders.map(o => renderTechOrderCard(o, false)).join('') + '</div>') +
             '</div>' +
           '</div>';
       } else {
         const subRegions = ['北區', '南區'];
         container.innerHTML = subRegions.map(reg => {
-          const regOrders = myPending.filter(o => (o.subRegion || '北區') === reg);
-          const curOrders = regOrders.filter(o => o.folderType === 'current');
-          const crossOrders = regOrders.filter(o => o.folderType === 'cross');
+          const regOrders = visiblePending.filter(o => (o.subRegion || '北區') === reg);
+          const curOrders = regOrders.filter(o => getDynamicFolderInfo(o).folderType === 'current');
+          const crossOrders = regOrders.filter(o => getDynamicFolderInfo(o).folderType === 'cross');
 
           const southProgressBadge = (reg === '南區')
             ? '<span class="ml-2 px-2.5 py-0.5 rounded-full text-xs font-black ' + (regOrders.length >= 5 ? 'bg-rose-600 text-white' : 'bg-amber-100 text-amber-900') + '">' +
@@ -4005,8 +4623,164 @@
       }
     }
 
-    function renderTechOrderCard(o) {
+    function clearTechSearch() {
+      const inp = document.getElementById('tech-order-search-input');
+      if (inp) inp.value = '';
+      renderTechWorkspace();
+    }
+
+    async function toggleTechTodayInstall(orderId, shouldJump) {
+      const o = orders.find(x => x.id === orderId);
+      if (!o) return;
+      o.isTodayInstall = !o.isTodayInstall;
+      await persistOrdersAndSync(o, false);
+      renderTechWorkspace();
+      if (o.isTodayInstall) {
+        showToast('📅 已將 ' + (o.customerName || orderId) + ' 加入「當日安裝訂單」');
+        if (shouldJump) {
+          const sec = document.getElementById('tech-today-orders-section');
+          if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } else {
+        showToast('已從「當日安裝訂單」移出');
+      }
+    }
+
+    async function saveOrderPhotoToAlbum(orderId) {
+      const order = orders.find(x => x.id === orderId);
+      if (!order) return;
+
+      const overlay = document.createElement('div');
+      overlay.style.cssText = 'position:fixed; inset:0; background:rgba(15,43,91,0.78); z-index:99999; display:flex; align-items:center; justify-content:center; color:#ffffff; padding:16px;';
+      overlay.innerHTML =
+        '<div style="background:#0F2B5B; border:2px solid #FFC800; padding:22px 28px; border-radius:16px; text-align:center;">' +
+          '<div style="font-size:16px; font-weight:900; color:#FFC800; margin-bottom:6px;">正在產生滿版 A4 出貨單照片...</div>' +
+          '<div style="font-size:12px; color:#e2e8f0;">即將開啟儲存至裝置相簿或下載</div>' +
+        '</div>';
+
+      const container = document.createElement('div');
+      container.style.cssText = 'position:fixed; top:0; left:-10000px; width:794px; background:#ffffff; z-index:99990; pointer-events:none;';
+      container.innerHTML = buildPrintablePaperHTML(order);
+      document.body.appendChild(container);
+      document.body.appendChild(overlay);
+
+      try {
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        await new Promise(resolve => setTimeout(resolve, 250));
+        const actualHeight = Math.max(1123, container.scrollHeight + 16);
+
+        const srcCanvas = await window.html2canvas(container, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          width: 794,
+          height: actualHeight,
+          windowWidth: 794,
+          windowHeight: actualHeight
+        });
+
+        const a4Canvas = buildA4CanvasFromSrc(srcCanvas);
+
+        const safeName = (order.customerName || '顧客').replace(/[\\/:*?"<>|]/g, '');
+        const fileName = '麻將先生出貨單_' + order.id + '_' + safeName + '.png';
+
+        const blob = await new Promise(res => a4Canvas.toBlob(res, 'image/png'));
+        let shared = false;
+        if (blob && navigator.share && typeof File !== 'undefined') {
+          try {
+            const fileObj = new File([blob], fileName, { type: 'image/png' });
+            if (!navigator.canShare || navigator.canShare({ files: [fileObj] })) {
+              await navigator.share({ files: [fileObj], title: fileName });
+              shared = true;
+              showToast('🖼️ 已開啟儲存／分享選單，請選擇「儲存影像」存入相簿！');
+            }
+          } catch (shareErr) {
+            if (shareErr && shareErr.name === 'AbortError') return;
+          }
+        }
+
+        if (!shared) {
+          const link = document.createElement('a');
+          link.href = a4Canvas.toDataURL('image/png');
+          link.download = fileName;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          showToast('🖼️ 已下載滿版 A4 照片，手機可長按或從下載項目存入相簿！');
+        }
+      } catch (err) {
+        showToast('照片產生失敗，請重試');
+      } finally {
+        if (container.parentNode) container.parentNode.removeChild(container);
+        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      }
+    }
+
+    async function dispatchOrderToSubTech(orderId, selId) {
+      const o = orders.find(x => x.id === orderId);
+      const sel = document.getElementById(selId);
+      if (!o || !sel) return;
+      const targetId = sel.value;
+      if (!targetId) {
+        showToast('請先選擇要派發的師傅');
+        return;
+      }
+      const targetAcc = accountsList.find(a => a.id === targetId);
+      if (!targetAcc) return;
+      const { y, m, d } = getTodayParts();
+      o.dispatchedToTechId = targetAcc.id;
+      o.dispatchedToTechName = targetAcc.name;
+      o.dispatchedByTechName = currentUser ? currentUser.name : '';
+      o.dispatchedDate = y + '-' + m + '-' + d;
+      o.isTodayInstall = true;
+      await persistOrdersAndSync(o, false);
+      renderTechWorkspace();
+      showToast('📤 已將訂單 ' + orderId + ' 派發給【' + targetAcc.name + '】！');
+    }
+
+    async function recallDispatchedOrder(orderId) {
+      const o = orders.find(x => x.id === orderId);
+      if (!o) return;
+      o.dispatchedToTechId = '';
+      o.dispatchedToTechName = '';
+      o.dispatchedByTechName = '';
+      o.dispatchedDate = '';
+      await persistOrdersAndSync(o, false);
+      renderTechWorkspace();
+      showToast('已收回此筆派單');
+    }
+
+    function renderTechOrderCard(o, inTodaySection) {
       const isCash = o.payment === '現金';
+      const isToday = !!o.isTodayInstall;
+      const isSubTech = currentUser && currentUser.techLevel === 'sub';
+      const subTechCandidates = accountsList.filter(a => a.role === 'tech' && a.id !== (currentUser && currentUser.id) && a.techLevel === 'sub');
+      const dispSelId = 'disp-sel-' + (inTodaySection ? 'today-' : 'reg-') + o.id.replace(/[^a-zA-Z0-9_-]/g, '_');
+
+      let dispatchBlockHtml = '';
+      if (!isSubTech) {
+        if (o.dispatchedToTechId && o.dispatchedToTechName) {
+          dispatchBlockHtml =
+            '<div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-300 text-xs">' +
+              '<span class="font-black text-indigo-900">📤 已配發給師傅：' + escapeHtml(o.dispatchedToTechName) + '</span>' +
+              '<button type="button" onclick="recallDispatchedOrder(\'' + escapeHtml(o.id) + '\')" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-300 text-indigo-700 font-black hover:bg-indigo-100">收回派單</button>' +
+            '</div>';
+        } else if (subTechCandidates.length > 0) {
+          const opts = '<option value="">-- 選擇其他師傅派單 --</option>' + subTechCandidates.map(st =>
+            '<option value="' + escapeHtml(st.id) + '">' + escapeHtml(st.name) + '</option>'
+          ).join('');
+          dispatchBlockHtml =
+            '<div class="flex items-center gap-1.5">' +
+              '<select id="' + dispSelId + '" class="flex-1 min-w-0 px-2.5 py-2 rounded-xl border border-indigo-300 text-xs font-black bg-indigo-50/60 text-[#0F2B5B]">' + opts + '</select>' +
+              '<button type="button" onclick="dispatchOrderToSubTech(\'' + escapeHtml(o.id) + '\', \'' + dispSelId + '\')" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shrink-0">📤 派發當日訂單</button>' +
+            '</div>';
+        }
+      } else if (o.dispatchedByTechName) {
+        dispatchBlockHtml =
+          '<div class="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-black text-indigo-800">' +
+            '📤 由師傅【' + escapeHtml(o.dispatchedByTechName) + '】當日配發（' + escapeHtml(o.dispatchedDate || '') + '）' +
+          '</div>';
+      }
       return (
         '<div class="rounded-2xl border-2 border-slate-200 p-4 space-y-3 bg-slate-50/40">' +
           '<div class="flex items-center justify-between">' +
@@ -4041,13 +4815,30 @@
           (Array.isArray(o.missingAccessories) && o.missingAccessories.length > 0
             ? '<div class="text-xs font-black text-rose-700 bg-rose-50 border border-rose-300 px-2.5 py-1.5 rounded-xl">⚠️ 已登記缺件（待管理員補寄）：' + escapeHtml(o.missingAccessories.join('、')) + '</div>'
             : '') +
-          '<div class="flex gap-2">' +
-            '<button type="button" onclick="openTechModifyModal(\'' + escapeHtml(o.id) + '\')" class="flex-1 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-[#0F2B5B] border border-amber-400 font-black text-xs sm:text-sm">' +
-              '✏️ 修改訂購內容 / 缺件登記' +
+          '<div class="space-y-2">' +
+            dispatchBlockHtml +
+            (!isSubTech
+              ? '<button type="button" onclick="toggleTechTodayInstall(\'' + escapeHtml(o.id) + '\', ' + (!inTodaySection) + ')" ' +
+                  'class="w-full py-2 rounded-xl font-black text-xs sm:text-sm transition ' +
+                  (isToday
+                    ? (inTodaySection ? 'bg-slate-200 hover:bg-slate-300 text-slate-700' : 'bg-sky-100 hover:bg-sky-200 text-[#0F2B5B] border border-sky-400')
+                    : 'bg-[#0F2B5B] hover:opacity-95 text-[#FFC800]') + '">' +
+                  (isToday
+                    ? (inTodaySection ? '↩️ 移出當日安裝訂單' : '✅ 已加入當日安裝（點擊移出）')
+                    : '📅 加入當日安裝訂單（跳至上方）') +
+                '</button>'
+              : '') +
+            '<button type="button" onclick="saveOrderPhotoToAlbum(\'' + escapeHtml(o.id) + '\')" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black text-xs sm:text-sm">' +
+              '🖼️ 儲存照片（存入相簿）' +
             '</button>' +
-            '<button type="button" onclick="techMarkCompleted(\'' + escapeHtml(o.id) + '\')" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow">' +
-              '✅ 確認安裝完成' +
-            '</button>' +
+            '<div class="flex gap-2">' +
+              '<button type="button" onclick="openTechModifyModal(\'' + escapeHtml(o.id) + '\')" class="flex-1 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-[#0F2B5B] border border-amber-400 font-black text-xs sm:text-sm">' +
+                '✏️ 修改客戶訂購 / 缺件登記' +
+              '</button>' +
+              '<button type="button" onclick="techMarkCompleted(\'' + escapeHtml(o.id) + '\')" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow">' +
+                '✅ 確認安裝完成' +
+              '</button>' +
+            '</div>' +
           '</div>' +
         '</div>'
       );
@@ -4238,15 +5029,29 @@
         : '✅ 已更新客人訂購資訊並同步至管理系統！');
     }
 
-    async function techMarkCompleted(orderId) {
-      const o = orders.find(x => x.id === orderId);
-      if (!o) return;
-      const { y, m, d } = getTodayParts();
-      o.status = 'completed';
-      o.completedDate = y + '-' + m + '-' + d;
-      await persistOrdersAndSync(o, false);
-      renderTechWorkspace();
-      showToast('🎉 已確認安裝完成，訂單已自動歸入管理系統「歷史訂單」！');
+    function techMarkCompleted(orderId) {
+      const target = orders.find(x => x.id === orderId);
+      if (!target) return;
+      openConfirmModal(
+        '✅ 確認安裝完成',
+        '確定將「' + (target.customerName || '顧客') + '（' + orderId + '）」標記為安裝完成嗎？\n\n確認後訂單將自動歸入管理系統「歷史訂單」。',
+        '確認完工',
+        'bg-emerald-600 text-white hover:bg-emerald-700',
+        async () => {
+          const o = orders.find(x => x.id === orderId);
+          if (!o) return;
+          const { y, m, d } = getTodayParts();
+          o.status = 'completed';
+          o.isTodayInstall = false;
+          o.completedDate = y + '-' + m + '-' + d;
+          await persistOrdersAndSync(o, false);
+          renderTechWorkspace();
+          const hasMissing = Array.isArray(o.missingAccessories) && o.missingAccessories.length > 0;
+          showToast(hasMissing
+            ? '🎉 已確認安裝完成，訂單已歸入「歷史訂單」並自動分類至「缺配件訂單」！'
+            : '🎉 已確認安裝完成，訂單已自動歸入管理系統「歷史訂單」！');
+        }
+      );
     }
 
     // ==================== 管理員後台渲染與儲存 ====================
@@ -4299,6 +5104,20 @@
       document.getElementById('admin-card-surcharge').value = cardSurcharge;
       document.getElementById('admin-installment-surcharge').value = installmentSurcharge;
       document.getElementById('admin-announcement-input').value = announcementText;
+      const gdUrlEl = document.getElementById('admin-gdrive-url');
+      const gdModeEl = document.getElementById('admin-gdrive-mode');
+      const gdBadgeEl = document.getElementById('gdrive-status-badge');
+      if (gdUrlEl) gdUrlEl.value = gdriveWebhookUrl || '';
+      if (gdModeEl) gdModeEl.value = gdriveUploadMode || 'both';
+      if (gdBadgeEl) {
+        if (gdriveWebhookUrl) {
+          gdBadgeEl.textContent = gdriveUploadMode === 'off' ? '已連線（僅手動上傳）' : '✅ 已啟用自動存檔';
+          gdBadgeEl.className = 'px-2.5 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800';
+        } else {
+          gdBadgeEl.textContent = '尚未設定';
+          gdBadgeEl.className = 'px-2.5 py-1 rounded-full text-xs font-black bg-slate-100 text-slate-600';
+        }
+      }
       renderAdminTileStockGrid();
 
       // 帳號表格（僅最高權限帳號看得到此區塊）
@@ -4309,6 +5128,10 @@
             ? '<select onchange="accountsList[' + idx + '].techKey = this.value" class="mt-1 w-full px-1.5 py-1 rounded border text-[11px] font-bold bg-blue-50">' +
                 '<option value="ajie" ' + ((acc.techKey || 'ajie') === 'ajie' ? 'selected' : '') + '>阿杰線（北/南）</option>' +
                 '<option value="aqi" ' + (acc.techKey === 'aqi' ? 'selected' : '') + '>阿齊線（中/宜/新北）</option>' +
+              '</select>' +
+              '<select onchange="accountsList[' + idx + '].techLevel = this.value" class="mt-1 w-full px-1.5 py-1 rounded border text-[11px] font-black bg-emerald-50 text-emerald-900">' +
+                '<option value="master" ' + ((acc.techLevel || 'master') === 'master' ? 'selected' : '') + '>大師傅（完整功能＋可派單）</option>' +
+                '<option value="sub" ' + (acc.techLevel === 'sub' ? 'selected' : '') + '>其他師傅（僅當日配發訂單）</option>' +
               '</select>'
             : '';
           return (
@@ -4445,16 +5268,23 @@
     function toggleNewAccTechSelect() {
       const perm = document.getElementById('new-acc-perm')?.value || 'admin';
       const tkSel = document.getElementById('new-acc-tech-key');
-      if (!tkSel) return;
-      if (perm === 'tech') tkSel.classList.remove('hidden');
-      else tkSel.classList.add('hidden');
+      const lvSel = document.getElementById('new-acc-tech-level');
+      if (tkSel) {
+        if (perm === 'tech') tkSel.classList.remove('hidden');
+        else tkSel.classList.add('hidden');
+      }
+      if (lvSel) {
+        if (perm === 'tech') lvSel.classList.remove('hidden');
+        else lvSel.classList.add('hidden');
+      }
     }
 
     function handleAccountRoleChange(idx, newRole) {
       if (!accountsList[idx]) return;
       accountsList[idx].role = newRole;
-      if (newRole === 'tech' && !accountsList[idx].techKey) {
-        accountsList[idx].techKey = 'ajie';
+      if (newRole === 'tech') {
+        if (!accountsList[idx].techKey) accountsList[idx].techKey = 'ajie';
+        if (!accountsList[idx].techLevel) accountsList[idx].techLevel = 'master';
       }
       renderAdminControls();
     }
@@ -4464,6 +5294,7 @@
       const roleTitle = (document.getElementById('new-acc-role-title')?.value || '').trim();
       const perm = document.getElementById('new-acc-perm')?.value || 'admin';
       const techKey = document.getElementById('new-acc-tech-key')?.value || 'ajie';
+      const techLevel = document.getElementById('new-acc-tech-level')?.value || 'master';
       const username = (document.getElementById('new-acc-username')?.value || '').trim();
       const password = (document.getElementById('new-acc-password')?.value || '').trim();
       const name = (document.getElementById('new-acc-name')?.value || '').trim();
@@ -4485,7 +5316,10 @@
         password: password,
         name: name
       };
-      if (perm === 'tech') newAcc.techKey = techKey;
+      if (perm === 'tech') {
+        newAcc.techKey = techKey;
+        newAcc.techLevel = techLevel;
+      }
 
       accountsList.push(newAcc);
       await syncMetaToFirebase();
@@ -4586,7 +5420,15 @@
     }
 
     // ==================== 啟動初始化 ====================
+    function updateResponsiveDeviceLayout() {
+      const w = window.innerWidth || document.documentElement.clientWidth || 1024;
+      const mode = w < 640 ? 'mobile' : (w < 1024 ? 'tablet' : 'desktop');
+      document.documentElement.setAttribute('data-device', mode);
+    }
+    window.addEventListener('resize', updateResponsiveDeviceLayout);
+
     window.addEventListener('DOMContentLoaded', () => {
+      updateResponsiveDeviceLayout();
       document.getElementById('login-logo-holder').innerHTML = getMrMahjongLogoSVG(96, true);
       document.getElementById('nav-logo-holder').innerHTML = getMrMahjongLogoSVG(48, true);
       document.getElementById('paper-header-logo').innerHTML = getMrMahjongLogoSVG(74, false);
