@@ -774,7 +774,7 @@
 
       <!-- ==================== TAB 2：訂單查詢與缺件一鍵核銷 ==================== -->
       <section id="view-orders" class="hidden space-y-4">
-        <div id="orders-sticky-toolbar" class="sticky z-30 bg-white/95 backdrop-blur-xs rounded-2xl border border-slate-200 shadow-md p-2.5 sm:p-4 space-y-2 sm:space-y-3" style="top: calc(var(--app-header-h, 108px) + 6px);">
+        <div id="orders-sticky-toolbar" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 space-y-3">
           <div id="order-category-tabs" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
             <button type="button" id="filter-tab-all" onclick="setOrderStatusFilter('all')"
               class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-[#0F2B5B] text-white transition">
@@ -2407,6 +2407,11 @@
       });
       refreshAllViews();
       syncStickyHeaderOffset();
+      try {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (e) {
+        window.scrollTo(0, 0);
+      }
     }
 
     function refreshAllViews() {
@@ -3969,20 +3974,7 @@
                 '<div class="text-lg font-black text-[#0F2B5B]">NT$ ' + Number(o.total || 0).toLocaleString() + '</div>' +
               '</div>' +
 
-              '<div class="text-xs sm:text-sm font-bold text-slate-700 space-y-1">' +
-                '<div class="flex items-center justify-between gap-2">' +
-                  '<span>📍 ' + escapeHtml(o.address) + '</span>' +
-                  '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(o.address) + '" target="_blank" rel="noopener" class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-xs font-black shrink-0 hover:bg-blue-100">導航</a>' +
-                '</div>' +
-                '<div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">' +
-                  '<span>🚚 指派：<strong>' + escapeHtml(o.assignedTech) + '（' + escapeHtml(o.subRegion || '') + '）</strong></span>' +
-                  '<span>✍️ 店家簽名：<strong>' + escapeHtml(o.storeSigner || '未填') + '</strong></span>' +
-                  '<span>💳 付款：<strong>' + escapeHtml(o.payment) + '</strong></span>' +
-                '</div>' +
-                '<div class="text-xs text-slate-600">🀄 規格：' + escapeHtml(o.model) + ' / ' + escapeHtml(o.color) + ' / ' + escapeHtml(o.style) + ' / ' + escapeHtml(o.leg) + ' / 麻將椅：' + escapeHtml(o.chairModel) + '（' + escapeHtml(getOrderTilesArray(o).map(t => t || '未選擇').join('、')) + '）' + (formatOrderAddonsDisplay(o) ? ' ｜ 加購：' + escapeHtml(formatOrderAddonsDisplay(o)) : '') + '</div>' +
-                (o.formulaStr ? '<div class="text-[11px] font-black text-[#0F2B5B] bg-amber-50/70 px-2 py-1 rounded border border-amber-200 break-all">🧮 明細：' + escapeHtml(o.formulaStr) + '</div>' : '') +
-                (o.missingResolvedInfo ? '<div class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded">📦 補寄核銷紀錄：' + escapeHtml(o.missingResolvedInfo) + '</div>' : '') +
-              '</div>' +
+              (o.missingResolvedInfo ? '<div class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded">📦 補寄核銷紀錄：' + escapeHtml(o.missingResolvedInfo) + '</div>' : '') +
 
               '<details class="bg-slate-50 rounded-xl p-2.5 border border-slate-200" ' + (hasMissing ? 'open' : '') + '>' +
                 '<summary class="text-xs font-black text-slate-700 cursor-pointer select-none">📦 缺件登記 / 配件核對</summary>' +
