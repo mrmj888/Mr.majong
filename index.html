@@ -1122,12 +1122,33 @@
 
     const DEFAULT_ACCOUNTS = [
       { id: 'super_admin', role: 'super_admin', username: '1234', password: '1234', name: 'BOSS（最高權限）' },
+      { id: 'store_dedicated', role: 'super_admin', roleTitle: '門市專用', username: 'store', password: '1234', name: '門市專用' },
       { id: 'admin_1', role: 'admin', username: 'admin1', password: '1234', name: '雋弘' },
       { id: 'admin_2', role: 'admin', username: 'admin2', password: '1234', name: 'LISA~' },
       { id: 'admin_3', role: 'admin', username: 'admin3', password: '1234', name: '小蔣' },
       { id: 'tech_ajie', role: 'tech', techKey: 'ajie', username: 'ajie', password: '1111', name: '阿杰' },
       { id: 'tech_aqi', role: 'tech', techKey: 'aqi', username: 'aqi', password: '2222', name: '阿齊' }
     ];
+
+    function ensureStoreDedicatedSuperAdmin() {
+      if (!Array.isArray(accountsList)) return;
+      const storeAcc = accountsList.find(a =>
+        a.id === 'store_dedicated' || a.username === 'store' || a.name === '門市專用'
+      );
+      if (storeAcc) {
+        storeAcc.role = 'super_admin';
+        if (!storeAcc.roleTitle) storeAcc.roleTitle = '門市專用';
+      } else {
+        accountsList.splice(1, 0, {
+          id: 'store_dedicated',
+          role: 'super_admin',
+          roleTitle: '門市專用',
+          username: 'store',
+          password: '1234',
+          name: '門市專用'
+        });
+      }
+    }
 
     // ==================== 全域狀態 ====================
     let accountsList = JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
@@ -1355,13 +1376,7 @@
     function detectRegionAndTech(address) {
       const addr = String(address || '').trim();
 
-      // 1. 檢查無服務地區（離島、花蓮、台東；排除明確包含本島服務縣市或「新城路/街/巷/弄/段」的路名）
-      const hasKnownServedCityOrDist =
-        ['台北', '臺北', '新北', '基隆', '桃園', '新竹', '宜蘭', '台中', '臺中', '苗栗', '彰化', '南投', '雲林', '嘉義', '台南', '臺南', '高雄', '屏東']
-          .some(c => addr.includes(c)) ||
-        [...AQI_NEW_TAIPEI_DISTRICTS, ...AJIE_NEW_TAIPEI_DISTRICTS].some(d => addr.includes(d)) ||
-        DISTRICT_CITY_MAP.some(g => g.keys.some(k => addr.includes(k)));
-
+      // 1. 檢查無服務地區（離島、花蓮、台東）
       const unsupportedKeywords = [
         '花蓮', '台東', '臺東', '澎湖', '金門', '馬祖', '連江', '綠島', '蘭嶼', '琉球', '離島',
         '吉安', '壽豐', '鳳林', '玉里', '瑞穗', '光復', '新城', '秀林', '萬榮', '卓溪', '富里', '豐濱',
@@ -1369,9 +1384,6 @@
       ];
       for (const uw of unsupportedKeywords) {
         if (addr.includes(uw)) {
-          if (uw === '新城' && (hasKnownServedCityOrDist || /新城[路街巷弄段]/.test(addr))) {
-            continue;
-          }
           return {
             isUnsupported: true,
             unsupportedName: uw,
@@ -1564,6 +1576,7 @@
         const acc = JSON.parse(safeStorage.getItem(KEYS.ACCOUNTS));
         if (Array.isArray(acc) && acc.length > 0) accountsList = acc;
       } catch (e) {}
+      ensureStoreDedicatedSuperAdmin();
 
       const savedCard = safeStorage.getItem(KEYS.CARD_FEE);
       if (savedCard !== null) cardSurcharge = Number(savedCard);
@@ -1678,6 +1691,7 @@
             const d = docSnap.data();
             if (Array.isArray(d.accountsList) && d.accountsList.length > 0) {
               accountsList = d.accountsList;
+              ensureStoreDedicatedSuperAdmin();
               safeStorage.setItem(KEYS.ACCOUNTS, JSON.stringify(accountsList));
             }
             if (typeof d.cardSurcharge === 'number') {
@@ -1809,6 +1823,11 @@
         techNavs.forEach(el => el.classList.add('hidden'));
 
         // 僅最高權限帳號看得到「人員獨立帳號與密碼管理」
+        ensureStoreDedicatedSuperAdmin();
+        safeStorage.setItem(KEYS.ACCOUNTS, JSON.stringify(accountsList));
+        if (firestoreDb && currentUser.role === 'super_admin') {
+          firestoreDb.collection('mr_mahjong_meta').doc('settings_v12').set({ accountsList }, { merge: true }).catch(() => {});
+        }
         const superPanel = document.getElementById('super-admin-accounts-panel');
         if (currentUser.role === 'super_admin') {
           superPanel.classList.remove('hidden');
