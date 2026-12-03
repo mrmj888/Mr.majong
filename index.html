@@ -181,17 +181,81 @@
         </div>
         <div class="flex flex-wrap justify-center gap-2">
           <button type="button" onclick="triggerPhotoModalShare()"
-            class="px-4 py-2 rounded-xl font-black text-xs bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs">
-            📤 呼叫系統分享／存相簿
+            class="px-3.5 py-2 rounded-xl font-black text-xs bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs">
+            📤 分享／存相簿
           </button>
           <button type="button" onclick="triggerPhotoModalDownload()"
-            class="px-4 py-2 rounded-xl font-black text-xs bg-[#0F2B5B] hover:opacity-95 text-[#FFC800] shadow-xs">
-            ⬇️ 下載圖片檔案 (PNG)
+            class="px-3.5 py-2 rounded-xl font-black text-xs bg-[#0F2B5B] hover:opacity-95 text-[#FFC800] shadow-xs">
+            ⬇️ 下載圖片
+          </button>
+          <button type="button" onclick="openPhotoInNewTab()"
+            class="px-3.5 py-2 rounded-xl font-black text-xs bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 shadow-xs">
+            🌐 新分頁開啟存圖
           </button>
         </div>
       </div>
       <div class="p-3 bg-slate-200 max-h-[65vh] overflow-y-auto flex justify-center">
-        <img id="photo-save-modal-img" alt="滿版 A4 出貨單" class="w-full max-w-md h-auto rounded-xl border border-slate-300 shadow-md bg-white select-auto" />
+        <img id="photo-save-modal-img" alt="滿版 A4 出貨單"
+          style="-webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto;"
+          class="w-full max-w-md h-auto rounded-xl border border-slate-300 shadow-md bg-white" />
+      </div>
+    </div>
+  </div>
+
+  <!-- 管理員專屬：系統更新公告彈窗（顯示兩天，可勾選不再顯示） -->
+  <div id="update-notice-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-[9800] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full border-4 border-[#0F2B5B] shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 bg-[#0F2B5B] text-white flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">📢</span>
+          <div>
+            <div class="font-black text-base sm:text-lg text-[#FFC800]">系統最新功能更新公告</div>
+            <div class="text-[11px] font-bold text-slate-300">管理員專屬提醒（顯示期間：2026/12/04 ～ 12/06）</div>
+          </div>
+        </div>
+        <button type="button" onclick="closeAdminUpdateNotice(false)" class="text-slate-300 hover:text-white text-2xl font-black px-2 leading-none">&times;</button>
+      </div>
+      <div class="p-5 space-y-2.5 max-h-[65vh] overflow-y-auto text-xs sm:text-sm text-slate-800">
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 font-bold flex items-start gap-2">
+          <span>🖼️</span>
+          <div><strong class="text-[#0F2B5B]">直接長按圖片存相簿：</strong>手機匯出滿版 A4 出貨單後，可直接長按圖片或一鍵分享存入相簿。</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-bold flex items-start gap-2">
+          <span>📱</span>
+          <div><strong class="text-[#0F2B5B]">多裝置螢幕自適應版面：</strong>依手機、平板、電腦螢幕大小自動調整最適合的排版與置頂導覽列。</div>
+        </div>
+        <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 font-bold flex items-start gap-2">
+          <span>📤</span>
+          <div><strong class="text-[#0F2B5B]">師傅派單給其他師傅：</strong>大師傅可派發訂單給其他師傅（其他師傅僅顯示當日配發訂單）。</div>
+        </div>
+        <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 font-bold flex items-start gap-2">
+          <span>☁️</span>
+          <div><strong class="text-[#0F2B5B]">儲存訂單自動匯入 Google 雲端：</strong>建單儲存即自動依月份分類上傳至雲端資料夾，不用重複點擊上傳。</div>
+        </div>
+        <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 font-bold flex items-start gap-2">
+          <span>🔄</span>
+          <div><strong class="text-[#0F2B5B]">修改客戶資料自動換檔至雲端：</strong>編輯訂單後自動刪除 Google 雲端舊檔並重傳最新版出貨單。</div>
+        </div>
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 font-bold flex items-start gap-2">
+          <span>🔢</span>
+          <div><strong class="text-[#0F2B5B]">修改建檔日期自動更新單號：</strong>更改建檔日期時，訂單編號自動修正為新日期（全系統總排序）。</div>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <label class="inline-flex items-center gap-2 text-xs font-black text-slate-700 cursor-pointer select-none">
+          <input id="update-notice-dont-show" type="checkbox" class="w-4 h-4 accent-[#0F2B5B] cursor-pointer" />
+          <span>不再顯示此內容</span>
+        </label>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeAdminUpdateNotice(true)"
+            class="px-3.5 py-2 rounded-xl font-black text-xs bg-slate-200 hover:bg-slate-300 text-slate-700">
+            不再顯示本次公告
+          </button>
+          <button type="button" onclick="closeAdminUpdateNotice(false)"
+            class="px-5 py-2 rounded-xl font-black text-xs sm:text-sm bg-[#FFC800] text-[#0F2B5B] border-2 border-[#0F2B5B]">
+            我知道了
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -2281,10 +2345,35 @@
         const { y, m } = getTodayParts();
         document.getElementById('settlement-month-picker').value = y + '-' + m;
         switchTab('create');
+        maybeShowAdminUpdateNotice();
       }
 
       refreshAllViews();
       if (isAuto) showToast('📱 已自動登入：' + currentUser.name);
+    }
+
+    const UPDATE_NOTICE_DISMISS_KEY = 'mrmj_update_notice_dismissed_v20261204';
+    const UPDATE_NOTICE_EXPIRE_MS = new Date('2026-12-06T23:59:59+08:00').getTime();
+
+    function maybeShowAdminUpdateNotice() {
+      if (!currentUser || currentUser.role === 'tech') return;
+      if (Date.now() > UPDATE_NOTICE_EXPIRE_MS) return;
+      if (safeStorage.getItem(UPDATE_NOTICE_DISMISS_KEY) === '1') return;
+      const chk = document.getElementById('update-notice-dont-show');
+      if (chk) chk.checked = false;
+      const m = document.getElementById('update-notice-modal');
+      if (m) {
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+    }
+
+    function closeAdminUpdateNotice(forceDontShow) {
+      const chk = document.getElementById('update-notice-dont-show');
+      if (forceDontShow || (chk && chk.checked)) {
+        safeStorage.setItem(UPDATE_NOTICE_DISMISS_KEY, '1');
+      }
+      closeModal('update-notice-modal');
     }
 
     function logoutSystem() {
@@ -3448,17 +3537,24 @@
 
     function triggerPhotoModalShare() {
       const { blob, fileName } = currentPhotoSaveData;
-      if (!blob) return;
+      if (!blob) {
+        showToast('圖片尚未準備完成，請稍候再試');
+        return;
+      }
       if (navigator.share && typeof File !== 'undefined') {
         try {
-          const fileObj = new File([blob], fileName, { type: 'image/png' });
+          const fileObj = new File([blob], fileName, { type: blob.type || 'image/jpeg' });
           if (!navigator.canShare || navigator.canShare({ files: [fileObj] })) {
-            navigator.share({ files: [fileObj], title: fileName }).catch(() => {});
+            navigator.share({ files: [fileObj], title: fileName }).catch(err => {
+              if (!err || err.name !== 'AbortError') {
+                showToast('此環境不支援直接分享，請長按下方圖片或點「新分頁開啟存圖」');
+              }
+            });
             return;
           }
         } catch (e) {}
       }
-      showToast('此瀏覽器不支援系統分享，請直接長按下方圖片儲存到相簿！');
+      showToast('此瀏覽器不支援系統分享，請直接長按下方圖片或點「新分頁開啟存圖」！');
     }
 
     function triggerPhotoModalDownload() {
@@ -3468,15 +3564,27 @@
         const href = blob ? URL.createObjectURL(blob) : dataUrl;
         const link = document.createElement('a');
         link.href = href;
-        link.download = fileName || '麻將先生出貨單.png';
+        link.download = fileName || '麻將先生出貨單.jpg';
+        link.target = '_blank';
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        if (blob) setTimeout(() => URL.revokeObjectURL(href), 5000);
-        showToast('⬇️ 已觸發下載；若手機未自動存檔，請直接長按圖片存入相簿！');
+        if (blob) setTimeout(() => URL.revokeObjectURL(href), 8000);
+        showToast('⬇️ 已觸發下載；若手機未自動存檔，請長按下方圖片或點「新分頁開啟存圖」！');
       } catch (e) {
-        showToast('請直接長按下方圖片儲存到手機相簿！');
+        openPhotoInNewTab();
       }
+    }
+
+    function openPhotoInNewTab() {
+      const { blob, dataUrl } = currentPhotoSaveData;
+      const url = blob ? URL.createObjectURL(blob) : dataUrl;
+      if (!url) return;
+      const w = window.open(url, '_blank');
+      if (!w) {
+        showToast('請直接長按下方圖片 → 選擇「儲存影像」存入相簿！');
+      }
+      if (blob) setTimeout(() => URL.revokeObjectURL(url), 15000);
     }
 
     async function exportOrderAsImage(orderId) {
@@ -3516,9 +3624,9 @@
         // 繪製成標準滿版 A4 比例高解析度圖片 (1588 x 2246)
         const a4Canvas = buildA4CanvasFromSrc(srcCanvas);
         const safeName = (order.customerName || '顧客').replace(/[\\/:*?"<>|]/g, '');
-        const fileName = '麻將先生出貨單_' + order.id + '_' + safeName + '.png';
-        const dataUrl = a4Canvas.toDataURL('image/png');
-        const blob = await new Promise(res => a4Canvas.toBlob(res, 'image/png'));
+        const fileName = '麻將先生出貨單_' + order.id + '_' + safeName + '.jpg';
+        const dataUrl = a4Canvas.toDataURL('image/jpeg', 0.95);
+        const blob = await new Promise(res => a4Canvas.toBlob(res, 'image/jpeg', 0.95));
 
         currentPhotoSaveData = { dataUrl, blob, fileName };
         document.getElementById('photo-save-modal-img').src = dataUrl;
