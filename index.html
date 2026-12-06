@@ -2136,7 +2136,7 @@
     function renderOrderFormControls() {
       document.getElementById('spec-model-group').innerHTML = catalog.models.map(item => {
         const active = orderDraft.model === item.name;
-        return '<button type="button" onclick="selectSpec('model', \'' + escapeHtml(item.name) + '\')" class="opt-pill ' + (active ? 'active' : '') + '">' +
+        return '<button type="button" onclick="selectSpec(\'model\', \'' + escapeHtml(item.name) + '\')" class="opt-pill ' + (active ? 'active' : '') + '">' +
           '<span>' + escapeHtml(item.name) + '</span>' +
           '<span class="text-xs text-slate-500">$' + item.price.toLocaleString() + '</span>' +
         '</button>';
@@ -2144,7 +2144,7 @@
 
       document.getElementById('spec-color-group').innerHTML = catalog.colors.map(item => {
         const active = orderDraft.color === item.name;
-        return '<button type="button" onclick="selectSpec('color', \'' + escapeHtml(item.name) + '\')" class="opt-pill ' + (active ? 'active' : '') + '">' +
+        return '<button type="button" onclick="selectSpec(\'color\', \'' + escapeHtml(item.name) + '\')" class="opt-pill ' + (active ? 'active' : '') + '">' +
           escapeHtml(item.name) +
         '</button>';
       }).join('');
@@ -2185,7 +2185,7 @@
           return '<button type="button" disabled class="opt-pill opacity-40 !bg-slate-100 !text-slate-400 !border-slate-200 cursor-not-allowed line-through">' +
             escapeHtml(item.name) + extra + '</button>';
         }
-        return '<button type="button" onclick="selectSpec('style', \'' + escapeHtml(item.name) + '\')" class="opt-pill ' + (active ? 'active' : '') + '">' +
+        return '<button type="button" onclick="selectSpec(\'style\', \'' + escapeHtml(item.name) + '\')" class="opt-pill ' + (active ? 'active' : '') + '">' +
           escapeHtml(item.name) + extra +
         '</button>';
       }).join('');
@@ -2198,7 +2198,7 @@
           return '<button type="button" disabled title="目前所選款式不適用此桌腳" class="opt-pill opacity-40 !bg-slate-100 !text-slate-400 !border-slate-200 cursor-not-allowed line-through">' +
             escapeHtml(item.name) + extra + '</button>';
         }
-        return '<button type="button" onclick="selectSpec('leg', \'' + escapeHtml(item.name) + '\')" class="opt-pill ' + (active ? 'active' : '') + '">' +
+        return '<button type="button" onclick="selectSpec(\'leg\', \'' + escapeHtml(item.name) + '\')" class="opt-pill ' + (active ? 'active' : '') + '">' +
           escapeHtml(item.name) + extra +
         '</button>';
       }).join('');
@@ -2206,7 +2206,7 @@
       document.getElementById('spec-chair-group').innerHTML = catalog.chairs.filter(item => item.name !== '無').map(item => {
         const active = orderDraft.chairModel === item.name;
         const extra = item.price > 0 ? ' (+$' + item.price.toLocaleString() + ')' : '';
-        return '<button type="button" onclick="selectSpec('chairModel', \'' + escapeHtml(item.name) + '\')" class="opt-pill !py-1 !px-2.5 !text-xs ' + (active ? 'active' : '') + '">' +
+        return '<button type="button" onclick="selectSpec(\'chairModel\', \'' + escapeHtml(item.name) + '\')" class="opt-pill !py-1 !px-2.5 !text-xs ' + (active ? 'active' : '') + '">' +
           escapeHtml(item.name) + extra +
         '</button>';
       }).join('');
@@ -2373,9 +2373,9 @@
     }
 
     function selectSpec(key, val) {
-      if (key === 'chairModel' && orderDraft.chairModel === val) orderDraft.chairModel = '';
+      if (key === \'chairModel\' && orderDraft.chairModel === val) orderDraft.chairModel = '';
       else orderDraft[key] = val;
-      if (key === 'style' && (String(val).includes('折疊') || String(val).includes('摺疊') || String(val).includes('餐桌'))) {
+      if (key === \'style\' && (String(val).includes('折疊') || String(val).includes('摺疊') || String(val).includes('餐桌'))) {
         orderDraft.addons = orderDraft.addons.filter(a => !a.includes('升降茶几'));
       }
       renderOrderFormControls();
