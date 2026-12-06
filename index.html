@@ -2373,9 +2373,9 @@
     }
 
     function selectSpec(key, val) {
-      if (key === \'chairModel\' && orderDraft.chairModel === val) orderDraft.chairModel = '';
+      if (key === 'chairModel' && orderDraft.chairModel === val) orderDraft.chairModel = '';
       else orderDraft[key] = val;
-      if (key === \'style\' && (String(val).includes('折疊') || String(val).includes('摺疊') || String(val).includes('餐桌'))) {
+      if (key === 'style' && (String(val).includes('折疊') || String(val).includes('摺疊') || String(val).includes('餐桌'))) {
         orderDraft.addons = orderDraft.addons.filter(a => !a.includes('升降茶几'));
       }
       renderOrderFormControls();
