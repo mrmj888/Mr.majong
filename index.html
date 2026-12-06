@@ -4605,9 +4605,12 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       updateResponsiveDeviceLayout();
-      document.getElementById('login-logo-holder').innerHTML = getMrMahjongLogoSVG(96, true);
-      document.getElementById('nav-logo-holder').innerHTML = getMrMahjongLogoSVG(48, true);
-      document.getElementById('paper-header-logo').innerHTML = getMrMahjongLogoSVG(74, false);
+      const loginLogoEl = document.getElementById('login-logo-holder');
+      if (loginLogoEl) loginLogoEl.innerHTML = getMrMahjongLogoSVG(96, true);
+      const navLogoEl = document.getElementById('nav-logo-holder');
+      if (navLogoEl) navLogoEl.innerHTML = getMrMahjongLogoSVG(48, true);
+      const paperLogoEl = document.getElementById('paper-header-logo');
+      if (paperLogoEl) paperLogoEl.innerHTML = getMrMahjongLogoSVG(74, false);
       loadLocalCachedSettings();
 
       try {
