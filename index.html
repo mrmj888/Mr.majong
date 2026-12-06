@@ -241,7 +241,7 @@
     <header id="app-header" class="sticky top-0 z-40 bg-[#0F2B5B] text-white shadow-lg border-b-4 border-[#FFC800]">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5">
-          <div id="nav-logo-holder" class="shrink-0"></div>
+          
           <div>
             <div class="flex flex-wrap items-center gap-2">
               <span class="font-black text-base sm:text-lg tracking-wide text-[#FFC800]">Mr. 麻將</span>
@@ -314,7 +314,7 @@
               <div class="flex items-center justify-between gap-2 pb-4 border-b-2 border-slate-800 mb-4">
                 <div class="w-8 sm:w-20"></div>
                 <h2 class="text-xl sm:text-3xl font-black tracking-[0.14em] text-slate-900 text-center">麻將先生商品出貨單</h2>
-                <div id="paper-header-logo" class="shrink-0"></div>
+                
               </div>
 
               <!-- 區塊一：顧客訊息 -->
@@ -365,7 +365,7 @@
                       <input id="in-address" type="text" placeholder="輸入縣市或行政區（如：北屯區...）自動判定師傅"
                         class="paper-input paper-input-lg" oninput="handleAddressInput()" />
                       <div id="address-region-hint" class="px-2 pb-1.5 text-xs font-extrabold text-[#0F2B5B] flex flex-wrap items-center justify-between gap-2">
-                        <span>阿齊：雲苗彰投中宜＋新北(三芝/石門/金山/萬里/汐止/深坑/石碇/烏來/坪林/平溪/瑞芳/雙溪/貢寮) ｜ 阿杰：其餘本島縣市（無離島、花東）</span>
+                        <span>阿齊：雲苗彰投中宜 ｜ 阿杰：其餘本島縣市＋新北全區（含三芝/石門/金山/萬里/汐止/深坑/石碇/烏來/坪林/平溪/瑞芳/雙溪/貢寮，無離島、花東）</span>
                       </div>
                     </td>
                   </tr>
@@ -771,6 +771,36 @@
           </div>
 
           <div id="tech-cash-settlement-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+          <!-- 獨立對帳區塊：缺配件補寄與代墊金額對帳報表 -->
+          <div id="missing-advance-reconciliation-panel" class="pt-3 border-t border-slate-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-black text-[#0F2B5B]">📦 缺件與代墊金額獨立對帳報表</h3>
+                <p class="text-xs text-slate-500">獨立統計「尚未補寄完成（待缺件）」與「已補寄核銷（含代墊金額與處理人員）」明細，方便月底與現金結算分開對帳</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-xs font-black">
+                <span id="recon-pending-missing-badge" class="px-3 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-300">待補寄 0 單</span>
+                <span id="recon-resolved-advance-badge" class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">已核銷代墊 NT$ 0</span>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="bg-rose-950 text-white">
+                    <th class="py-2.5 px-3 font-black">訂單編號 / 建單日期</th>
+                    <th class="py-2.5 px-3 font-black">顧客姓名 / 電話</th>
+                    <th class="py-2.5 px-3 font-black">負責師傅 / 分區</th>
+                    <th class="py-2.5 px-3 font-black">缺件／補寄核銷狀態</th>
+                    <th class="py-2.5 px-3 font-black">處理人 / 核銷日期</th>
+                    <th class="py-2.5 px-3 font-black text-right text-amber-300">代墊金額</th>
+                  </tr>
+                </thead>
+                <tbody id="missing-advance-reconciliation-tbody" class="divide-y divide-slate-200 bg-white"></tbody>
+              </table>
+            </div>
+          </div>
 
           <div class="pt-3 border-t border-slate-200 space-y-3">
             <h3 class="text-base font-black text-[#0F2B5B]">📊 門市業務員業績統計（依店家簽名人員，本月單／跨月單分開計算）</h3>
@@ -1476,16 +1506,8 @@
       }
     }
 
-    const MR_MAHJONG_STAMP_DATA_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAYkAAAEkCAYAAADaX82NAAAgAElEQVR4AezBeZyWdaEo8O8zO7Mw8zDAvGLD4vYYbrkb0kkNzbSrntLMJS2zNM08kiaiYbibCGlamqZmalqWS5p63FqMK8cVTUslNxRBdmZf3pn7x3M/n7lzeYGBGWAGft9vlGRiQRAEQZBLlGRiQRAEQZBLlGRiQRAEQZBLlGRiQRAEQZBLlGRiQRAEQZBLlGRiQRAEQZBLlGRiQRAEQZBLlGRiQRAEQZBLlGRiQRAEQZBLlGRiQRAEQZBLlGRiQRAEQZBLlGRiQRAEQZBLlGRiQRAEQZBLlGRiQRAEQZBLlGRiwWZvFKrxoiAIgv9HlGRiwWbvGOyFKzFfEATB/xUlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBEEQ5BIlmVgQBBtVhE5B0A9FSSYWBEEQBLlESSYWBEEQBLlESSYWBEEQBLlESSYWBEEQBLlESSYWBBvBUGyJ2Qa2MmyBInyMRYJgExIlmVgQbGBH4ViMwEzcizexUP9Whk9ge+yB4ahBBs14ChcJgk1IlGRiQbABVWIGtkEjqlGIFXgJV2Ke/mUPTMA4bI0sitGOJrSgAw/iKkGwCYmSTCwINqCz8QU8gw8xHtWoQBvm4/uYr384BkdjCJajEa2oRRXa0IQncAk6BMEmJEoysSDYQI7CaXgH38dSjMLnMAbbYxgW4hd43MZ1Ar6GBtyBx9GMrfEdjMci3IW70CIINjFRkokFwQZyGL6BAlyLx3U3Aufgk6jGXZhh4zgMp6EUt+EWXQ7Ej7AAUzFbEGyioiQTC4IN6GQcgg6chblWdhH2whs404ZXiYuxF+7HFbq7BtvjejwoCDZhUZKJBcEGdgK+hn/ie3I7Hl/EzXjChnUWDsBTmGFl0zEMl+N1QbAJi5JMLAg2giuwJ/6A6+V2HA7GzfiLDaMGV6AJp8ltPE7BDfi7INiERUkmFgQbQQkmYwWuQ7PcrsUOuAO32jBORgdukdsYXIUpeN3q1eA4vImHBMEAEyWZWBBsROdhBF7DY3hHd3viZFTiSrxk/RqCb+JPeE1utbgKP8GzVu8CfAULcAreFgQDSJRkYkGwER2I76MKdfgn3sRjeEtqBC5BhLm4F69YPw7G6bgF98ktg6vxF/zCqh2HUzAYefgWZgmCASRKMrEg2IgKcSK2QQdqUYkivIjJUiNwHUbgA1yKl/S9fbE3/owXrdp3sRsewe9QhgSVqMF22BefQCs6cBpmCYIBJEoysSDoR3bASIzHSDyEe6SOxLEYjDdwuvVjW7xlzX6A3TEIpahBO0rRgmUoQhk68SP8QRCsvWJk0a67WozCM9aTKMnEgqCfOhkxPsJiPIID8TWMxBzciaf1nf1xNP6EB63ZOByIKmTRhCoswZvYF7ugFD/GbwSbshIciwqUYjjex3toQYFUOz5CFtVSlUgwGiUoQgVakIf5uBkvSv0HJmEUzsQT1oMoycSCoB+rwen4FO7BnRiH7+CTWIobca/e2woXYCTex8V4x9opQIQ2qcNxGt7BOagTbMoSXIEEWRShFXUoRIRiFKMN+ajHIhSjHUtQiBJ0og5l2ApP4QypMzEehZiEf1kPoiQTC4IB4EpsjV/jz9gdX8FolOBm3GHdjcUBeB8JPodmTMMz1k0pLsV2mIEnBJuDg7Ev2jAPxehAIZrRgm0wHsV4Ao9iPpahEVuhBAvRitEYi8V4UJdidKDNehIlmVgQDACFOBYJKvFz5GE/HIghmImrMd/aifAjvItb8UWchBo8g3OtvTL8COMwG6cJNhdDsBSdVq0Al0qdqx+LkkwsCAaYS7ElHsCfcAI+jVp8gGl4Tc/dgCx+jdE4RWomZmCRtVODk3EgXsGv8Zxgc3A4DsA0zLV6I3Eofq4fi5JMLAgGoGNwIP6M27EjjsZnsBDn4m1rNhGfwh/xLo7FGMzC5dbeNpiEBH/FRWgRbC6OxDjcj79avVrsgQ/wnO4qsAsK8TFiVGM+8rE9KqXqcRcarAdRkokFwQB1OA7Hf+NuqRNwMJ7HdKt2MMbiQ7yHsfg0luF+/F3PjEQBxuLT2B1D8QimY6lgczMW41GERozGrpiPl9GBvTEMJejAMhSjA20oxRipTtSjHCXIQxGakY9OPIgzrQdRkokFwQB2HLbHs3hY6gScgFk438qG4GK8g2lSt6AMJ6FBbqX4KqpRjQRbIJKqwMf4FW4VbK52xGRsiwgxGrAM9WhGARpRgk60Ios8lOBDfIRWlKAUTSjFFihCE6pRjSIcjnn6WJRkYkEwwJXgm4hwndS3cCg+xEMoQysW430sxwqpCTgEN+N1uUWYjt3xAbIoQT2a0IbFeAZPCTZ3e6IW1SjCMkR4C/9GG6pQjo+QRQeKUYR5Vm0wWtGMHfAVVOD76NTHoiQT20hK0KxLhEHIRwnyUIECVKEUNWjGYvwDSwRBqgQ/QAd+iuU4Dl/FcBQhwgpciYelvoFtMdmqVeL72AZ34QkUogJlqMMitAuCjWMCnrAeREkm1gsjsTWe1t2e2Ab5KMcYVCEPdSjBEDSiDqUoQAUKkId2VEq1oBFZFKMCb+NCzBMEXU7H1ngA7+DHGIF6FCKLF/A6dsBWuA2PWrVbUIXf4TeCYOM5HneiU5cSTMaN+FAfi5JMbB3VYBqy+LruLsN2yEeERchDIbJoRiua0IlSLEcH8tCOOmRRh4/QjAjDcRA6cCE+FATd7YMv4z2UoBJbYgyaUC61CNPxjFWbggS34XFB0P+Mx1Q8gmn6WJRkYutoH5yB2fix7r6N8ZiF9/AvtGAI2lGHdsyTKkMV6rDCmu2D8fg5GgTByvbBDzEbD6AD4zAW22AF7sY9ctseEzAct+FtQdA/7Ynz8E+cr49FSSbWC+MwGw26+za2xIV6biu8rWciTMEyXCMIVhZhMvbD27gACzEK4/AaXpHbVdgDjbgIswRB/zAO/xudujsUL2C+PhYlmdh6MBHDMUnPVaDOmiXYH3vhj7hPEHR3ADoxG4fgcxiEM7HAyg5DEeqxP8ahE3W4EQ8Kgv7hZLyOmbobg2VYqo9FSSa2HkxHLX6Le9GJQgyTmocC1OBDXfbFcORjGZZhS1RiMBKMRgtexxRB0CWD07ETluBGzMKeOA0F+B6W6u48TEAnsngHGQzCIhwnCPqHYViou8/iAnTgS2jQh6IkE+uFQ1GOBgzDYFRhR5SiFB9hLkajCKVYKlWCZViBIkQYgXa0owytKEEzKtCIufgr7hYEqbOwD+rwa2yHLXAlWjACJ+IVPKy7vXEJ8nADnsR3sS9W4Fi0CTZ1xRiNwWhBO/KwNRbiI9QgH434B9qkMrrkYzuUYDSG402pYejAv7EEozEeT+E+6+YyHIJmHI85+lCUZGLrqBhX4JPIx2I0YwiyaMQCNKECBZiDeqlm1CMfK5CHPKnhaEY78nWJsASL8bwgSE3AWViCe/GAVAXqdBdjKN5FG7bF17EPHsOPpQ7GD/EizkGzYEOJUIMaFOItlKAIy1Cnu+3RjiaUowwNKMNOGIEGqQLkoULqI8SoRDXGYhga0CpVjVYsQyUiNOIN/Bs12BrlyErFaEUFitCEDmRRKNWCfKnpuNma7YqX0Sl1Mk5EFe7FRejUh6IkE+uFc7Ad5uM5NGIMqrAA96EOBYjQJgj63p1SM/C8nhmP7yJGPp7E5bq7DcMwC7dhKQqw1KZjVwzGi6iTKkUBVsitGNtgGeowGmOwCK1SIzAKC9CKfDSgGS0YgaFoRQGqUI4ClGM4apDFR6hCFRrwHpYii1Ik6JQqQTk60YERKEQbOqVakEUHWhChA82oQjEWSJWgHhXIohMFKEaR1FJ8gKVSkdQKZNGEQajDMuSjBjthDF7GWVhg9UpwPh7A81IT8RUMw7W4Rh+LkkysFy5DMy4SBBvHt7EDHsUzqNNzdyPGY5huZSNwFHZCASqRjwV4DgvxDBYauG7CbpiJuRiOSmTxb9ShGENQhRXoxFg0IR+1KEQJliKL0WhBhHZdCtCEQRiEJhQji3bkoQNZFEu1o0kqH/nIohlZtCFPaolUERrQig60oRntqMcSLJEqRxbLUSL1HtpRjCIMQhuyKEct9sB2WIIZeBQtem4CJmIpjtMzw7BQd1NxpNQpeEYfipJMbB0V41bMwjWCYMM7Dp/Hb7EC38KLmKFnbsUTuNOafREHohaVaMZwPIIpBq6L8TkUoRwNKESMdmTRilY0I4uP0Y4CVKAIjWhFEeqxGJ26tKANeShABep0aUcBPkYeyjAMy9GCJjShA1nUYwEWYQhKUI8FaEQHGtCEVrSgAx36Tg3OwXb4JR6w9n6AT+NErLBuajAZE3A2HtGHoiQT64Xv4XnM1N04qZmCYP24CGPwJ7yKM7AfnsRp1ux8qUv1XCl2RTVGYyfU4048b2DaBkcggy1Qh+UoQSHKMQfLsBArMA+NKEY1hqIJzchiAd5FGwrRinbdFaDd6hWjRf9WgvMwDM/jFmtnbxyOyXqmEsMwR3cxDsI9+liUZGK9UIg23Y3ERWjGqYL+qgZj0Yh/oh4dBoZTcRRuwKOYgu3xCm7GO1ZtKM7GHngSl1t3NZiILXA9ZhnYhmEFWqQilKNOsDoF+C8chvsxXc/tis9hmp45CbviDCvbEh/qY1GSifXC3ngXC3S3LRowz8AzGCvkVoD/QCn+hQUoRBvqdBmCQWjCUuSjXSqDT2E46tGIUlSgEy3IQwkKUI8KDJHqQBE6sQQNGIoK1GEp6lGLahSjFcNQgcVSw1GLNryLLGZjhv5rBC7AjngMl0odhSLcafUuwH5ownB8jIWYjffxMt6x9rZFgnKMxiL8FisEm5Pv4gjciVv1zJ74Bq7CO3qmBgt0dyr+E9PxmD4UJZnYOirDVLyJX1hZLebquWK0WLWd0YTFGIJqNOMVdOpSjBbUYCephahCKSpRigLUIg9NWISRGILFaJfqQAHaMQQjUYBFaEQk1YwCFOnSgXZk0Y5iDEc1itGGZqkyZNGGCMUoRBMKUIICdKJNKotOlEk1Si1ChCqUowDNaEMzytAkVYRSqYcxRf+Uh19iaxThH3gdD+MNq7cDzsEWmInHMRL7YxRK0YLleAlXo9mabYu3dPkBDkEWb+MuPC3YnFyGz+IxXGTNdsZ/4Y+4z7o7Aafhl7hJH4qSTKwXpmEepuuyFb6EClyoZ0bhDOThY1ShCPPRiS1Qi8XoQBXy0YoPsQwtGIItUIdylKJYlwLkoQCFqEAD2qXKkZUqQlaqDYXIogkFKEIh8qWyKEaEZrTp0o46FKBcqkOqBY1oQRM6pSKUoxDzkIcYFViBZchHCRrwMdoRYx7eRDuKUIwWLEEDhiEfLSjCUBTh91iifzoLh6AJMfKwGFfi71ZtB5yNatyFu3U3CqMxCgl2RgPexM1436pthQYs0OV4fBnb4C3chgcFm4sCTMLn8CQusXo741LchAetWR6/gIet7LN4FUv0oSjJxHrhVBTjGqkh+BFGYAVO0jPnYD8UYxDqUIhCLEE+8rEYWQxBBxqQj5HIQx0K0IFmLECZ1DI0oAH5GIRiLEWEEszH26jAVmjEu6hDBfLQjgIUIB9FUh3Ik2pEG9rRgsWoQxEqkI+sVBOWog7LdVeBcixDC8owCMuwHIUoRR3apfLQYdNyDL6CLAahDCtwIx62ajviMpTibtxszU7Ed7EQ52G21dsFR2CqLiNwPA5CK97FHZgp2Fx8D4fhKjxm1SbgVFyAf1mz7fFf+DX+rrthWKiPRUkm1gvHoxrX4AAcgtGYh6dxn56ZgTy8ie3Rhpl4D4UoxruYJ5VBO+rxCeyPBC9hLlqxCO+iAIVYgg7dFaMFeegQ9DdjcCx2xlZoQCfqcQvus2oxrsJ2/BOu0DMjcB3+hhl6Zhrex7W6G48fYDTewJmYJ9hc3IwmnGHVJmAibsCDeiaD+brbB1/BYlyGTn0kSjKxXvgORmESTsTeeA33YZ6euxgNuMK6uxg34X3BpmAfnI1OzMQu2AUf4BLMsmq74jSMxnOYrOci3IEncKsuBfghnsRfrewwbImHMFeXfXEuRuO/cT5aBJuDvXEZXsfteM7KdsN0zMHJ1s4w7IY98WkkmIcjsEQfiZJMrBe+g+1xplQB9kAlKnCvnpmOQpyNFmtvKKbgadwnGMgmYE/siQ7chocwFsfgN3jdqhXgWnwKz2IG5lo752Mn3I+7pYZiMt7FMszDE7o7BlvjWTyhy874IbbB0/gVZgs2B5PwVbyKU9Cou10xDUtxIhr0zHfxGQzFYAxGKZ7EN9Cpj0RJJtYLp2IMztXlZByIUpyIJdZsBqpwI5619iYhwZX4l2CgORjFqMDhGIxGPIw8dGA2nrNmZ+NgPIafoM26uQATMBs/xRypHXE5FuN0NOhuGK7Gy5iuy6E4DdVowm/xc8GmbjCuxe64G1eiXZeRuBWv4Xt6bhzGoAPDUYt2/BJv6";
-    function getMrMahjongLogoSVG(widthPx = 64, darkBg = false) {
-      const hPx = Math.round(widthPx * 0.74);
-      const filterStyle = darkBg
-        ? 'filter: brightness(0) saturate(100%) invert(82%) sepia(78%) saturate(1352%) hue-rotate(358deg) brightness(104%) contrast(103%);'
-        : 'filter: contrast(1.08);';
-      return (
-        '<img src="' + MR_MAHJONG_STAMP_DATA_URI + '" alt="Mr. 麻將" ' +
-          'style="width:' + widthPx + 'px; height:' + hPx + 'px; object-fit:contain; display:block; ' + filterStyle + '" />'
-      );
+        function getMrMahjongLogoSVG(widthPx = 64, darkBg = false) {
+      return '';
     }
 
     function escapeHtml(str) {
@@ -1631,8 +1653,9 @@
         }
       }
 
-      const AQI_NT_DISTS = ['三芝', '石門', '金山', '萬里', '汐止', '深坑', '石碇', '烏來', '坪林', '平溪', '瑞芳', '雙溪', '貢寮'];
-      const AJIE_NT_DISTS = ['淡水', '八里', '林口', '五股', '蘆洲', '泰山', '新莊', '三重', '板橋', '永和', '中和', '樹林', '鶯歌', '土城', '三峽', '新店'];
+      const AJIE_EXTRA_NT_DISTS = ['三芝', '石門', '金山', '萬里', '汐止', '深坑', '石碇', '烏來', '坪林', '平溪', '瑞芳', '雙溪', '貢寮'];
+      const AJIE_NT_DISTS = ['淡水', '八里', '林口', '五股', '蘆洲', '泰山', '新莊', '三重', '板橋', '永和', '中和', '樹林', '鶯歌', '土城', '三峽', '新店', ...AJIE_EXTRA_NT_DISTS];
+      const AQI_NT_DISTS = [];
 
       let matchedDistrict = '';
       let inferredCityFromDist = '';
@@ -2426,7 +2449,7 @@
       const addr = document.getElementById('in-address').value.trim();
       const hint = document.getElementById('address-region-hint');
       if (!addr) {
-        hint.innerHTML = '<span>阿齊：雲苗彰投中宜＋新北(三芝/石門/金山/萬里/汐止/深坑/石碇/烏來/坪林/平溪/瑞芳/雙溪/貢寮) ｜ 阿杰：其餘本島縣市（無離島、花東）</span>';
+        hint.innerHTML = '<span>阿齊：雲苗彰投中宜 ｜ 阿杰：其餘本島縣市＋新北全區（含三芝/石門/金山/萬里/汐止/深坑/石碇/烏來/坪林/平溪/瑞芳/雙溪/貢寮，無離島、花東）</span>';
         renderTileSelectors();
         return;
       }
@@ -3404,6 +3427,7 @@
       o.missingAccessories = [];
       o.missingAdvanceAmount = advAmt;
       o.missingResolvedBy = handler;
+      o.missingResolvedDate = y + '-' + m + '-' + d;
       o.missingResolvedInfo = y + '/' + m + '/' + d + ' 已由【' + handler + '】補寄完成（' + resolvedItems + '）' +
         (advAmt > 0 ? '｜代墊金額：NT$ ' + advAmt.toLocaleString() : '');
       await persistOrdersAndSync(o, false);
@@ -3770,6 +3794,68 @@
         { key: 'ajie', name: '阿杰（北區 / 南區）', bg: 'from-blue-900 to-slate-900', badge: 'bg-blue-500 text-white' },
         { key: 'aqi', name: '阿齊（台中 / 宜蘭）', bg: 'from-emerald-900 to-slate-900', badge: 'bg-emerald-500 text-slate-950' }
       ];
+
+    function renderMissingAdvanceReconciliation(targetMonth) {
+      const tbody = document.getElementById('missing-advance-reconciliation-tbody');
+      const pendingBadge = document.getElementById('recon-pending-missing-badge');
+      const resolvedBadge = document.getElementById('recon-resolved-advance-badge');
+      if (!tbody) return;
+
+      const relevantOrders = orders.filter(o => {
+        if (o.status === 'cancelled') return false;
+        const hasUnresolved = Array.isArray(o.missingAccessories) && o.missingAccessories.length > 0;
+        const advAmt = Number(o.missingAdvanceAmount || 0);
+        const hasResolvedLog = !!(o.missingResolvedInfo && String(o.missingResolvedInfo).trim());
+        if (!hasUnresolved && advAmt <= 0 && !hasResolvedLog) return false;
+
+        const refDate = o.missingResolvedDate || o.completedDate || o.date || '';
+        if (!targetMonth) return true;
+        return hasUnresolved || refDate.startsWith(targetMonth) || String(o.date || '').startsWith(targetMonth);
+      });
+
+      const unresolvedList = relevantOrders.filter(o => Array.isArray(o.missingAccessories) && o.missingAccessories.length > 0);
+      const totalAdvanceAmt = relevantOrders.reduce((sum, o) => sum + Number(o.missingAdvanceAmount || 0), 0);
+
+      if (pendingBadge) pendingBadge.textContent = '待補寄 ' + unresolvedList.length + ' 單';
+      if (resolvedBadge) resolvedBadge.textContent = '代墊總額 NT$ ' + totalAdvanceAmt.toLocaleString();
+
+      if (relevantOrders.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-7 text-center text-slate-400 font-bold">目前尚無缺配件或代墊金額對帳紀錄</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = relevantOrders.map(o => {
+        const missArr = Array.isArray(o.missingAccessories) ? o.missingAccessories : [];
+        const isUnresolved = missArr.length > 0;
+        const adv = Number(o.missingAdvanceAmount || 0);
+        const statusHtml = isUnresolved
+          ? '<span class="px-2 py-0.5 rounded text-xs font-black bg-rose-100 text-rose-800 border border-rose-300">⚠️ 待補寄：' + escapeHtml(missArr.join('、')) + '</span>'
+          : '<span class="px-2 py-0.5 rounded text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300">✅ 已補寄核銷</span>' +
+            (o.missingResolvedInfo ? '<div class="text-[11px] text-slate-600 font-bold mt-1">' + escapeHtml(o.missingResolvedInfo) + '</div>' : '');
+
+        const handlerLabel = o.missingResolvedBy ? escapeHtml(o.missingResolvedBy) : (isUnresolved ? '待處理' : '—');
+        const dateMatch = String(o.missingResolvedInfo || '').match(/(\d{4}\/\d{2}\/\d{2})/);
+        const resolvedDateStr = dateMatch ? dateMatch[1] : (o.completedDate || '—');
+
+        return (
+          '<tr class="hover:bg-rose-50/40">' +
+            '<td class="py-2.5 px-3 font-mono text-xs font-black text-[#0F2B5B]">' + escapeHtml(o.id) + '<div class="text-[11px] font-sans text-slate-500 font-bold">' + escapeHtml(o.date || '') + '</div></td>' +
+            '<td class="py-2.5 px-3 font-black text-slate-900">' + escapeHtml(o.customerName) + '<div class="text-xs font-bold text-slate-500">' + escapeHtml(o.phone) + '</div></td>' +
+            '<td class="py-2.5 px-3 font-bold text-slate-700">' + escapeHtml(o.assignedTech || '') + '（' + escapeHtml(o.subRegion || '') + '）</td>' +
+            '<td class="py-2.5 px-3">' + statusHtml + '</td>' +
+            '<td class="py-2.5 px-3 text-xs font-bold text-slate-700">' + handlerLabel + '<div class="text-[11px] text-slate-400">' + escapeHtml(resolvedDateStr) + '</div></td>' +
+            '<td class="py-2.5 px-3 text-right font-black ' + (adv > 0 ? 'text-rose-600' : 'text-slate-400') + '">NT$ ' + adv.toLocaleString() + '</td>' +
+          '</tr>'
+        );
+      }).join('') +
+        '<tr class="bg-rose-50/90 border-t-2 border-rose-900 font-black">' +
+          '<td colspan="4" class="py-3 px-3 text-[#0F2B5B]">缺件與代墊對帳小計（共 ' + relevantOrders.length + ' 筆相關單據，其中 ' + unresolvedList.length + ' 筆待補寄）</td>' +
+          '<td class="py-3 px-3 text-right text-xs text-rose-800">應對帳代墊合計：</td>' +
+          '<td class="py-3 px-3 text-right text-base text-rose-700 bg-amber-200/60">NT$ ' + totalAdvanceAmt.toLocaleString() + '</td>' +
+        '</tr>';
+    }
+
+      renderMissingAdvanceReconciliation(targetMonth);
 
       document.getElementById('tech-cash-settlement-cards').innerHTML = techs.map(t => {
         const list = completedMonthOrders.filter(o => o.techKey === t.key);
