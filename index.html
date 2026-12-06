@@ -1403,7 +1403,7 @@
       stdAccessories: [...stdAccessoriesList],
       addons: [],
       addonQuantities: {},
-      tiles: ['', ''],
+      tiles: [\'', \''],
       shippingFee: 0,
       floorFee: 0,
       payment: '現金',
@@ -1625,7 +1625,7 @@
       let matchedCity = '';
       for (const c of ALL_CITIES) {
         if (normAddr.includes(c)) {
-          matchedCity = c.replace('市', '').replace('縣', '');
+          matchedCity = c.replace('市', \'').replace('縣', \'');
           if (matchedCity === '小琉球' || matchedCity === '琉球') matchedCity = '澎湖';
           break;
         }
@@ -2136,7 +2136,7 @@
     function renderOrderFormControls() {
       document.getElementById('spec-model-group').innerHTML = catalog.models.map(item => {
         const active = orderDraft.model === item.name;
-        return '<button type="button" onclick="selectSpec('model', '' + escapeHtml(item.name) + '')" class="opt-pill ' + (active ? 'active' : '') + '">' +
+        return '<button type="button" onclick="selectSpec('model', \'' + escapeHtml(item.name) + '\'')" class="opt-pill ' + (active ? 'active' : '') + '">' +
           '<span>' + escapeHtml(item.name) + '</span>' +
           '<span class="text-xs text-slate-500">$' + item.price.toLocaleString() + '</span>' +
         '</button>';
@@ -2144,7 +2144,7 @@
 
       document.getElementById('spec-color-group').innerHTML = catalog.colors.map(item => {
         const active = orderDraft.color === item.name;
-        return '<button type="button" onclick="selectSpec('color', '' + escapeHtml(item.name) + '')" class="opt-pill ' + (active ? 'active' : '') + '">' +
+        return '<button type="button" onclick="selectSpec('color', \'' + escapeHtml(item.name) + '\'')" class="opt-pill ' + (active ? 'active' : '') + '">' +
           escapeHtml(item.name) +
         '</button>';
       }).join('');
@@ -2185,7 +2185,7 @@
           return '<button type="button" disabled class="opt-pill opacity-40 !bg-slate-100 !text-slate-400 !border-slate-200 cursor-not-allowed line-through">' +
             escapeHtml(item.name) + extra + '</button>';
         }
-        return '<button type="button" onclick="selectSpec('style', '' + escapeHtml(item.name) + '')" class="opt-pill ' + (active ? 'active' : '') + '">' +
+        return '<button type="button" onclick="selectSpec('style', \'' + escapeHtml(item.name) + '\'')" class="opt-pill ' + (active ? 'active' : '') + '">' +
           escapeHtml(item.name) + extra +
         '</button>';
       }).join('');
@@ -2198,7 +2198,7 @@
           return '<button type="button" disabled title="目前所選款式不適用此桌腳" class="opt-pill opacity-40 !bg-slate-100 !text-slate-400 !border-slate-200 cursor-not-allowed line-through">' +
             escapeHtml(item.name) + extra + '</button>';
         }
-        return '<button type="button" onclick="selectSpec('leg', '' + escapeHtml(item.name) + '')" class="opt-pill ' + (active ? 'active' : '') + '">' +
+        return '<button type="button" onclick="selectSpec('leg', \'' + escapeHtml(item.name) + '\'')" class="opt-pill ' + (active ? 'active' : '') + '">' +
           escapeHtml(item.name) + extra +
         '</button>';
       }).join('');
@@ -2206,7 +2206,7 @@
       document.getElementById('spec-chair-group').innerHTML = catalog.chairs.filter(item => item.name !== '無').map(item => {
         const active = orderDraft.chairModel === item.name;
         const extra = item.price > 0 ? ' (+$' + item.price.toLocaleString() + ')' : '';
-        return '<button type="button" onclick="selectSpec('chairModel', '' + escapeHtml(item.name) + '')" class="opt-pill !py-1 !px-2.5 !text-xs ' + (active ? 'active' : '') + '">' +
+        return '<button type="button" onclick="selectSpec('chairModel', \'' + escapeHtml(item.name) + '\'')" class="opt-pill !py-1 !px-2.5 !text-xs ' + (active ? 'active' : '') + '">' +
           escapeHtml(item.name) + extra +
         '</button>';
       }).join('');
@@ -2230,19 +2230,19 @@
         if (countable) {
           return (
             '<div class="opt-pill !text-xs justify-between !py-1.5 !px-2.5 ' + (active ? 'active' : '') + '">' +
-              '<button type="button" onclick="changeAddonQty('' + escapeHtml(item.name) + '', ' + (active ? -qty : 1) + ')" class="text-left flex-1 min-w-0">' +
+              '<button type="button" onclick="changeAddonQty(\'' + escapeHtml(item.name) + '\\\'', ' + (active ? -qty : 1) + ')" class="text-left flex-1 min-w-0">' +
                 '<div class="font-black truncate">' + escapeHtml(item.name) + '</div>' +
                 '<div class="text-[11px] text-slate-500">+$' + item.price.toLocaleString() + '/組</div>' +
               '</button>' +
               '<div class="inline-flex items-center gap-1 shrink-0 ml-1">' +
-                '<button type="button" onclick="changeAddonQty('' + escapeHtml(item.name) + '', -1)" class="w-6 h-6 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-900 font-black flex items-center justify-center">−</button>' +
+                '<button type="button" onclick="changeAddonQty(\'' + escapeHtml(item.name) + '\'', -1)" class="w-6 h-6 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-900 font-black flex items-center justify-center">−</button>' +
                 '<span class="w-5 text-center font-black text-sm ' + (active ? 'text-emerald-800' : 'text-slate-400') + '">' + qty + '</span>' +
-                '<button type="button" onclick="changeAddonQty('' + escapeHtml(item.name) + '', 1)" class="w-6 h-6 rounded-lg bg-[#0F2B5B] hover:opacity-90 text-[#FFC800] font-black flex items-center justify-center">＋</button>' +
+                '<button type="button" onclick="changeAddonQty(\'' + escapeHtml(item.name) + '\'', 1)" class="w-6 h-6 rounded-lg bg-[#0F2B5B] hover:opacity-90 text-[#FFC800] font-black flex items-center justify-center">＋</button>' +
               '</div>' +
             '</div>'
           );
         }
-        return '<button type="button" onclick="toggleAddon('' + escapeHtml(item.name) + '')" class="opt-pill !text-xs justify-between ' + (active ? 'active' : '') + '">' +
+        return '<button type="button" onclick="toggleAddon(\'' + escapeHtml(item.name) + '\'')" class="opt-pill !text-xs justify-between ' + (active ? 'active' : '') + '">' +
           '<span>' + escapeHtml(item.name) + '</span>' +
           '<span class="text-slate-500">+$' + item.price.toLocaleString() + '</span>' +
         '</button>';
@@ -2334,7 +2334,7 @@
           '</button>';
         }
         const ring = isSelected ? 'ring-2 ring-[#0F2B5B] scale-[1.03]' : 'opacity-95 hover:opacity-100';
-        return '<button type="button" onclick="pickTileFromPalette('' + escapeHtml(val) + '')" ' +
+        return '<button type="button" onclick="pickTileFromPalette(\'' + escapeHtml(val) + '\'')" ' +
           'style="background-color:' + t.hex + '; color:' + (t.textLight ? '#FFFFFF' : '#111827') + ';" ' +
           'class="rounded-xl p-1.5 text-center border border-slate-400/60 shadow-xs transition cursor-pointer ' + ring + '">' +
           '<div class="text-[10px] font-black leading-tight truncate">' + escapeHtml(t.name) + '</div>' +
@@ -2580,7 +2580,7 @@
         stdAccessories: [...stdAccessoriesList],
         addons: [],
         addonQuantities: {},
-        tiles: ['', ''],
+        tiles: [\'', \''],
         shippingFee: 0,
         floorFee: 0,
         payment: '現金',
@@ -2606,10 +2606,7 @@
       if (!customerName) { document.getElementById('cell-customer-name').classList.add('field-error'); missing.push('• 顧客姓名'); }
       if (!phone) { document.getElementById('cell-phone').classList.add('field-error'); missing.push('• 顧客電話'); }
       if (!address) { document.getElementById('cell-address').classList.add('field-error'); missing.push('• 安裝地址'); }
-      if (missing.length > 0) { showAlertModal('請填寫必填欄位', '以下欄位尚未填寫，請補齊後再預覽／儲存：
-
-' + missing.join('
-')); return null; }
+      if (missing.length > 0) { showAlertModal('請填寫必填欄位', '以下欄位尚未填寫，請補齊後再預覽／儲存：\n\n' + missing.join('\n')); return null; }
 
       const autoInfo = detectRegionAndTech(address);
       if (autoInfo.isUnsupported) { showAlertModal('無服務地區提醒', '地址包含「' + autoInfo.unsupportedName + '」，本公司目前無提供離島、花蓮、台東配送與安裝服務，請確認地址！'); return null; }
@@ -2802,7 +2799,7 @@
       const signerText = escapeHtml(o.storeSigner || '');
 
       return (
-        '<div style="width:794px; background:#FFFFFF; color:#111111; padding:26px 34px 48px 34px; font-family:'Noto Sans TC', 'Inter', sans-serif; box-sizing:border-box;">' +
+        '<div style="width:794px; background:#FFFFFF; color:#111111; padding:26px 34px 48px 34px; font-family:\'Noto Sans TC\', \'Inter\', sans-serif; box-sizing:border-box;">' +
           '<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">' +
             '<div style="width:118px;"></div>' +
             '<div style="text-align:center; flex:1;">' +
@@ -2957,7 +2954,7 @@
         const scaleRatio = Math.min(pageW / canvas.width, pageH / canvas.height);
         const renderW = canvas.width * scaleRatio, renderH = canvas.height * scaleRatio;
         pdf.addImage(canvas.toDataURL('image/jpeg', 0.96), 'JPEG', (pageW - renderW) / 2, (pageH - renderH) / 2, renderW, renderH);
-        const safeName = (order.customerName || '顧客').replace(/[\/:*?"<>|]/g, '');
+        const safeName = (order.customerName || '顧客').replace(/[\\/:*?"<>|]/g, '');
         pdf.save('麻將先生出貨單_' + order.id + '_' + safeName + '.pdf');
         showToast('📄 已成功匯出完整 A4 出貨單 PDF');
       } catch (err) {
@@ -3029,7 +3026,7 @@
 
         const srcCanvas = await window.html2canvas(container, { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: 794, height: actualHeight, windowWidth: 794, windowHeight: actualHeight });
         const a4Canvas = buildA4CanvasFromSrc(srcCanvas);
-        const safeName = (order.customerName || '顧客').replace(/[\/:*?"<>|]/g, '');
+        const safeName = (order.customerName || '顧客').replace(/[\\/:*?"<>|]/g, '');
         const fileName = '麻將先生出貨單_' + order.id + '_' + safeName + '.jpg';
         const dataUrl = a4Canvas.toDataURL('image/jpeg', 0.95);
         const blob = await new Promise(res => a4Canvas.toBlob(res, 'image/jpeg', 0.95));
@@ -3071,7 +3068,7 @@
         const actualHeight = Math.max(1123, container.scrollHeight + 16);
 
         const srcCanvas = await window.html2canvas(container, { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: 794, height: actualHeight, windowWidth: 794, windowHeight: actualHeight });
-        const safeName = (order.customerName || '顧客').replace(/[\/:*?"<>|]/g, '');
+        const safeName = (order.customerName || '顧客').replace(/[\\/:*?"<>|]/g, '');
         const mode = gdriveUploadMode === 'off' ? 'both' : gdriveUploadMode;
         const filesPayload = [];
 
@@ -3142,7 +3139,7 @@
         '      targetFolder = it.hasNext() ? it.next() : rootFolder.createFolder(subName);',
         '    }',
         '    const delPrefix = String(data.deleteOldPrefix || "").trim();',
-        '    const validPrefixPattern = /^麻將先生出貨單_MR-\d{8}-\d{3}_$/;',
+        '    const validPrefixPattern = /^麻將先生出貨單_MR-\\d{8}-\\d{3}_$/;',
         '    if (delPrefix && validPrefixPattern.test(delPrefix)) {',
         '      const trashInFolder = function(fldr) {',
         '        const fit = fldr.getFiles();',
@@ -3306,7 +3303,7 @@
           const isMissing = missingList.includes(acc);
           return '<label class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer select-none ' +
             (isMissing ? 'bg-rose-100 border-rose-400 text-rose-800' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100') + '">' +
-            '<input type="checkbox" ' + (isMissing ? 'checked' : '') + ' onchange="toggleMissingAccessory('' + escapeHtml(o.id) + '', '' + escapeHtml(acc) + '')" class="accent-rose-600" />' +
+            '<input type="checkbox" ' + (isMissing ? 'checked' : '') + ' onchange="toggleMissingAccessory(\'' + escapeHtml(o.id) + '\'', \'' + escapeHtml(acc) + '\'')" class="accent-rose-600" />' +
             '<span>' + escapeHtml(acc) + (isMissing ? ' (缺)' : '') + '</span>' +
           '</label>';
         }).join('');
@@ -3355,7 +3352,7 @@
                         '<input id="adv-pay-' + safeDomId + '" type="number" min="0" step="10" value="' + Number(o.missingAdvanceAmount || 0) + '" class="w-24 px-2 py-1 rounded-lg border border-slate-300 text-xs font-black bg-white" />' +
                         '<span class="text-[11px] font-bold text-slate-500">處理人：' + escapeHtml(currentUser ? currentUser.name : '管理員') + '</span>' +
                       '</div>' +
-                      '<button type="button" onclick="resolveMissingAccessories('' + escapeHtml(o.id) + '')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white">✅ 缺配件補寄完成（一鍵核銷）</button>' +
+                      '<button type="button" onclick="resolveMissingAccessories(\'' + escapeHtml(o.id) + '\'')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white">✅ 缺配件補寄完成（一鍵核銷）</button>' +
                     '</div>'
                   : '') +
               '</details>' +
@@ -3363,18 +3360,18 @@
 
             '<div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">' +
               '<div class="flex flex-wrap gap-1.5">' +
-                '<button type="button" onclick="openOrderPreviewModal('' + escapeHtml(o.id) + '')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 hover:bg-slate-200 text-slate-800">預覽出貨單</button>' +
-                '<button type="button" onclick="exportOrderAsPDF('' + escapeHtml(o.id) + '')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]">匯出 PDF</button>' +
-                '<button type="button" onclick="exportOrderAsImage('' + escapeHtml(o.id) + '')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white">🖼️ 匯出照片</button>' +
-                '<button type="button" onclick="uploadOrderToGoogleDrive('' + escapeHtml(o.id) + '', false)" class="px-3 py-1.5 rounded-xl text-xs font-black bg-sky-600 hover:bg-sky-700 text-white">☁️ 上傳雲端</button>' +
-                '<button type="button" onclick="openEditOrderModal('' + escapeHtml(o.id) + '')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-blue-50 hover:bg-blue-100 text-[#0F2B5B]">更改客人資料</button>' +
-                (isCompleted ? '<button type="button" onclick="revertCompletedOrder('' + escapeHtml(o.id) + '')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-amber-100 hover:bg-amber-200 text-amber-900">↩️ 退回待安裝</button>' : '') +
+                '<button type="button" onclick="openOrderPreviewModal(\'' + escapeHtml(o.id) + '\'')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 hover:bg-slate-200 text-slate-800">預覽出貨單</button>' +
+                '<button type="button" onclick="exportOrderAsPDF(\'' + escapeHtml(o.id) + '\'')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]">匯出 PDF</button>' +
+                '<button type="button" onclick="exportOrderAsImage(\'' + escapeHtml(o.id) + '\'')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white">🖼️ 匯出照片</button>' +
+                '<button type="button" onclick="uploadOrderToGoogleDrive(\'' + escapeHtml(o.id) + '\\'', false)" class="px-3 py-1.5 rounded-xl text-xs font-black bg-sky-600 hover:bg-sky-700 text-white">☁️ 上傳雲端</button>' +
+                '<button type="button" onclick="openEditOrderModal(\'' + escapeHtml(o.id) + '\'')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-blue-50 hover:bg-blue-100 text-[#0F2B5B]">更改客人資料</button>' +
+                (isCompleted ? '<button type="button" onclick="revertCompletedOrder(\'' + escapeHtml(o.id) + '\'')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-amber-100 hover:bg-amber-200 text-amber-900">↩️ 退回待安裝</button>' : '') +
               '</div>' +
               '<div class="flex items-center gap-1">' +
                 (!isCancelled
-                  ? '<button type="button" onclick="cancelOrderById('' + escapeHtml(o.id) + '')" class="px-2.5 py-1.5 rounded-xl text-xs font-black text-slate-600 hover:bg-slate-100">取消</button>'
-                  : '<button type="button" onclick="restoreCancelledOrder('' + escapeHtml(o.id) + '')" class="px-2.5 py-1.5 rounded-xl text-xs font-black text-emerald-700 hover:bg-emerald-50">恢復待安裝</button>') +
-                '<button type="button" onclick="deleteOrderById('' + escapeHtml(o.id) + '')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50">刪除</button>' +
+                  ? '<button type="button" onclick="cancelOrderById(\'' + escapeHtml(o.id) + '\'')" class="px-2.5 py-1.5 rounded-xl text-xs font-black text-slate-600 hover:bg-slate-100">取消</button>'
+                  : '<button type="button" onclick="restoreCancelledOrder(\'' + escapeHtml(o.id) + '\'')" class="px-2.5 py-1.5 rounded-xl text-xs font-black text-emerald-700 hover:bg-emerald-50">恢復待安裝</button>') +
+                '<button type="button" onclick="deleteOrderById(\'' + escapeHtml(o.id) + '\'')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50">刪除</button>' +
               '</div>' +
             '</div>' +
           '</div>'
@@ -3444,9 +3441,7 @@
     function deleteOrderById(orderId) {
       const target = orders.find(x => x.id === orderId);
       if (!target) return;
-      openConfirmModal('⚠️ 確認刪除訂單', '確定要刪除「' + (target.customerName || '顧客') + '（' + orderId + '）」的訂單嗎？
-
-此操作將會同步從系統移除，無法復原。', '確認刪除', 'bg-rose-600 text-white hover:bg-rose-700', async () => {
+      openConfirmModal('⚠️ 確認刪除訂單', '確定要刪除「' + (target.customerName || '顧客') + '（' + orderId + '）」的訂單嗎？\n\n此操作將會同步從系統移除，無法復原。', '確認刪除', 'bg-rose-600 text-white hover:bg-rose-700', async () => {
         const idx = orders.findIndex(x => x.id === orderId);
         if (idx === -1) return;
         const removed = orders[idx];
@@ -3864,7 +3859,7 @@
       }
 
       tbody.innerHTML = rows.map(r =>
-        '<tr class="hover:bg-amber-50/70 cursor-pointer transition" onclick="openDailyDrilldown('' + escapeHtml(r.date) + '', '' + escapeHtml(r.fType) + '', '' + escapeHtml(r.techKey) + '')">' +
+        '<tr class="hover:bg-amber-50/70 cursor-pointer transition" onclick="openDailyDrilldown(\'' + escapeHtml(r.date) + '\'', \'' + escapeHtml(r.fType) + '\'', \'' + escapeHtml(r.techKey) + '\'')">' +
           '<td class="py-2.5 px-3 font-bold">' + escapeHtml(r.date) + '</td>' +
           '<td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-xs font-black ' + (r.fType === '本月單' ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800') + '">' + r.fType + '</span></td>' +
           '<td class="py-2.5 px-3 font-black">' + escapeHtml(r.tech) + '</td>' +
@@ -3872,7 +3867,7 @@
           '<td class="py-2.5 px-3 text-center font-bold text-amber-700">' + r.cashUnits + ' 台</td>' +
           '<td class="py-2.5 px-3 text-right font-black text-rose-600">NT$ ' + r.cashAmt.toLocaleString() + '</td>' +
           '<td class="py-2.5 px-3 text-right font-bold text-emerald-700">NT$ ' + r.storeAmt.toLocaleString() + '</td>' +
-          '<td class="py-2.5 px-3 text-center"><button type="button" onclick="event.stopPropagation(); openDailyDrilldown('' + escapeHtml(r.date) + '', '' + escapeHtml(r.fType) + '', '' + escapeHtml(r.techKey) + '')" class="px-2.5 py-1 rounded-lg bg-[#FFC800] hover:opacity-90 text-[#0F2B5B] border border-[#0F2B5B] font-black text-xs">🔍 查看當日明細</button></td>' +
+          '<td class="py-2.5 px-3 text-center"><button type="button" onclick="event.stopPropagation(); openDailyDrilldown(\'' + escapeHtml(r.date) + '\'', \'' + escapeHtml(r.fType) + '\'', \'' + escapeHtml(r.techKey) + '\'')" class="px-2.5 py-1 rounded-lg bg-[#FFC800] hover:opacity-90 text-[#0F2B5B] border border-[#0F2B5B] font-black text-xs">🔍 查看當日明細</button></td>' +
         '</tr>'
       ).join('');
     }
@@ -4081,14 +4076,14 @@
           dispatchBlockHtml =
             '<div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-300 text-xs">' +
               '<span class="font-black text-indigo-900">📤 已配發給師傅：' + escapeHtml(o.dispatchedToTechName) + '</span>' +
-              '<button type="button" onclick="recallDispatchedOrder('' + escapeHtml(o.id) + '')" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-300 text-indigo-700 font-black hover:bg-indigo-100">收回派單</button>' +
+              '<button type="button" onclick="recallDispatchedOrder(\'' + escapeHtml(o.id) + '\'')" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-300 text-indigo-700 font-black hover:bg-indigo-100">收回派單</button>' +
             '</div>';
         } else if (subTechCandidates.length > 0) {
           const opts = '<option value="">-- 選擇其他師傅派單 --</option>' + subTechCandidates.map(st => '<option value="' + escapeHtml(st.uid) + '">' + escapeHtml(st.name) + '</option>').join('');
           dispatchBlockHtml =
             '<div class="flex items-center gap-1.5">' +
               '<select id="' + dispSelId + '" class="flex-1 min-w-0 px-2.5 py-2 rounded-xl border border-indigo-300 text-xs font-black bg-indigo-50/60 text-[#0F2B5B]">' + opts + '</select>' +
-              '<button type="button" onclick="dispatchOrderToSubTech('' + escapeHtml(o.id) + '', '' + dispSelId + '')" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shrink-0">📤 派發當日訂單</button>' +
+              '<button type="button" onclick="dispatchOrderToSubTech(\'' + escapeHtml(o.id) + '\\'', \'' + dispSelId + '\'')" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shrink-0">📤 派發當日訂單</button>' +
             '</div>';
         }
       } else if (o.dispatchedByTechName) {
@@ -4113,11 +4108,11 @@
           (Array.isArray(o.missingAccessories) && o.missingAccessories.length > 0 ? '<div class="text-xs font-black text-rose-700 bg-rose-50 border border-rose-300 px-2.5 py-1.5 rounded-xl">⚠️ 已登記缺件（待管理員補寄）：' + escapeHtml(o.missingAccessories.join('、')) + '</div>' : '') +
           '<div class="space-y-2">' +
             dispatchBlockHtml +
-            (!isSubTech ? '<button type="button" onclick="toggleTechTodayInstall('' + escapeHtml(o.id) + '', ' + (!inTodaySection) + ')" class="w-full py-2 rounded-xl font-black text-xs sm:text-sm transition ' + (isToday ? (inTodaySection ? 'bg-slate-200 hover:bg-slate-300 text-slate-700' : 'bg-sky-100 hover:bg-sky-200 text-[#0F2B5B] border border-sky-400') : 'bg-[#0F2B5B] hover:opacity-95 text-[#FFC800]') + '">' + (isToday ? (inTodaySection ? '↩️ 移出當日安裝訂單' : '✅ 已加入當日安裝（點擊移出）') : '📅 加入當日安裝訂單（跳至上方）') + '</button>' : '') +
-            '<button type="button" onclick="saveOrderPhotoToAlbum('' + escapeHtml(o.id) + '')" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black text-xs sm:text-sm">🖼️ 儲存照片（存入相簿）</button>' +
+            (!isSubTech ? '<button type="button" onclick="toggleTechTodayInstall(\'' + escapeHtml(o.id) + '\\\'', ' + (!inTodaySection) + ')" class="w-full py-2 rounded-xl font-black text-xs sm:text-sm transition ' + (isToday ? (inTodaySection ? 'bg-slate-200 hover:bg-slate-300 text-slate-700' : 'bg-sky-100 hover:bg-sky-200 text-[#0F2B5B] border border-sky-400') : 'bg-[#0F2B5B] hover:opacity-95 text-[#FFC800]') + '">' + (isToday ? (inTodaySection ? '↩️ 移出當日安裝訂單' : '✅ 已加入當日安裝（點擊移出）') : '📅 加入當日安裝訂單（跳至上方）') + '</button>' : '') +
+            '<button type="button" onclick="saveOrderPhotoToAlbum(\'' + escapeHtml(o.id) + '\'')" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black text-xs sm:text-sm">🖼️ 儲存照片（存入相簿）</button>' +
             '<div class="flex gap-2">' +
-              '<button type="button" onclick="openTechModifyModal('' + escapeHtml(o.id) + '')" class="flex-1 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-[#0F2B5B] border border-amber-400 font-black text-xs sm:text-sm">✏️ 修改客戶訂購 / 缺件登記</button>' +
-              '<button type="button" onclick="techMarkCompleted('' + escapeHtml(o.id) + '')" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow">✅ 確認安裝完成</button>' +
+              '<button type="button" onclick="openTechModifyModal(\'' + escapeHtml(o.id) + '\'')" class="flex-1 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-[#0F2B5B] border border-amber-400 font-black text-xs sm:text-sm">✏️ 修改客戶訂購 / 缺件登記</button>' +
+              '<button type="button" onclick="techMarkCompleted(\'' + escapeHtml(o.id) + '\'')" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow">✅ 確認安裝完成</button>' +
             '</div>' +
           '</div>' +
         '</div>'
@@ -4368,16 +4363,16 @@
 
       document.getElementById('admin-combo-rules-list').innerHTML = comboRules.map((rule, idx) =>
         '<div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-300 grid grid-cols-1 sm:grid-cols-5 gap-2 items-center">' +
-          '<input type="text" value="' + escapeHtml(rule.name) + '" onchange="updateComboRule(' + idx + ','name',this.value)" placeholder="優惠名稱" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border text-xs font-black bg-white" />' +
-          '<select onchange="updateComboRule(' + idx + ','legName',this.value)" class="px-2 py-1.5 rounded-lg border text-xs font-bold bg-white">' +
+          '<input type="text" value="' + escapeHtml(rule.name) + '" onchange="updateComboRule(' + idx + ,\'name\',this.value)" placeholder="優惠名稱" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border text-xs font-black bg-white" />' +
+          '<select onchange="updateComboRule(' + idx + ,\'legName\',this.value)" class="px-2 py-1.5 rounded-lg border text-xs font-bold bg-white">' +
             catalog.legs.map(l => '<option value="' + escapeHtml(l.name) + '" ' + (rule.legName === l.name ? 'selected' : '') + '>' + escapeHtml(l.name) + '</option>').join('') +
           '</select>' +
-          '<select onchange="updateComboRule(' + idx + ','addonName',this.value)" class="px-2 py-1.5 rounded-lg border text-xs font-bold bg-white">' +
+          '<select onchange="updateComboRule(' + idx + ,\'addonName\',this.value)" class="px-2 py-1.5 rounded-lg border text-xs font-bold bg-white">' +
             catalog.addons.map(a => '<option value="' + escapeHtml(a.name) + '" ' + (rule.addonName === a.name ? 'selected' : '') + '>' + escapeHtml(a.name) + '</option>').join('') +
           '</select>' +
           '<div class="flex items-center gap-1">' +
             '<span class="text-xs font-black text-emerald-800">合購$</span>' +
-            '<input type="number" step="100" value="' + Number(rule.bundlePrice || 0) + '" onchange="updateComboRule(' + idx + ','bundlePrice',this.value)" class="w-20 px-2 py-1.5 rounded-lg border text-xs font-black text-right bg-white" />' +
+            '<input type="number" step="100" value="' + Number(rule.bundlePrice || 0) + '" onchange="updateComboRule(' + idx + ,\'bundlePrice\',this.value)" class="w-20 px-2 py-1.5 rounded-lg border text-xs font-black text-right bg-white" />' +
             '<button type="button" onclick="removeComboRule(' + idx + ')" class="text-rose-600 font-black px-1.5">&times;</button>' +
           '</div>' +
         '</div>'
@@ -4403,12 +4398,12 @@
       document.getElementById('admin-catalog-editor').innerHTML = groups.map(g => {
         const itemsHtml = catalog[g.key].map((item, idx) =>
           '<div class="flex items-center gap-1.5">' +
-            '<input type="text" value="' + escapeHtml(item.name) + '" onchange="updateCatalogItem('' + g.key + '',' + idx + ','name',this.value)" class="flex-1 min-w-0 px-2 py-1 rounded-lg border text-xs font-bold" />' +
-            '<input type="number" step="100" value="' + item.price + '" onchange="updateCatalogItem('' + g.key + '',' + idx + ','price',this.value)" class="w-20 px-2 py-1 rounded-lg border text-xs font-black text-right" />' +
+            '<input type="text" value="' + escapeHtml(item.name) + '" onchange="updateCatalogItem('' + g.key + '',' + idx + ,\'name\',this.value)" class="flex-1 min-w-0 px-2 py-1 rounded-lg border text-xs font-bold" />' +
+            '<input type="number" step="100" value="' + item.price + '" onchange="updateCatalogItem('' + g.key + '',' + idx + ,\'price\',this.value)" class="w-20 px-2 py-1 rounded-lg border text-xs font-black text-right" />' +
             '<button type="button" onclick="removeCatalogItem('' + g.key + '',' + idx + ')" class="text-rose-600 font-black px-1">&times;</button>' +
           '</div>'
         ).join('');
-        return '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2"><div class="flex items-center justify-between"><span class="text-xs font-black text-[#0F2B5B]">' + g.title + '</span><button type="button" onclick="addCatalogItem('' + g.key + '')" class="text-xs font-black text-emerald-700 hover:underline">+ 新增</button></div><div class="space-y-1.5">' + itemsHtml + '</div></div>';
+        return '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2"><div class="flex items-center justify-between"><span class="text-xs font-black text-[#0F2B5B]">' + g.title + '</span><button type="button" onclick="addCatalogItem(\'' + g.key + '\'')" class="text-xs font-black text-emerald-700 hover:underline">+ 新增</button></div><div class="space-y-1.5">' + itemsHtml + '</div></div>';
       }).join('');
     }
 
