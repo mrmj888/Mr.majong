@@ -1520,6 +1520,56 @@
         .replace(/'/g, '&#39;');
     }
 
+
+    // ==================== 鈴聲通知（Web Audio API 內建音效，免外部音檔） ====================
+    let soundAlertEnabled = true;
+    let audioCtxInstance = null;
+    let isInitialOrdersSnapshotLoaded = false;
+    let previousDispatchedIdsForMe = new Set();
+
+    function unlockAudioContextIfNeeded() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!audioCtxInstance) audioCtxInstance = new AudioCtx();
+        if (audioCtxInstance.state === 'suspended') audioCtxInstance.resume().catch(() => {});
+        return audioCtxInstance;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playNotificationChime(kind = 'update') {
+      if (!soundAlertEnabled) return;
+      try {
+        const ctx = unlockAudioContextIfNeeded();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = kind === 'dispatch'
+          ? [
+              { freq: 880, start: 0.0, dur: 0.14 },
+              { freq: 1174.66, start: 0.16, dur: 0.22 }
+            ]
+          : [
+              { freq: 783.99, start: 0.0, dur: 0.14 }
+            ];
+
+        notes.forEach(n => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(n.freq, now + n.start);
+          gain.gain.setValueAtTime(0.0001, now + n.start);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + n.start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + n.start);
+          osc.stop(now + n.start + n.dur + 0.02);
+        });
+      } catch (e) {}
+    }
+
     function showToast(msg) {
       const box = document.getElementById('toast-box');
       const txt = document.getElementById('toast-msg');
@@ -1907,7 +1957,7 @@
         const remoteOrders = [];
         snap.forEach(doc => remoteOrders.push(doc.data()));
         remoteOrders.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
-        orders = remoteOrders.map(item => ({
+        const mappedOrders = remoteOrders.map(item => ({
           ...item,
           status: item.status || 'pending',
           subRegion: item.subRegion || detectRegionAndTech(item.address).subRegion,
@@ -1915,6 +1965,23 @@
           shippingFee: Number(item.shippingFee || 0),
           floorFee: Number(item.floorFee || 0)
         }));
+
+        if (currentUser && currentUser.role === 'tech') {
+          const isMeDispatched = (o) => isOrderDispatchedToCurrentTech(o, currentUser);
+          const currentDispatchedIds = new Set(mappedOrders.filter(isMeDispatched).map(o => o.id));
+          if (isInitialOrdersSnapshotLoaded && !snap.metadata.fromCache) {
+            const newlyAssigned = mappedOrders.filter(o => isMeDispatched(o) && !previousDispatchedIdsForMe.has(o.id));
+            if (newlyAssigned.length > 0) {
+              playNotificationChime('dispatch');
+              const firstName = newlyAssigned[0].customerName || newlyAssigned[0].id;
+              showToast('🔔 收到新派單：' + firstName + (newlyAssigned.length > 1 ? ' 等 ' + newlyAssigned.length + ' 筆' : ''));
+            }
+          }
+          previousDispatchedIdsForMe = currentDispatchedIds;
+          isInitialOrdersSnapshotLoaded = true;
+        }
+
+        orders = mappedOrders;
         safeStorage.setItem(KEYS.ORDERS, JSON.stringify(orders));
         if (!snap.metadata.fromCache && currentUser.role !== 'tech') {
           pruneExpiredOrdersOlderThan3Months();
@@ -3443,7 +3510,8 @@
         (advAmt > 0 ? '｜代墊金額：NT$ ' + advAmt.toLocaleString() : '');
       await persistOrdersAndSync(o, false);
       renderOrdersGrid();
-      showToast('✅ 已標記缺配件補寄完成' + (advAmt > 0 ? '（代墊 $' + advAmt.toLocaleString() + '）' : '') + '！');
+      playNotificationChime('update');
+      showToast('🔔 ✅ 已標記缺配件補寄完成' + (advAmt > 0 ? '（代墊 $' + advAmt.toLocaleString() + '）' : '') + '！');
     }
 
     function cancelOrderById(orderId) {
@@ -3768,7 +3836,8 @@
         setTimeout(() => uploadOrderToGoogleDrive(newId, true, oldId), 300);
       }
       closeModal('edit-order-modal');
-      showToast('✅ 已更新訂單 ' + newId + ' 的完整資料與規格！');
+      playNotificationChime('update');
+      showToast('🔔 ✅ 已更新訂單 ' + newId + ' 的完整資料與規格！');
     }
 
     function exportAllOrdersCSV() {
@@ -4007,19 +4076,39 @@
     }
 
     // ==================== 師傅專屬作業區 ====================
+    function getMergedTechDirectory() {
+      const fallbackSubTechs = [
+        { uid: 'sub_awei_ajie', name: '阿瑋', role: 'tech', techKey: 'ajie', techLevel: 'sub' },
+        { uid: 'sub_aji_ajie', name: '阿吉', role: 'tech', techKey: 'ajie', techLevel: 'sub' }
+      ];
+      const merged = [...authorizedUsersDirectory];
+      fallbackSubTechs.forEach(fb => {
+        const exists = merged.some(u =>
+          u.uid === fb.uid ||
+          (u.name && u.name.trim() === fb.name && (u.techKey || 'ajie') === fb.techKey)
+        );
+        if (!exists) merged.push(fb);
+      });
+      return merged;
+    }
+
+    function isOrderDispatchedToCurrentTech(o, user) {
+      if (!o || !user || user.role !== 'tech') return false;
+      if (o.status === 'completed' || o.status === 'cancelled') return false;
+      if (user.techLevel !== 'sub') return !!o.dispatchedToTechId;
+      if (o.dispatchedToTechId === user.id) return true;
+      const myName = (user.name || '').trim();
+      if (myName === '阿瑋' && o.dispatchedToTechId === 'sub_awei_ajie') return true;
+      if (myName === '阿吉' && o.dispatchedToTechId === 'sub_aji_ajie') return true;
+      return false;
+    }
+
     function renderTechWorkspace() {
       if (!currentUser || currentUser.role !== 'tech') return;
       const myTechKey = currentUser.techKey || 'ajie';
       const isSubTech = currentUser.techLevel === 'sub';
       const myPending = isSubTech
-        ? orders.filter(o =>
-            o.status !== 'completed' &&
-            o.status !== 'cancelled' &&
-            (
-              o.dispatchedToTechId === currentUser.id ||
-              (o.dispatchedToTechId === 'sub_awei_ajie' && currentUser.name && currentUser.name.trim() === '阿瑋')
-            )
-          )
+        ? orders.filter(o => isOrderDispatchedToCurrentTech(o, currentUser))
         : orders.filter(o => o.status !== 'completed' && o.status !== 'cancelled' && o.techKey === myTechKey);
       document.getElementById('nav-tech-count').textContent = myPending.length;
 
@@ -4145,15 +4234,7 @@
       if (!o || !sel) return;
       const targetId = sel.value;
       if (!targetId) { showToast('請先選擇要派發的師傅'); return; }
-      const fallbackSubTechs = [
-        { uid: 'sub_awei_ajie', name: '阿瑋', role: 'tech', techKey: 'ajie', techLevel: 'sub' }
-      ];
-      const mergedUsers = [...authorizedUsersDirectory];
-      fallbackSubTechs.forEach(fb => {
-        if (!mergedUsers.some(u => u.uid === fb.uid || (u.name && u.name.trim() === fb.name && u.techKey === fb.techKey))) {
-          mergedUsers.push(fb);
-        }
-      });
+      const mergedUsers = getMergedTechDirectory();
       const targetAcc = mergedUsers.find(a => a.uid === targetId);
       if (!targetAcc) return;
       const { y, m, d } = getTodayParts();
@@ -4181,14 +4262,7 @@
       const isToday = !!o.isTodayInstall;
       const isSubTech = currentUser && currentUser.techLevel === 'sub';
       const myTechKey = (currentUser && currentUser.techKey) || 'ajie';
-      const fallbackSubTechs = [
-        { uid: 'sub_awei_ajie', name: '阿瑋', role: 'tech', techKey: 'ajie', techLevel: 'sub' }
-      ];
-      const mergedUsers = [...authorizedUsersDirectory];
-      fallbackSubTechs.forEach(fb => {
-        const existsByNameOrUid = mergedUsers.some(u => u.uid === fb.uid || (u.name && u.name.trim() === fb.name && u.techKey === fb.techKey));
-        if (!existsByNameOrUid) mergedUsers.push(fb);
-      });
+      const mergedUsers = getMergedTechDirectory();
       const subTechCandidates = mergedUsers.filter(a =>
         a.role === 'tech' &&
         a.uid !== (currentUser && currentUser.id) &&
@@ -4398,6 +4472,7 @@
       await persistOrdersAndSync(updatedOrder, false);
       renderTechWorkspace();
       closeModal('tech-modify-modal');
+      playNotificationChime('update');
       showToast(selMissing.length > 0 ? '✅ 已更新訂購資訊與登記缺件（' + selMissing.length + ' 項），管理員將收到補寄通知！' : '✅ 已更新客人訂購資訊與樓層費並同步至管理系統！');
     }
 
@@ -4650,6 +4725,9 @@
       document.documentElement.setAttribute('data-device', mode);
       syncStickyHeaderOffset();
     }
+    document.addEventListener('pointerdown', () => { unlockAudioContextIfNeeded(); }, { passive: true });
+    document.addEventListener('keydown', () => { unlockAudioContextIfNeeded(); }, { passive: true });
+
     window.addEventListener('resize', updateResponsiveDeviceLayout);
 
     window.addEventListener('DOMContentLoaded', () => {
