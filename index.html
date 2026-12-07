@@ -4012,7 +4012,14 @@
       const myTechKey = currentUser.techKey || 'ajie';
       const isSubTech = currentUser.techLevel === 'sub';
       const myPending = isSubTech
-        ? orders.filter(o => o.status !== 'completed' && o.status !== 'cancelled' && o.dispatchedToTechId === currentUser.id)
+        ? orders.filter(o =>
+            o.status !== 'completed' &&
+            o.status !== 'cancelled' &&
+            (
+              o.dispatchedToTechId === currentUser.id ||
+              (o.dispatchedToTechId === 'sub_awei_ajie' && currentUser.name && currentUser.name.trim() === '阿瑋')
+            )
+          )
         : orders.filter(o => o.status !== 'completed' && o.status !== 'cancelled' && o.techKey === myTechKey);
       document.getElementById('nav-tech-count').textContent = myPending.length;
 
@@ -4138,7 +4145,16 @@
       if (!o || !sel) return;
       const targetId = sel.value;
       if (!targetId) { showToast('請先選擇要派發的師傅'); return; }
-      const targetAcc = authorizedUsersDirectory.find(a => a.uid === targetId);
+      const fallbackSubTechs = [
+        { uid: 'sub_awei_ajie', name: '阿瑋', role: 'tech', techKey: 'ajie', techLevel: 'sub' }
+      ];
+      const mergedUsers = [...authorizedUsersDirectory];
+      fallbackSubTechs.forEach(fb => {
+        if (!mergedUsers.some(u => u.uid === fb.uid || (u.name && u.name.trim() === fb.name && u.techKey === fb.techKey))) {
+          mergedUsers.push(fb);
+        }
+      });
+      const targetAcc = mergedUsers.find(a => a.uid === targetId);
       if (!targetAcc) return;
       const { y, m, d } = getTodayParts();
       o.dispatchedToTechId = targetAcc.uid;
@@ -4165,7 +4181,15 @@
       const isToday = !!o.isTodayInstall;
       const isSubTech = currentUser && currentUser.techLevel === 'sub';
       const myTechKey = (currentUser && currentUser.techKey) || 'ajie';
-      const subTechCandidates = authorizedUsersDirectory.filter(a =>
+      const fallbackSubTechs = [
+        { uid: 'sub_awei_ajie', name: '阿瑋', role: 'tech', techKey: 'ajie', techLevel: 'sub' }
+      ];
+      const mergedUsers = [...authorizedUsersDirectory];
+      fallbackSubTechs.forEach(fb => {
+        const existsByNameOrUid = mergedUsers.some(u => u.uid === fb.uid || (u.name && u.name.trim() === fb.name && u.techKey === fb.techKey));
+        if (!existsByNameOrUid) mergedUsers.push(fb);
+      });
+      const subTechCandidates = mergedUsers.filter(a =>
         a.role === 'tech' &&
         a.uid !== (currentUser && currentUser.id) &&
         a.techLevel === 'sub' &&
