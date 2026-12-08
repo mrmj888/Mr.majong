@@ -365,7 +365,7 @@
                       <input id="in-address" type="text" placeholder="輸入縣市或行政區（如：北屯區...）自動判定師傅"
                         class="paper-input paper-input-lg" oninput="handleAddressInput()" />
                       <div id="address-region-hint" class="px-2 pb-1.5 text-xs font-extrabold text-[#0F2B5B] flex flex-wrap items-center justify-between gap-2">
-                        <span>阿齊：雲苗彰投中宜 ｜ 阿杰：其餘本島縣市＋新北全區（含三芝/石門/金山/萬里/汐止/深坑/石碇/烏來/坪林/平溪/瑞芳/雙溪/貢寮，無離島、花東）</span>
+                        <span>師傅：阿杰（本島全區＋新北全區，含三芝/石門/金山/萬里/汐止/深坑/石碇/烏來/坪林/平溪/瑞芳/雙溪/貢寮，無離島、花東）</span>
                       </div>
                     </td>
                   </tr>
@@ -645,9 +645,9 @@
                 </div>
                 <select id="sel-assigned-tech" onchange="handleManualTechSelect(this.value)"
                   class="w-full px-3 py-2 rounded-xl border border-slate-300 font-black text-xs sm:text-sm text-slate-800 bg-slate-50">
-                  <option value="auto">自動依安裝地址判定（雲苗彰投中宜→阿齊 / 其餘→阿杰）</option>
-                  <option value="ajie">阿杰（北區 / 南區）</option>
-                  <option value="aqi">阿齊（台中 / 宜蘭 / 新北指定區）</option>
+                  <option value="auto">自動依安裝地址判定（指派阿杰）</option>
+                  <option value="ajie">阿杰（北區 / 南區 / 中區）</option>
+                  <option value="aqi">阿杰（中宜／指定分區）</option>
                 </select>
               </div>
 
@@ -745,7 +745,7 @@
             </button>
             <button type="button" id="filter-tab-aqi" onclick="setOrderStatusFilter('aqi')"
               class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-amber-50 transition">
-              🚚 阿齊 (<span id="count-aqi-orders">0</span>)
+              🚚 阿杰（其他區） (<span id="count-aqi-orders">0</span>)
             </button>
             <button type="button" id="filter-tab-current" onclick="setOrderStatusFilter('current')"
               class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-amber-50 transition">
@@ -874,9 +874,9 @@
               </div>
               <select id="settlement-tech-select" onchange="renderSettlementAndSalesView()"
                 class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-black">
-                <option value="ALL">全部師傅（阿杰 + 阿齊）</option>
+                <option value="ALL">全部師傅（阿杰）</option>
                 <option value="ajie">僅看：阿杰（北區 / 南區）</option>
-                <option value="aqi">僅看：阿齊（台中 / 宜蘭 / 新北）</option>
+                <option value="aqi">僅看：阿杰（中宜／指定分區）</option>
               </select>
             </div>
             <div class="overflow-x-auto border border-slate-200 rounded-xl">
@@ -1077,14 +1077,14 @@
           <summary class="p-4 sm:px-6 cursor-pointer select-none flex flex-wrap items-center justify-between gap-2 list-none hover:bg-slate-50 transition">
             <div>
               <h3 class="text-base font-black text-[#0F2B5B]">🀄 麻將顏色有貨／缺貨選擇器</h3>
-              <p class="text-xs text-slate-500">切換任一師傅（阿杰／阿齊）的 23 色麻將有貨／缺貨狀態，即時同步全店</p>
+              <p class="text-xs text-slate-500">切換阿杰 23 色麻將有貨／缺貨狀態，即時同步全店</p>
             </div>
             <span class="text-xs font-black px-2.5 py-1 rounded-lg bg-blue-50 text-[#0F2B5B] shrink-0">點擊展開 / 收折</span>
           </summary>
           <div class="px-4 pb-4 sm:px-6 sm:pb-6 space-y-3 border-t border-slate-200 pt-4">
             <div class="flex items-center justify-end gap-1.5">
               <button type="button" id="admin-stock-tab-ajie" onclick="setAdminStockTech('ajie')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-[#0F2B5B] text-[#FFC800]">阿杰（北/南）</button>
-              <button type="button" id="admin-stock-tab-aqi" onclick="setAdminStockTech('aqi')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700">阿齊（中/宜/新北）</button>
+              <button type="button" id="admin-stock-tab-aqi" onclick="setAdminStockTech('aqi')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700">阿杰（中/宜）</button>
             </div>
             <div id="admin-tiles-stock-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2"></div>
           </div>
@@ -2520,7 +2520,7 @@
       syncTileSlotsLength();
       const activeTechKey = getActiveTechKeyForForm();
       const activeTiles = techTilesMap[activeTechKey] || DEFAULT_TILES_23;
-      const techLabel = activeTechKey === 'aqi' ? '阿齊（中宜／新北指定區）' : '阿杰（北區／南區）';
+      const techLabel = activeTechKey === 'aqi' ? '阿杰（中宜／指定分區）' : '阿杰（北區／南區）';
       document.getElementById('tile-tech-stock-badge').textContent = '目前顯示：' + techLabel + '隨車庫存';
 
       let clearedOutOfStock = false;
@@ -2740,7 +2740,7 @@
       const addr = document.getElementById('in-address').value.trim();
       const hint = document.getElementById('address-region-hint');
       if (!addr) {
-        hint.innerHTML = '<span>阿齊：雲苗彰投中宜 ｜ 阿杰：其餘本島縣市＋新北全區（含三芝/石門/金山/萬里/汐止/深坑/石碇/烏來/坪林/平溪/瑞芳/雙溪/貢寮，無離島、花東）</span>';
+        hint.innerHTML = '<span>師傅：阿杰（本島全區＋新北全區，含三芝/石門/金山/萬里/汐止/深坑/石碇/烏來/坪林/平溪/瑞芳/雙溪/貢寮，無離島、花東）</span>';
         renderTileSelectors();
         return;
       }
@@ -3900,7 +3900,7 @@
           '<div><label class="block text-xs font-black mb-1">款式</label><select id="ed-style" onchange="updateEditModalPreview()" class="w-full px-3 py-2 rounded-xl border font-bold">' + styleOpts + '</select></div>' +
           '<div><label class="block text-xs font-black mb-1">桌腳形式</label><select id="ed-leg" onchange="updateEditModalPreview()" class="w-full px-3 py-2 rounded-xl border font-bold">' + legOpts + '</select></div>' +
           '<div><label class="block text-xs font-black mb-1">麻將椅</label><select id="ed-chair" onchange="updateEditModalPreview()" class="w-full px-3 py-2 rounded-xl border font-bold">' + chairOpts + '</select></div>' +
-          '<div><label class="block text-xs font-black mb-1">負責師傅</label><select id="ed-tech" class="w-full px-3 py-2 rounded-xl border font-bold"><option value="auto">依地址自動判定</option><option value="ajie" ' + (o.techKey === 'ajie' ? 'selected' : '') + '>阿杰（北區/南區）</option><option value="aqi" ' + (o.techKey === 'aqi' ? 'selected' : '') + '>阿齊（台中/宜蘭/新北指定區）</option></select></div>' +
+          '<div><label class="block text-xs font-black mb-1">負責師傅</label><select id="ed-tech" class="w-full px-3 py-2 rounded-xl border font-bold"><option value="auto">依地址自動判定</option><option value="ajie" ' + (o.techKey === 'ajie' ? 'selected' : '') + '>阿杰（北區/南區）</option><option value="aqi" ' + (o.techKey === 'aqi' ? 'selected' : '') + '>阿杰（中宜／指定分區）</option></select></div>' +
           '<div class="sm:col-span-2"><label class="block text-xs font-black mb-1">麻將顏色選擇（隨麻將加購數量自動增減・缺貨色已鎖定）</label><div id="ed-tiles-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div></div>' +
           '<div class="sm:col-span-2"><label class="block text-xs font-black mb-1">附贈配件（可勾選更改）</label><div class="flex flex-wrap gap-1.5">' + stdAccCheckboxes + '</div></div>' +
           '<div class="sm:col-span-2"><label class="block text-xs font-black mb-1">加購配件（勾選）</label><div class="flex flex-wrap gap-1.5">' + addonsCheckboxes + '</div></div>' +
@@ -4367,7 +4367,7 @@
 
       const techs = [
         { key: 'ajie', name: '阿杰（北區 / 南區）', bg: 'from-blue-900 to-slate-900', badge: 'bg-blue-500 text-white' },
-        { key: 'aqi', name: '阿齊（台中 / 宜蘭）', bg: 'from-emerald-900 to-slate-900', badge: 'bg-emerald-500 text-slate-950' }
+        { key: 'aqi', name: '阿杰（台中 / 宜蘭）', bg: 'from-emerald-900 to-slate-900', badge: 'bg-emerald-500 text-slate-950' }
       ];
 
     function renderMissingAdvanceReconciliation(targetMonth) {
@@ -4547,7 +4547,7 @@
         return d === dateStr && fType === fTypeLabel && o.techKey === techKey;
       });
 
-      const techName = techKey === 'aqi' ? '阿齊' : '阿杰';
+      const techName = '阿杰';
       titleEl.textContent = '🔍 ' + dateStr + '【' + fTypeLabel + '】師傅【' + techName + '】當日裝機客人明細（共 ' + dayOrders.length + ' 台）';
 
       if (dayOrders.length === 0) {
@@ -5174,7 +5174,7 @@
             ? '<tr><td colspan="4" class="py-4 text-center text-slate-400 font-bold">載入人員名冊中...</td></tr>'
             : authorizedUsersDirectory.map(acc => {
                 const roleLabel = acc.role === 'super_admin' ? '👑 最高權限' : (acc.role === 'admin' ? '📋 管理員' : '🔧 師傅權限');
-                const routeLabel = acc.role === 'tech' ? ((acc.techKey === 'aqi' ? '阿齊線' : '阿杰線') + ' / ' + (acc.techLevel === 'sub' ? '其他師傅' : '大師傅')) : '全店管理';
+                const routeLabel = acc.role === 'tech' ? ('阿杰線' + ' / ' + (acc.techLevel === 'sub' ? '其他師傅' : '大師傅')) : '全店管理';
                 return (
                   '<tr>' +
                     '<td class="py-2 px-3 font-mono text-[11px] text-slate-500">' + escapeHtml(acc.uid) + '</td>' +
