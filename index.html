@@ -600,22 +600,42 @@
               </div>
 
               <div>
-                <label for="sel-floor-fee" class="block text-xs sm:text-sm font-black text-[#0F2B5B] mb-1.5">🏢 樓層費設定</label>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <label for="sel-floor-fee" class="text-xs sm:text-sm font-black text-[#0F2B5B]">🏢 樓層費設定</label>
+                  <label class="inline-flex items-center gap-1.5 text-xs font-black text-emerald-800 bg-emerald-50 border border-emerald-300 px-2 py-0.5 rounded-lg cursor-pointer select-none">
+                    <input id="chk-has-elevator" type="checkbox" onchange="handleElevatorToggle(this.checked)" class="w-3.5 h-3.5 accent-emerald-600" />
+                    <span>有電梯</span>
+                  </label>
+                </div>
                 <select id="sel-floor-fee" onchange="handleFloorFeeChange(this.value)"
                   class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 font-black text-sm text-slate-800 bg-white">
-                  <option value="0">電梯 / 1樓（免收樓層費 +$0）</option>
-                  <option value="200">無電梯 2樓（樓層+200）</option>
-                  <option value="600">無電梯 3樓（樓層+600）</option>
-                  <option value="800">無電梯 4樓（樓層+800）</option>
-                  <option value="1000">無電梯 5樓（樓層+1000）</option>
-                  <option value="custom">自訂樓層費金額...</option>
+                  <option value="0" data-floor-label="1樓">1樓/電梯（不收費 +$0）</option>
+                  <option value="200" data-floor-label="2樓">2樓（+$200）</option>
+                  <option value="600" data-floor-label="3樓">3樓（+$600）</option>
+                  <option value="800" data-floor-label="4樓">4樓（+$800）</option>
+                  <option value="1000" data-floor-label="5樓">5樓（+$1,000）</option>
+                  <option value="custom" data-floor-label="">自訂樓層費金額...</option>
                 </select>
-                <div id="custom-floor-fee-wrap" class="hidden mt-2 flex items-center gap-2">
-                  <span class="text-xs font-black text-slate-600">自訂金額 NT$</span>
-                  <input id="in-custom-floor-fee" type="number" min="0" step="100" value="0"
-                    oninput="handleCustomFloorInput(this.value)"
-                    class="flex-1 px-3 py-1.5 rounded-xl border-2 border-[#0F2B5B] font-black text-sm" />
+                <div id="custom-floor-fee-wrap" class="hidden mt-2 space-y-1.5">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-black text-slate-600 shrink-0">樓層標示</span>
+                    <input id="in-custom-floor-label" type="text" placeholder="例如：6樓" oninput="handleCustomFloorInput(document.getElementById('in-custom-floor-fee').value)"
+                      class="w-24 px-2.5 py-1.5 rounded-xl border-2 border-[#0F2B5B] font-black text-xs bg-white" />
+                    <span class="text-xs font-black text-slate-600 shrink-0">金額 NT$</span>
+                    <input id="in-custom-floor-fee" type="number" min="0" step="100" value="0"
+                      oninput="handleCustomFloorInput(this.value)"
+                      class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border-2 border-[#0F2B5B] font-black text-sm bg-white" />
+                  </div>
                 </div>
+              </div>
+
+              <div>
+                <label for="sel-old-machine-recycle" class="block text-xs sm:text-sm font-black text-[#0F2B5B] mb-1.5">♻️ 舊機回收</label>
+                <select id="sel-old-machine-recycle" onchange="handleOldMachineRecycleChange(this.value)"
+                  class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 font-black text-sm text-slate-800 bg-white">
+                  <option value="無" selected>無</option>
+                  <option value="有">有</option>
+                </select>
               </div>
 
               <div class="pt-2 border-t border-slate-200">
@@ -742,8 +762,10 @@
           </div>
 
           <div class="flex flex-col sm:flex-row gap-2">
-            <input id="order-search-input" type="text" oninput="renderOrdersGrid()"
-              placeholder="搜尋顧客姓名、電話、地址、單號或開單人員..."
+            <input id="order-search-input" type="text"
+              oninput="renderOrdersGrid(); clearTimeout(window.__custSearchTimer); window.__custSearchTimer = setTimeout(() => searchCustomerOrdersOnDemand(this.value), 450);"
+              onkeydown="if(event.key==='Enter'){ event.preventDefault(); clearTimeout(window.__custSearchTimer); searchCustomerOrdersOnDemand(this.value); }"
+              placeholder="查找客人姓名、電話或單號（輸入後查詢該客人訂單）..."
               class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:border-[#0F2B5B] outline-none" />
             <button type="button" onclick="exportAllOrdersCSV()"
               class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-emerald-600 hover:bg-emerald-700 text-white transition shrink-0">
@@ -763,14 +785,22 @@
               <h2 class="text-lg sm:text-xl font-black text-[#0F2B5B]">💰 師傅現金結算與業務員業績報表（本月單／跨月單分開計算）</h2>
               <p class="text-xs text-slate-500 mt-0.5">僅統計師傅已點擊「安裝完成」之訂單；【現金單】由師傅代收需於月底繳回老闆</p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <label class="text-xs sm:text-sm font-black text-slate-700">查詢月份：</label>
               <input type="month" id="settlement-month-picker" onchange="renderSettlementAndSalesView()"
                 class="px-3 py-2 rounded-xl border-2 border-[#0F2B5B] font-black text-sm text-[#0F2B5B] bg-amber-50/40" />
+              <select id="settlement-period-select"
+                class="px-3 py-2 rounded-xl border-2 border-[#0F2B5B] font-black text-xs sm:text-sm text-[#0F2B5B] bg-white">
+                <option value="ALL">整月全部（1日～月底）</option>
+                <option value="H1">上半月（1號～15號）</option>
+                <option value="H2">下半月（16號～月底）</option>
+              </select>
+              <button type="button" onclick="exportTechReconciliationExcel('admin')"
+                class="px-4 py-2 rounded-xl text-xs sm:text-sm font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+                📊 匯出師傅對帳 Excel
+              </button>
             </div>
           </div>
-
-          <div id="tech-cash-settlement-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
 
           <!-- 獨立對帳區塊：缺配件補寄與代墊金額對帳報表 -->
           <div id="missing-advance-reconciliation-panel" class="pt-3 border-t border-slate-200 space-y-3">
@@ -809,10 +839,8 @@
                 <thead>
                   <tr class="bg-[#0F2B5B] text-white">
                     <th class="py-2.5 px-3 font-black">開單業務員</th>
-                    <th class="py-2.5 px-3 font-black text-center">本月單台數</th>
-                    <th class="py-2.5 px-3 font-black text-right text-[#FFC800]">本月單營業額</th>
-                    <th class="py-2.5 px-3 font-black text-center">跨月單台數</th>
-                    <th class="py-2.5 px-3 font-black text-right text-sky-300">跨月單營業額</th>
+                    <th class="py-2.5 px-3 font-black text-center text-[#FFC800]">本月單台數</th>
+                    <th class="py-2.5 px-3 font-black text-center text-sky-300">跨月單台數</th>
                     <th class="py-2.5 px-3 font-black text-right">合計總業績</th>
                   </tr>
                 </thead>
@@ -885,6 +913,24 @@
 
       <!-- ==================== TAB 4：管理員後台 ==================== -->
       <section id="view-admin" class="hidden space-y-3.5">
+        <div class="bg-white rounded-2xl border-2 border-emerald-500 shadow-sm p-3.5 sm:px-6 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-sm sm:text-base font-black text-[#0F2B5B]">📊 師傅對帳結算表匯出（含 1～15 號 / 16～月底區間）</div>
+            <div class="text-xs text-slate-500">自動計算現金代收扣除裝機費、樓層費與椅子組裝費後應匯給老闆金額</div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="admin-recon-period-select"
+              class="px-3 py-2 rounded-xl border-2 border-[#0F2B5B] font-black text-xs sm:text-sm text-[#0F2B5B] bg-white">
+              <option value="ALL">本月全部（1日～月底）</option>
+              <option value="H1">上半月（1號～15號）</option>
+              <option value="H2">下半月（16號～月底）</option>
+            </select>
+            <button type="button" onclick="exportTechReconciliationExcel('admin_backend')"
+              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow transition">
+              📥 匯出對帳 Excel 表
+            </button>
+          </div>
+        </div>
 
         <!-- 每日公告發布 -->
         <details open class="bg-amber-50 rounded-2xl border border-amber-300 shadow-sm overflow-hidden">
@@ -1105,14 +1151,32 @@
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl border-2 border-[#0F2B5B] shadow-sm p-4 sm:p-5 space-y-3">
+        <div id="tech-tiles-stock-section" class="bg-white rounded-2xl border-2 border-[#0F2B5B] shadow-sm p-4 sm:p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-base font-black text-[#0F2B5B]">🀄 我的隨車麻將 23 色庫存管理（點擊切換有貨／沒貨）</h3>
-              <p class="text-xs text-slate-500">修改後門市填單人員輸入您負責區域的地址時，會即時看到您車上的顏色庫存</p>
+              <h3 class="text-base font-black text-[#0F2B5B]">🀄 麻將庫存（點擊切換有貨／沒貨）</h3>
             </div>
           </div>
           <div id="tech-tiles-stock-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2"></div>
+        </div>
+
+        <div id="tech-ajie-controls-bar" class="hidden bg-white rounded-2xl border-2 border-amber-300 shadow-sm p-3 sm:px-4 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-black text-[#0F2B5B] mr-1">📍 北南分類：</span>
+            <button type="button" id="tech-subreg-btn-ALL" onclick="setTechSubRegionFilter('ALL')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-[#0F2B5B] text-[#FFC800]">全部</button>
+            <button type="button" id="tech-subreg-btn-北區" onclick="setTechSubRegionFilter('北區')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700 hover:bg-amber-50">北區</button>
+            <button type="button" id="tech-subreg-btn-南區" onclick="setTechSubRegionFilter('南區')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700 hover:bg-amber-50">南區</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-black text-[#0F2B5B]">💳 付款篩選：</span>
+            <select id="tech-payment-filter-select" onchange="renderTechWorkspace()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-black bg-amber-50/50 text-[#0F2B5B]">
+              <option value="ALL">全部付款方式</option>
+              <option value="現金">現金</option>
+              <option value="銀行轉帳">銀行轉帳</option>
+              <option value="刷卡">刷卡</option>
+              <option value="分期">分期</option>
+            </select>
+          </div>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4">
@@ -1120,7 +1184,7 @@
             <input id="tech-order-search-input" type="text" oninput="renderTechWorkspace()"
               placeholder="搜尋待安裝訂單（輸入顧客姓名、安裝地址或電話）..."
               class="flex-1 px-3.5 py-2.5 rounded-xl border-2 border-slate-300 text-sm font-bold focus:border-[#0F2B5B] outline-none" />
-            <div class="flex gap-2 shrink-0">
+            <div class="flex flex-wrap gap-2 shrink-0">
               <button type="button" onclick="renderTechWorkspace()"
                 class="px-4 py-2.5 rounded-xl font-black text-xs sm:text-sm bg-[#0F2B5B] text-[#FFC800] hover:opacity-95 transition">
                 🔍 搜尋
@@ -1128,6 +1192,10 @@
               <button type="button" onclick="clearTechSearch()"
                 class="px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
                 清除
+              </button>
+              <button type="button" onclick="exportTechReconciliationExcel('tech')"
+                class="px-4 py-2.5 rounded-xl font-black text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+                📥 匯出對帳 EXCEL
               </button>
             </div>
           </div>
@@ -1522,6 +1590,56 @@
         .replace(/'/g, '&#39;');
     }
 
+
+    // ==================== 鈴聲通知（Web Audio API 內建音效，免外部音檔） ====================
+    let soundAlertEnabled = true;
+    let audioCtxInstance = null;
+    let isInitialOrdersSnapshotLoaded = false;
+    let previousDispatchedIdsForMe = new Set();
+
+    function unlockAudioContextIfNeeded() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!audioCtxInstance) audioCtxInstance = new AudioCtx();
+        if (audioCtxInstance.state === 'suspended') audioCtxInstance.resume().catch(() => {});
+        return audioCtxInstance;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playNotificationChime(kind = 'update') {
+      if (!soundAlertEnabled) return;
+      try {
+        const ctx = unlockAudioContextIfNeeded();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = kind === 'dispatch'
+          ? [
+              { freq: 880, start: 0.0, dur: 0.14 },
+              { freq: 1174.66, start: 0.16, dur: 0.22 }
+            ]
+          : [
+              { freq: 783.99, start: 0.0, dur: 0.14 }
+            ];
+
+        notes.forEach(n => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(n.freq, now + n.start);
+          gain.gain.setValueAtTime(0.0001, now + n.start);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + n.start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + n.start);
+          osc.stop(now + n.start + n.dur + 0.02);
+        });
+      } catch (e) {}
+    }
+
     function showToast(msg) {
       const box = document.getElementById('toast-box');
       const txt = document.getElementById('toast-msg');
@@ -1774,6 +1892,8 @@
       const tilePartsList = tilesArr.map(t => t ? parseTileDisplayParts(t) : { numLabel: '未選擇', colorName: '' });
       const sf = Number(o.shippingFee || 0);
       const ff = Number(o.floorFee || 0);
+      const oldMachineRecycle = (o.oldMachineRecycle === '有') ? '有' : '無';
+      const floorSuffix = String(o.floorAddressSuffix || '').trim();
       const extraNote = String(o.notes || '').trim();
       const comboNotes = Array.isArray(o.appliedCombos) ? o.appliedCombos : [];
       const discAmt = Number(o.discountAmount || 0);
@@ -1787,7 +1907,7 @@
         if (o.installTime) timeParts.push(o.installEndTime ? (o.installTime + '~' + o.installEndTime) : o.installTime);
         redScheduleLine = timeParts.length > 0 ? ('★ 指定裝機時間：' + timeParts.join(' ')) : '★ 指定裝機時間（待確認）';
       }
-      return { tilePartsList, sf, ff, extraNote, comboNotes, discAmt, discReason, redScheduleLine };
+      return { tilePartsList, sf, ff, oldMachineRecycle, floorSuffix, extraNote, comboNotes, discAmt, discReason, redScheduleLine };
     }
 
     // ==================== Firebase 初始化與安全認證登入 ====================
@@ -1916,75 +2036,159 @@
       if (typeof unsubUsersListener === 'function') { unsubUsersListener(); unsubUsersListener = null; }
     }
 
-    function startAuthorizedFirestoreListeners() {
+    let serverCustomerSearchCache = [];
+    let lastSearchedCustomerKw = '';
+
+    function mapOrderRecord(item) {
+      return {
+        ...item,
+        status: item.status || 'pending',
+        subRegion: item.subRegion || detectRegionAndTech(item.address).subRegion,
+        missingAccessories: Array.isArray(item.missingAccessories) ? item.missingAccessories : [],
+        shippingFee: Number(item.shippingFee || 0),
+        floorFee: Number(item.floorFee || 0)
+      };
+    }
+
+    function applyMetaSnapshotData(d) {
+      if (!d) return;
+      if (typeof d.cardSurcharge === 'number') { cardSurcharge = d.cardSurcharge; safeStorage.setItem(KEYS.CARD_FEE, String(cardSurcharge)); }
+      if (typeof d.installmentSurcharge === 'number') { installmentSurcharge = d.installmentSurcharge; safeStorage.setItem(KEYS.INST_FEE, String(installmentSurcharge)); }
+      if (Array.isArray(d.stdAccessoriesList) && d.stdAccessoriesList.length > 0) { stdAccessoriesList = d.stdAccessoriesList; safeStorage.setItem(KEYS_STD_ACC, JSON.stringify(stdAccessoriesList)); }
+      if (d.catalog && Array.isArray(d.catalog.models)) { catalog = d.catalog; ensureRequiredAddonsInCatalog(); safeStorage.setItem(KEYS.CATALOG, JSON.stringify(catalog)); }
+      if (Array.isArray(d.comboRules)) { comboRules = d.comboRules; safeStorage.setItem(KEYS.COMBOS, JSON.stringify(comboRules)); }
+      if (d.techTilesMap && d.techTilesMap.ajie && d.techTilesMap.aqi) { techTilesMap = d.techTilesMap; safeStorage.setItem(KEYS.TECH_TILES, JSON.stringify(techTilesMap)); }
+      if (typeof d.announcementText === 'string') { announcementText = d.announcementText; safeStorage.setItem(KEYS.ANNOUNCEMENT, announcementText); updateAnnouncementBanner(); }
+      if (typeof d.gdriveWebhookUrl === 'string') { gdriveWebhookUrl = d.gdriveWebhookUrl; safeStorage.setItem(KEYS.GDRIVE_URL, gdriveWebhookUrl); }
+      if (typeof d.gdriveUploadMode === 'string') { gdriveUploadMode = d.gdriveUploadMode; safeStorage.setItem(KEYS.GDRIVE_MODE, gdriveUploadMode); }
+    }
+
+    // 登入時僅做一次單次讀取，操作網頁期間不持續背景監聽，節省讀取次數
+    async function startAuthorizedFirestoreListeners() {
       stopFirestoreListeners();
       if (!firestoreDb || !currentUser) return;
 
-      // 1. 訂單即時監聽（依角色權限查詢，完全符合 Firestore Security Rules）
-      let ordersQuery = firestoreDb.collection('mr_mahjong_orders').orderBy('createdAt', 'desc');
-      if (currentUser.role === 'tech') {
-        ordersQuery = firestoreDb.collection('mr_mahjong_orders').where('techKey', '==', currentUser.techKey || 'ajie');
-      }
+      try {
+        try {
+          const cached = JSON.parse(safeStorage.getItem(KEYS.ORDERS) || '[]');
+          if (Array.isArray(cached) && cached.length > 0) {
+            orders = cached.map(mapOrderRecord);
+            refreshAllViews();
+          }
+        } catch (e) {}
 
-      unsubOrdersListener = ordersQuery.onSnapshot((snap) => {
-        const remoteOrders = [];
-        snap.forEach(doc => remoteOrders.push(doc.data()));
-        remoteOrders.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
-        orders = remoteOrders.map(item => ({
-          ...item,
-          status: item.status || 'pending',
-          subRegion: item.subRegion || detectRegionAndTech(item.address).subRegion,
-          missingAccessories: Array.isArray(item.missingAccessories) ? item.missingAccessories : [],
-          shippingFee: Number(item.shippingFee || 0),
-          floorFee: Number(item.floorFee || 0)
-        }));
+        const { y, m } = getTodayParts();
+        const monthPrefix = y + '-' + m;
+
+        const [metaSnap, usersSnap] = await Promise.all([
+          firestoreDb.collection('mr_mahjong_meta').doc('settings_v12').get(),
+          firestoreDb.collection('mr_mahjong_users').get()
+        ]);
+
+        if (metaSnap.exists) {
+          applyMetaSnapshotData(metaSnap.data());
+        }
+
+        const uList = [];
+        usersSnap.forEach(doc => uList.push({ uid: doc.id, ...doc.data() }));
+        authorizedUsersDirectory = uList;
+
+        let ordersSnap;
+        if (currentUser.role === 'tech') {
+          if (currentUser.techLevel === 'sub') {
+            ordersSnap = await firestoreDb.collection('mr_mahjong_orders')
+              .where('dispatchedToTechId', '==', currentUser.id).get();
+          } else {
+            ordersSnap = await firestoreDb.collection('mr_mahjong_orders')
+              .where('techKey', '==', currentUser.techKey || 'ajie').get();
+          }
+        } else {
+          ordersSnap = await firestoreDb.collection('mr_mahjong_orders')
+            .where('status', '==', 'pending').get();
+        }
+
+        const loadedOrders = [];
+        ordersSnap.forEach(doc => {
+          const item = doc.data();
+          if (currentUser.role !== 'tech') {
+            const dStr = String(item.date || '');
+            const hasMiss = Array.isArray(item.missingAccessories) && item.missingAccessories.length > 0;
+            if (dStr.startsWith(monthPrefix) || hasMiss) {
+              loadedOrders.push(mapOrderRecord(item));
+            }
+          } else if (item.status !== 'completed' && item.status !== 'cancelled') {
+            loadedOrders.push(mapOrderRecord(item));
+          }
+        });
+
+        loadedOrders.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+        orders = loadedOrders;
         safeStorage.setItem(KEYS.ORDERS, JSON.stringify(orders));
-        if (!snap.metadata.fromCache && currentUser.role !== 'tech') {
-          pruneExpiredOrdersOlderThan3Months();
+
+        if (currentUser.role !== 'tech') {
+          await pruneExpiredOrdersOlderThan1Year();
         }
         refreshAllViews();
-      }, (err) => {
-        console.warn('Orders listener:', err);
-      });
-
-      // 2. 系統設定監聽（不含任何密碼）
-      unsubMetaListener = firestoreDb.collection('mr_mahjong_meta').doc('settings_v12').onSnapshot((docSnap) => {
-        if (docSnap.exists) {
-          const d = docSnap.data();
-          if (typeof d.cardSurcharge === 'number') { cardSurcharge = d.cardSurcharge; safeStorage.setItem(KEYS.CARD_FEE, String(cardSurcharge)); }
-          if (typeof d.installmentSurcharge === 'number') { installmentSurcharge = d.installmentSurcharge; safeStorage.setItem(KEYS.INST_FEE, String(installmentSurcharge)); }
-          if (Array.isArray(d.stdAccessoriesList) && d.stdAccessoriesList.length > 0) { stdAccessoriesList = d.stdAccessoriesList; safeStorage.setItem(KEYS_STD_ACC, JSON.stringify(stdAccessoriesList)); }
-          if (d.catalog && Array.isArray(d.catalog.models)) { catalog = d.catalog; ensureRequiredAddonsInCatalog(); safeStorage.setItem(KEYS.CATALOG, JSON.stringify(catalog)); }
-          if (Array.isArray(d.comboRules)) { comboRules = d.comboRules; safeStorage.setItem(KEYS.COMBOS, JSON.stringify(comboRules)); }
-          if (d.techTilesMap && d.techTilesMap.ajie && d.techTilesMap.aqi) { techTilesMap = d.techTilesMap; safeStorage.setItem(KEYS.TECH_TILES, JSON.stringify(techTilesMap)); }
-          if (typeof d.announcementText === 'string') { announcementText = d.announcementText; safeStorage.setItem(KEYS.ANNOUNCEMENT, announcementText); updateAnnouncementBanner(); }
-          if (typeof d.gdriveWebhookUrl === 'string') { gdriveWebhookUrl = d.gdriveWebhookUrl; safeStorage.setItem(KEYS.GDRIVE_URL, gdriveWebhookUrl); }
-          if (typeof d.gdriveUploadMode === 'string') { gdriveUploadMode = d.gdriveUploadMode; safeStorage.setItem(KEYS.GDRIVE_MODE, gdriveUploadMode); }
-          refreshAllViews();
-        }
-      }, () => {});
-
-      // 3. 讀取人員權限名冊（供管理員檢視綁定狀態與大師傅派單給小師傅使用，無密碼）
-      unsubUsersListener = firestoreDb.collection('mr_mahjong_users').onSnapshot((snap) => {
-        const list = [];
-        snap.forEach(doc => list.push({ uid: doc.id, ...doc.data() }));
-        authorizedUsersDirectory = list;
-        if (activeTabName === 'admin') renderAdminControls();
-        if (currentUser && currentUser.role === 'tech') renderTechWorkspace();
-      }, () => {});
+      } catch (err) {
+        console.warn('Initial one-time load:', err);
+      }
     }
 
-    async function pruneExpiredOrdersOlderThan3Months() {
+    // 只有當使用者輸入關鍵字查找特定客人資料時，才向 Firestore 查詢該客人的訂單（含1年內完工保固單）
+    async function searchCustomerOrdersOnDemand(rawKw) {
+      const kw = String(rawKw || '').trim();
+      if (!kw) {
+        lastSearchedCustomerKw = '';
+        serverCustomerSearchCache = [];
+        renderOrdersGrid();
+        return;
+      }
+      if (!firestoreDb) {
+        renderOrdersGrid();
+        return;
+      }
+      if (kw === lastSearchedCustomerKw && serverCustomerSearchCache.length > 0) {
+        renderOrdersGrid();
+        return;
+      }
+
+      try {
+        let matched = [];
+        if (/^MR-\d{8}-\d{3}$/i.test(kw)) {
+          const docSnap = await firestoreDb.collection('mr_mahjong_orders').doc(kw.toUpperCase()).get();
+          if (docSnap.exists) matched.push(mapOrderRecord(docSnap.data()));
+        } else if (/^09\d{2,8}$/.test(kw.replace(/[-\s]/g, ''))) {
+          const cleanPhone = kw.replace(/[-\s]/g, '');
+          const qSnap = await firestoreDb.collection('mr_mahjong_orders')
+            .where('phone', '==', cleanPhone).limit(20).get();
+          qSnap.forEach(d => matched.push(mapOrderRecord(d.data())));
+        } else {
+          const qSnap = await firestoreDb.collection('mr_mahjong_orders')
+            .where('customerName', '==', kw).limit(20).get();
+          qSnap.forEach(d => matched.push(mapOrderRecord(d.data())));
+        }
+
+        lastSearchedCustomerKw = kw;
+        serverCustomerSearchCache = matched;
+        renderOrdersGrid();
+      } catch (err) {
+        console.warn('On-demand customer search error:', err);
+        renderOrdersGrid();
+      }
+    }
+
+    async function pruneExpiredOrdersOlderThan1Year() {
       if (!Array.isArray(orders) || orders.length === 0) return 0;
       const cutoff = new Date();
-      cutoff.setMonth(cutoff.getMonth() - 3);
+      cutoff.setFullYear(cutoff.getFullYear() - 1);
       cutoff.setHours(0, 0, 0, 0);
       const cutoffMs = cutoff.getTime();
 
       const kept = [];
       const expired = [];
       orders.forEach(o => {
-        const refTime = o.date ? new Date(o.date + 'T00:00:00').getTime() : Number(o.createdAt || Date.now());
+        const refDateStr = o.warrantyEndDate || o.completedDate || o.date || '';
+        const refTime = refDateStr ? new Date(refDateStr + 'T00:00:00').getTime() : Number(o.createdAt || Date.now());
         if (!isNaN(refTime) && refTime < cutoffMs) expired.push(o);
         else kept.push(o);
       });
@@ -2457,14 +2661,78 @@
       renderOrderFormControls();
     }
     function handleShippingFeeChange(val) { orderDraft.shippingFee = Number(val || 0); recalculateFormTotals(); updateLiveNotesPreview(); }
-    function handleFloorFeeChange(val) {
-      const customWrap = document.getElementById('custom-floor-fee-wrap');
-      if (val === 'custom') { customWrap.classList.remove('hidden'); orderDraft.floorFee = Number(document.getElementById('in-custom-floor-fee').value || 0); }
-      else { customWrap.classList.add('hidden'); orderDraft.floorFee = Number(val || 0); }
+    function getFloorSelectionInfo() {
+      const sel = document.getElementById('sel-floor-fee');
+      const hasElev = !!document.getElementById('chk-has-elevator')?.checked;
+      const val = sel ? sel.value : '0';
+      if (val === 'custom') {
+        const fee = Math.max(0, Number(document.getElementById('in-custom-floor-fee')?.value || 0));
+        const customLbl = (document.getElementById('in-custom-floor-label')?.value || '').trim();
+        let suffix = '';
+        if (customLbl) {
+          suffix = customLbl + (hasElev ? '/有電梯' : '');
+        } else if (hasElev) {
+          suffix = '有電梯';
+        }
+        return { fee, hasElevator: hasElev, floorLabel: customLbl, addressSuffix: suffix };
+      }
+      const numFee = Number(val || 0);
+      const opt = sel ? sel.options[sel.selectedIndex] : null;
+      const baseFloor = opt ? (opt.getAttribute('data-floor-label') || '') : '';
+      let suffix = '';
+      if (numFee === 0) {
+        suffix = hasElev ? '有電梯' : '1樓';
+      } else {
+        suffix = baseFloor + (hasElev ? '/有電梯' : '/無電梯');
+      }
+      return { fee: numFee, hasElevator: hasElev, floorLabel: baseFloor, addressSuffix: suffix };
+    }
+
+    function appendFloorSuffixToAddress(baseAddr, suffix) {
+      const cleanAddr = String(baseAddr || '').trim();
+      const cleanSuffix = String(suffix || '').trim();
+      if (!cleanAddr || !cleanSuffix) return cleanAddr;
+      if (cleanAddr.includes(cleanSuffix)) return cleanAddr;
+      return cleanAddr + '（' + cleanSuffix + '）';
+    }
+
+    function handleElevatorToggle(checked) {
+      if (!orderDraft) orderDraft = {};
+      orderDraft.hasElevator = !!checked;
+      const info = getFloorSelectionInfo();
+      orderDraft.floorFee = info.fee;
+      orderDraft.floorAddressSuffix = info.addressSuffix;
       recalculateFormTotals();
       updateLiveNotesPreview();
     }
-    function handleCustomFloorInput(val) { orderDraft.floorFee = Math.max(0, Number(val || 0)); recalculateFormTotals(); updateLiveNotesPreview(); }
+
+    function handleFloorFeeChange(val) {
+      const customWrap = document.getElementById('custom-floor-fee-wrap');
+      if (val === 'custom') {
+        if (customWrap) customWrap.classList.remove('hidden');
+      } else {
+        if (customWrap) customWrap.classList.add('hidden');
+      }
+      const info = getFloorSelectionInfo();
+      orderDraft.floorFee = info.fee;
+      orderDraft.floorAddressSuffix = info.addressSuffix;
+      recalculateFormTotals();
+      updateLiveNotesPreview();
+    }
+
+    function handleCustomFloorInput(val) {
+      const info = getFloorSelectionInfo();
+      orderDraft.floorFee = Math.max(0, Number(val || 0));
+      orderDraft.floorAddressSuffix = info.addressSuffix;
+      recalculateFormTotals();
+      updateLiveNotesPreview();
+    }
+
+    function handleOldMachineRecycleChange(val) {
+      if (!orderDraft) orderDraft = {};
+      orderDraft.oldMachineRecycle = (val === '有') ? '有' : '無';
+      updateLiveNotesPreview();
+    }
     function handleManualTechSelect(val) { orderDraft.manualTech = val; renderTileSelectors(); }
 
     function handleAddressInput() {
@@ -2557,10 +2825,13 @@
       const box = document.getElementById('live-notes-preview-box');
       if (!box) return;
       const comboRes = calculateComboDiscount(orderDraft.leg, orderDraft.addons);
+      const flInfo = getFloorSelectionInfo();
       const tempObj = {
         tiles: [...orderDraft.tiles],
         shippingFee: orderDraft.shippingFee,
         floorFee: orderDraft.floorFee,
+        floorAddressSuffix: flInfo.addressSuffix,
+        oldMachineRecycle: document.getElementById('sel-old-machine-recycle')?.value || orderDraft.oldMachineRecycle || '無',
         notes: document.getElementById('in-notes')?.value || '',
         appliedCombos: comboRes.appliedNames,
         discountAmount: orderDraft.discountAmount,
@@ -2586,6 +2857,7 @@
       html += '<div style="display:flex; flex-wrap:wrap; align-items:flex-start; gap:6px; margin-bottom:4px;"><span style="font-weight:900; white-space:nowrap;">麻將顏色：</span>' + tilesChipsHtml + '</div>';
       if (comboNotes.length > 0) html += '<div style="margin-bottom:3px; font-weight:900; color:#15803D;">🎁 ' + escapeHtml(comboNotes.join('、')) + '</div>';
       if (discAmt > 0) html += '<div style="margin-bottom:3px; font-weight:900; color:#E11D48;">💰 折扣：-$' + discAmt.toLocaleString() + (discReason ? '（' + escapeHtml(discReason) + '）' : '') + '</div>';
+      html += '<div style="margin-bottom:3px; font-weight:900; color:#0F2B5B;">♻️ 舊機回收：' + escapeHtml(document.getElementById('sel-old-machine-recycle')?.value || orderDraft.oldMachineRecycle || '無') + '</div>';
       if (sf > 0) html += '<div style="margin-bottom:3px; font-weight:900;">🚛 運費+' + sf + '</div>';
       if (ff > 0) html += '<div style="margin-bottom:3px; font-weight:900;">🏢 樓層+' + ff + '</div>';
       if (redScheduleLine) html += '<div style="color:#DC2626; font-weight:900; margin-top:4px; padding-top:3px; border-top:1px dashed #FCA5A5;">' + escapeHtml(redScheduleLine) + '</div>';
@@ -2606,6 +2878,9 @@
       if (document.getElementById('in-order-source')) document.getElementById('in-order-source').value = '網路單';
       document.getElementById('sel-shipping-fee').value = '0';
       document.getElementById('sel-floor-fee').value = '0';
+      if (document.getElementById('chk-has-elevator')) document.getElementById('chk-has-elevator').checked = false;
+      if (document.getElementById('in-custom-floor-label')) document.getElementById('in-custom-floor-label').value = '';
+      if (document.getElementById('sel-old-machine-recycle')) document.getElementById('sel-old-machine-recycle').value = '無';
       document.getElementById('custom-floor-fee-wrap').classList.add('hidden');
       document.getElementById('in-custom-floor-fee').value = '0';
       document.getElementById('in-discount-amount').value = '0';
@@ -2724,6 +2999,8 @@
         comboDiscount: totals.comboRes.totalDiscount,
         shippingFee: totals.shipPrice,
         floorFee: totals.floorPrice,
+        floorAddressSuffix: getFloorSelectionInfo().addressSuffix,
+        oldMachineRecycle: document.getElementById('sel-old-machine-recycle')?.value || orderDraft.oldMachineRecycle || '無',
         payment: orderDraft.payment,
         paySurcharge: totals.paySurcharge,
         discountAmount: totals.manualDiscount,
@@ -2807,7 +3084,7 @@
     }
 
     function buildPrintablePaperHTML(o) {
-      const { tilePartsList, sf, ff, extraNote, comboNotes, discAmt, discReason, redScheduleLine } = buildStructuredNotes(o);
+      const { tilePartsList, sf, ff, oldMachineRecycle, floorSuffix, extraNote, comboNotes, discAmt, discReason, redScheduleLine } = buildStructuredNotes(o);
       const extraNoteHtml = extraNote ? '<div style="font-size:17px; font-weight:800; color:#111111; margin-bottom:6px; line-height:1.35;">' + escapeHtml(extraNote) + '</div>' : '';
 
       const pdfTileChips = tilePartsList.map(p =>
@@ -2820,6 +3097,7 @@
       const tileDualLineHtml = '<div style="display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px; margin-bottom:6px; font-size:18px;"><span style="font-weight:900; color:#111111; white-space:nowrap;">麻將顏色：</span>' + pdfTileChips + '</div>';
       const comboHtml = comboNotes.length > 0 ? '<div style="font-size:16px; font-weight:900; color:#15803D; margin-bottom:4px;">🎁 ' + escapeHtml(comboNotes.join('、')) + '</div>' : '';
       const discHtml = discAmt > 0 ? '<div style="font-size:16px; font-weight:900; color:#E11D48; margin-bottom:4px;">💰 折扣：-$' + discAmt.toLocaleString() + (discReason ? '（' + escapeHtml(discReason) + '）' : '') + '</div>' : '';
+      const recycleHtml = '<div style="font-size:17px; font-weight:900; color:#0F2B5B; margin-bottom:4px;">♻️ 舊機回收：' + escapeHtml(oldMachineRecycle || '無') + '</div>';
       const shipHtml = sf > 0 ? '<div style="font-size:17px; font-weight:900; color:#111111; margin-bottom:4px;">運費+' + sf + '</div>' : '';
       const floorHtml = ff > 0 ? '<div style="font-size:17px; font-weight:900; color:#111111; margin-bottom:4px;">樓層+' + ff + '</div>' : '';
       const bottomRedScheduleHtml = redScheduleLine ? '<div style="font-size:17px; font-weight:900; color:#DC2626; border-top:1.5px dashed #FCA5A5; padding-top:5px; margin-top:6px;">' + escapeHtml(redScheduleLine) + '</div>' : '';
@@ -2870,7 +3148,7 @@
             '</tr>' +
             '<tr>' +
               '<td style="border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:18px; font-weight:900; padding:9px 6px;">安裝地址</td>' +
-              '<td colspan="3" style="border:1.8px solid #111111; font-size:24px; font-weight:900; padding:8px 14px; line-height:1.3;">' + escapeHtml(o.address) + '</td>' +
+              '<td colspan="3" style="border:1.8px solid #111111; font-size:24px; font-weight:900; padding:8px 14px; line-height:1.3;">' + escapeHtml(appendFloorSuffixToAddress(o.address, floorSuffix)) + '</td>' +
             '</tr>' +
             '<tr>' +
               '<td style="border:1.8px solid #111111; background:#F8FAFC; text-align:center; font-size:18px; font-weight:900; padding:9px 6px;">配送時間</td>' +
@@ -2940,7 +3218,7 @@
                     '<td style="width:44px; border-right:1.8px solid #111111; background:#F8FAFC; text-align:center; vertical-align:middle; padding:10px 2px; font-size:19px; font-weight:900; line-height:2.0;">' + verticalStack('備註') + '</td>' +
                     '<td style="min-height:175px; padding:10px 14px; vertical-align:top; word-break:break-all;">' +
                       '<div style="display:flex; flex-direction:column; justify-content:space-between; min-height:155px;">' +
-                        '<div>' + extraNoteHtml + tileDualLineHtml + comboHtml + discHtml + shipHtml + floorHtml + '</div>' +
+                        '<div>' + extraNoteHtml + tileDualLineHtml + recycleHtml + comboHtml + discHtml + shipHtml + floorHtml + '</div>' +
                         bottomRedScheduleHtml +
                       '</div>' +
                     '</td>' +
@@ -3096,7 +3374,7 @@
       }
     }
 
-    // ==================== LINE 五角色與群組即時通知（串接最新 Apps Script） ====================
+    // ==================== LINE 五角色與分區群組即時通知（串接最新 Apps Script） ====================
     async function renderSlipBase64ForLine(order) {
       const container = document.createElement('div');
       container.style.cssText = 'position:fixed; top:0; left:-10000px; width:794px; background:#ffffff; z-index:99990; pointer-events:none;';
@@ -3359,7 +3637,10 @@
       if (document.getElementById('count-cancelled-orders')) document.getElementById('count-cancelled-orders').textContent = cancelledCount;
 
       const kw = (document.getElementById('order-search-input')?.value || '').trim().toLowerCase();
-      const filtered = orders.filter(o => {
+      const sourcePool = kw
+        ? Array.from(new Map([...orders, ...serverCustomerSearchCache].map(x => [x.id, x])).values())
+        : orders;
+      const filtered = sourcePool.filter(o => {
         const hasMissing = Array.isArray(o.missingAccessories) && o.missingAccessories.length > 0;
         const isCompleted = o.status === 'completed';
         const isCancelled = o.status === 'cancelled';
@@ -3418,7 +3699,7 @@
                   (isCancelled
                     ? '<span class="px-2 py-0.5 rounded text-[11px] font-black bg-slate-600 text-white">❌ 已取消 (' + escapeHtml(o.cancelledDate || '') + ')</span>'
                     : (isCompleted
-                        ? '<span class="px-2 py-0.5 rounded text-[11px] font-black bg-emerald-600 text-white">✅ 已完工 (' + escapeHtml(o.completedDate || '') + ')</span>'
+                        ? '<span class="px-2 py-0.5 rounded text-[11px] font-black bg-emerald-600 text-white">✅ 已完工 (' + escapeHtml(o.completedDate || '') + ')</span>' + (o.warrantyEndDate ? '<span class="px-2 py-0.5 rounded border text-[11px] font-black bg-teal-50 text-teal-800 border-teal-300">🛡️ 1年保固至 ' + escapeHtml(o.warrantyEndDate) + '</span>' : '')
                         : '<span class="px-2 py-0.5 rounded text-[11px] font-black bg-amber-100 text-amber-800">⏳ 待安裝</span>')) +
                 '</div>' +
                 (hasMissing
@@ -3839,6 +4120,221 @@
       showToast('✅ 已更新訂單 ' + newId + ' 的完整資料與規格！');
     }
 
+
+    // ==================== 師傅對帳系統計算與 Excel 匯出 ====================
+    function calcTechInstallFeeByAddress(address) {
+      const normAddr = String(address || '').trim().replace(/臺/g, '台');
+      // 排除：宜蘭、花蓮、台東、雲林、南投、苗栗、彰化、台中（不計此套標準裝機費）
+      const excludedCities = ['宜蘭', '花蓮', '台東', '雲林', '南投', '苗栗', '彰化', '台中'];
+      const excludedDists = [
+        '羅東', '蘇澳', '頭城', '礁溪', '壯圍', '員山', '冬山', '五結', '三星', '大同鄉', '南澳',
+        '北屯', '西屯', '南屯', '太平', '大里', '霧峰', '烏日', '豐原', '后里', '石岡', '東勢區', '和平區', '新社', '潭子', '大雅', '神岡', '大肚', '沙鹿', '龍井', '梧棲', '清水', '大甲', '外埔',
+        '員林', '和美', '鹿港', '溪湖', '二林', '田中', '北斗', '花壇', '芬園', '大村', '永靖', '社頭', '二水', '田尾', '埤頭', '芳苑', '大城', '竹塘', '溪州', '秀水', '福興', '線西', '伸港', '埔心', '埔鹽',
+        '草屯', '埔里', '竹山', '集集', '名間', '鹿谷', '中寮', '魚池', '國姓', '水里', '信義鄉', '仁愛鄉',
+        '斗六', '斗南', '虎尾', '西螺', '土庫', '北港', '古坑', '大埤', '莿桐', '林內', '二崙', '崙背', '麥寮', '東勢鄉', '褒忠', '臺西', '台西', '元長', '四湖', '口湖', '水林',
+        '頭份', '竹南', '後龍', '通霄', '苑裡', '卓蘭', '造橋', '西湖', '頭屋', '公館', '銅鑼', '三義', '大湖', '獅潭', '三灣', '南庄', '泰安'
+      ];
+      if (excludedCities.some(c => normAddr.includes(c)) || excludedDists.some(d => normAddr.includes(d))) {
+        return 0;
+      }
+      // 屏東 6000
+      const pingtungKeys = ['屏東', '潮州', '東港', '恆春', '萬丹', '長治', '麟洛', '九如', '里港', '鹽埔', '高樹', '萬巒', '內埔', '竹田', '新埤', '枋寮', '新園', '崁頂', '林邊', '南州', '佳冬', '車城', '滿州', '枋山'];
+      if (pingtungKeys.some(k => normAddr.includes(k))) return 6000;
+
+      // 高雄 5000
+      const kaohsiungKeys = ['高雄', '鳳山', '三民', '左營', '楠梓', '前鎮', '苓雅', '鼓山', '小港', '新興', '前金', '鹽埕', '旗津', '岡山', '橋頭', '燕巢', '田寮', '阿蓮', '路竹', '湖內', '茄萣', '永安', '彌陀', '梓官', '旗山', '美濃', '六龜', '甲仙', '杉林', '內門', '茂林', '桃源', '那瑪夏', '大寮', '林園', '仁武', '大社', '大樹', '鳥松'];
+      if (kaohsiungKeys.some(k => normAddr.includes(k))) return 5000;
+
+      // 桃園、雙北（台北／新北）、基隆 3000
+      const north3000Keys = [
+        '桃園', '中壢', '平鎮', '龍潭', '楊梅', '新屋', '觀音', '龜山', '八德', '大溪', '復興區', '大園', '蘆竹',
+        '台北', '松山', '信義區', '大安區', '中山區', '中正區', '大同區', '萬華', '文山', '南港', '內湖', '士林', '北投',
+        '新北', '淡水', '八里', '林口', '五股', '蘆洲', '泰山', '新莊', '三重', '板橋', '永和', '中和', '樹林', '鶯歌', '土城', '三峽', '新店', '三芝', '石門', '金山', '萬里', '汐止', '深坑', '石碇', '烏來', '坪林', '平溪', '瑞芳', '雙溪', '貢寮',
+        '基隆', '安樂', '暖暖', '七堵'
+      ];
+      if (north3000Keys.some(k => normAddr.includes(k))) return 3000;
+
+      // 其他全部 4000（如新竹、嘉義、台南等）
+      return 4000;
+    }
+
+    function calcChairAssemblyFee(chairModel) {
+      const ch = String(chairModel || '').trim();
+      if (!ch || ch === '無') return 0;
+      if (ch.includes('一號椅') || ch.includes('1號椅') || ch.includes('一般椅')) return 500;
+      if (ch.includes('二號椅') || ch.includes('2號椅')) return 1000;
+      if (ch.includes('六號椅') || ch.includes('6號椅')) return 1000;
+      return 0;
+    }
+
+    function getCompletedInstallerName(o) {
+      if (o.completedByTechName && String(o.completedByTechName).trim()) return String(o.completedByTechName).trim();
+      if (o.dispatchedToTechName && String(o.dispatchedToTechName).trim()) return String(o.dispatchedToTechName).trim();
+      return String(o.assignedTech || '').trim() || '未指定';
+    }
+
+    function exportTechReconciliationExcel(sourceMode) {
+      const { y, m, d } = getTodayParts();
+      const defaultYM = y + '-' + m;
+      const targetMonth = (sourceMode === 'admin' && document.getElementById('settlement-month-picker')?.value)
+        ? document.getElementById('settlement-month-picker').value
+        : defaultYM;
+
+      let periodMode = 'ALL';
+      if (sourceMode === 'admin') {
+        periodMode = document.getElementById('settlement-period-select')?.value || 'ALL';
+      } else if (sourceMode === 'admin_backend') {
+        periodMode = document.getElementById('admin-recon-period-select')?.value || 'ALL';
+      } else if (sourceMode === 'tech') {
+        // 師傅端自動依今日日期判斷上半月（1～15號）或下半月（16號～月底），若無單則自動帶出當月全部完工單
+        periodMode = Number(d) <= 15 ? 'H1' : 'H2';
+      }
+
+      const techFilter = (sourceMode === 'admin')
+        ? (document.getElementById('settlement-tech-select')?.value || 'ALL')
+        : 'ALL';
+
+      const matchMonthAndPeriod = (o, pMode) => {
+        if (o.status !== 'completed') return false;
+        const compDate = String(o.completedDate || o.date || '');
+        if (!compDate.startsWith(targetMonth)) return false;
+
+        if (sourceMode === 'tech' && currentUser && currentUser.role === 'tech') {
+          if (currentUser.techLevel === 'sub') {
+            const myName = (currentUser.name || '').trim();
+            const isMine = o.completedByTechId === currentUser.id ||
+              o.dispatchedToTechId === currentUser.id ||
+              (myName && getCompletedInstallerName(o) === myName);
+            if (!isMine) return false;
+          } else {
+            if (o.techKey !== (currentUser.techKey || 'ajie')) return false;
+          }
+        } else if (techFilter !== 'ALL') {
+          if (o.techKey !== techFilter) return false;
+        }
+
+        const dayNum = parseInt(compDate.slice(8, 10), 10) || 1;
+        if (pMode === 'H1') return dayNum >= 1 && dayNum <= 15;
+        if (pMode === 'H2') return dayNum >= 16 && dayNum <= 31;
+        return true;
+      };
+
+      let targetOrders = orders.filter(o => matchMonthAndPeriod(o, periodMode));
+      if (sourceMode === 'tech' && targetOrders.length === 0 && periodMode !== 'ALL') {
+        targetOrders = orders.filter(o => matchMonthAndPeriod(o, 'ALL'));
+        periodMode = 'ALL';
+      }
+
+      targetOrders.sort((a, b) => String(a.completedDate || a.date || '').localeCompare(String(b.completedDate || b.date || '')));
+
+      if (targetOrders.length === 0) {
+        showAlertModal('無可匯出的已完工訂單', '在所選月份（' + targetMonth + '）與結算區間內，尚無已點擊「確認安裝完成」的訂單紀錄。');
+        return;
+      }
+
+      let cashReceivableTotal = 0;
+      let installFeeTotal = 0;
+      let floorFeeTotal = 0;
+      let chairFeeTotal = 0;
+      let netRemitTotal = 0;
+
+      const dataRowsHtml = targetOrders.map(o => {
+        const dateVal = o.completedDate || o.date || '';
+        const isCash = String(o.payment || '').trim() === '現金';
+        const orderTotal = Number(o.total || 0);
+        // 應收金額：僅現金訂單計入師傅代收應收金額，非現金（轉帳/刷卡/分期）為 0（但仍列入計算扣抵抽成）
+        const cashReceivable = isCash ? orderTotal : 0;
+        const installFee = calcTechInstallFeeByAddress(o.address);
+        const floorFee = Number(o.floorFee || 0);
+        const chairFee = calcChairAssemblyFee(o.chairModel);
+        // 實繳金額 = 應收金額(現金) - 裝機費 - 樓層費 - 椅子組裝費
+        const netRemit = cashReceivable - installFee - floorFee - chairFee;
+        const installerName = getCompletedInstallerName(o);
+
+        cashReceivableTotal += cashReceivable;
+        installFeeTotal += installFee;
+        floorFeeTotal += floorFee;
+        chairFeeTotal += chairFee;
+        netRemitTotal += netRemit;
+
+        return (
+          '<tr>' +
+            '<td style="mso-number-format:\@;">' + escapeHtml(dateVal) + '</td>' +
+            '<td>' + escapeHtml(o.customerName || '') + '</td>' +
+            '<td style="mso-number-format:\@;">' + escapeHtml(o.phone || '') + '</td>' +
+            '<td>' + escapeHtml(o.address || '') + '</td>' +
+            '<td style="text-align:right;">' + cashReceivable + '</td>' +
+            '<td style="text-align:right;">' + installFee + '</td>' +
+            '<td style="text-align:right;">' + floorFee + '</td>' +
+            '<td style="text-align:right;">' + chairFee + '</td>' +
+            '<td style="text-align:right; font-weight:bold;">' + netRemit + '</td>' +
+            '<td>' + escapeHtml(installerName) + '</td>' +
+          '</tr>'
+        );
+      }).join('');
+
+      // 結帳總金額公式：應收金額(現金訂單總金額) - 裝機費(所有支付方式) - 樓層費(所有支付方式) - 椅子組裝費(所有支付方式)
+      const finalSettlementAmount = cashReceivableTotal - installFeeTotal - floorFeeTotal - chairFeeTotal;
+      const periodLabel = periodMode === 'H1' ? '1號至15號' : (periodMode === 'H2' ? '16號至月底' : '整月(1日至月底)');
+      const rowCount = targetOrders.length;
+      const lastDataExcelRow = rowCount + 1;
+      const sumExcelRow = rowCount + 2;
+
+      const excelHtml =
+        '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">' +
+        '<head><meta charset="UTF-8">' +
+        '<style>' +
+          'table { border-collapse: collapse; font-family: "Microsoft JhengHei", Arial, sans-serif; font-size: 11pt; }' +
+          'th { background-color: #0F2B5B; color: #FFFFFF; font-weight: bold; border: 1px solid #334155; padding: 8px 10px; text-align: center; }' +
+          'td { border: 1px solid #CBD5E1; padding: 6px 10px; }' +
+          '.sum-row td { background-color: #FEF3C7; font-weight: bold; border-top: 2px solid #0F2B5B; border-bottom: 2px solid #0F2B5B; }' +
+          '.final-row td { background-color: #DCFCE7; color: #14532D; font-weight: bold; font-size: 12pt; border: 2px solid #15803D; }' +
+        '</style></head><body>' +
+        '<table>' +
+          '<thead>' +
+            '<tr>' +
+              '<th>日期</th>' +
+              '<th>名字</th>' +
+              '<th>電話</th>' +
+              '<th>地址</th>' +
+              '<th>應收金額</th>' +
+              '<th>裝機費</th>' +
+              '<th>樓層費</th>' +
+              '<th>椅子組裝費</th>' +
+              '<th>實繳金額</th>' +
+              '<th>安裝師傅</th>' +
+            '</tr>' +
+          '</thead>' +
+          '<tbody>' +
+            dataRowsHtml +
+            '<tr class="sum-row">' +
+              '<td colspan="4" style="text-align:right;">小計（' + escapeHtml(targetMonth + ' ' + periodLabel) + '，共 ' + rowCount + ' 單）</td>' +
+              '<td style="text-align:right;" x:num="' + cashReceivableTotal + '" x:fmla="=SUM(E2:E' + lastDataExcelRow + ')">' + cashReceivableTotal + '</td>' +
+              '<td style="text-align:right;" x:num="' + installFeeTotal + '" x:fmla="=SUM(F2:F' + lastDataExcelRow + ')">' + installFeeTotal + '</td>' +
+              '<td style="text-align:right;" x:num="' + floorFeeTotal + '" x:fmla="=SUM(G2:G' + lastDataExcelRow + ')">' + floorFeeTotal + '</td>' +
+              '<td style="text-align:right;" x:num="' + chairFeeTotal + '" x:fmla="=SUM(H2:H' + lastDataExcelRow + ')">' + chairFeeTotal + '</td>' +
+              '<td style="text-align:right;" x:num="' + netRemitTotal + '" x:fmla="=SUM(I2:I' + lastDataExcelRow + ')">' + netRemitTotal + '</td>' +
+              '<td></td>' +
+            '</tr>' +
+            '<tr class="final-row">' +
+              '<td colspan="8" style="text-align:right;">應匯給老闆結帳總金額（應收現金總額 - 裝機費 - 樓層費 - 椅子組裝費）：</td>' +
+              '<td style="text-align:right;" x:num="' + finalSettlementAmount + '" x:fmla="=E' + sumExcelRow + '-F' + sumExcelRow + '-G' + sumExcelRow + '-H' + sumExcelRow + '">' + finalSettlementAmount + '</td>' +
+              '<td>NT$ ' + finalSettlementAmount.toLocaleString() + '</td>' +
+            '</tr>' +
+          '</tbody>' +
+        '</table></body></html>';
+
+      const blob = new Blob(['\uFEFF' + excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      const whoTag = (sourceMode === 'tech' && currentUser) ? ('_' + currentUser.name) : '';
+      a.download = 'Mr麻將_師傅對帳表_' + targetMonth + '_' + periodLabel + whoTag + '.xls';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('📊 已匯出對帳 Excel 表（結帳應匯金額：NT$ ' + finalSettlementAmount.toLocaleString() + '）');
+    }
+
     function exportAllOrdersCSV() {
       const headers = ['訂單編號', '建單日期', '月份分類', '顧客姓名', '電話', '安裝地址', '分區', '指派師傅', '狀態', '機型', '顏色', '款式', '桌腳', '麻將椅', '麻將顏色', '加購配件', '運費', '樓層費', '付款方式', '商品總額', '店家簽名', '備註'];
       const rows = orders.map(o => [
@@ -3936,47 +4432,47 @@
 
       renderMissingAdvanceReconciliation(targetMonth);
 
-      document.getElementById('tech-cash-settlement-cards').innerHTML = techs.map(t => {
-        const list = completedMonthOrders.filter(o => o.techKey === t.key);
-        const curCashOrders = list.filter(o => getDynamicFolderInfo(o, targetMonth, true).folderType === 'current' && o.payment === '現金');
-        const crossCashOrders = list.filter(o => getDynamicFolderInfo(o, targetMonth, true).folderType === 'cross' && o.payment === '現金');
-        const curCashSum = curCashOrders.reduce((s, o) => s + Number(o.total || 0), 0);
-        const crossCashSum = crossCashOrders.reduce((s, o) => s + Number(o.total || 0), 0);
-        const totalCash = curCashSum + crossCashSum;
-
-        return (
-          '<div class="rounded-2xl p-5 bg-gradient-to-br ' + t.bg + ' text-white shadow-md space-y-3">' +
-            '<div class="flex items-center justify-between"><span class="font-black text-base">🔧 ' + t.name + '</span><span class="px-2.5 py-0.5 rounded-full text-xs font-black ' + t.badge + '">總完工 ' + list.length + ' 台</span></div>' +
-            '<div><div class="text-xs text-slate-300">月底應繳回老闆現金總額</div><div class="text-3xl font-black text-[#FFC800]">NT$ ' + totalCash.toLocaleString() + '</div></div>' +
-            '<div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/15 text-xs">' +
-              '<div class="bg-white/10 rounded-xl p-2"><div class="text-slate-300">本月單現金（' + curCashOrders.length + ' 台）</div><div class="font-black text-sm text-amber-300">NT$ ' + curCashSum.toLocaleString() + '</div></div>' +
-              '<div class="bg-white/10 rounded-xl p-2"><div class="text-slate-300">跨月單現金（' + crossCashOrders.length + ' 台）</div><div class="font-black text-sm text-sky-300">NT$ ' + crossCashSum.toLocaleString() + '</div></div>' +
-            '</div>' +
-          '</div>'
-        );
-      }).join('');
-
       const adminNamesFromDir = authorizedUsersDirectory.filter(a => a.role !== 'tech').map(a => a.name);
       const signerNames = Array.from(new Set([...adminNamesFromDir, ...completedMonthOrders.map(o => o.storeSigner).filter(Boolean)]));
 
-      document.getElementById('sales-performance-tbody').innerHTML = signerNames.map(sName => {
+      let grandCurUnits = 0;
+      let grandCrossUnits = 0;
+      let grandSalesRevenue = 0;
+
+      const salesRowsHtml = signerNames.map(sName => {
         const myOrders = completedMonthOrders.filter(o => o.storeSigner === sName);
         const curList = myOrders.filter(o => getDynamicFolderInfo(o, targetMonth, true).folderType === 'current');
         const crossList = myOrders.filter(o => getDynamicFolderInfo(o, targetMonth, true).folderType === 'cross');
         const curRev = curList.reduce((s, o) => s + Number(o.total || 0), 0);
         const crossRev = crossList.reduce((s, o) => s + Number(o.total || 0), 0);
+        const personTotalRev = curRev + crossRev;
+
+        grandCurUnits += curList.length;
+        grandCrossUnits += crossList.length;
+        grandSalesRevenue += personTotalRev;
 
         return (
           '<tr class="hover:bg-slate-50">' +
             '<td class="py-2.5 px-3 font-black text-[#0F2B5B]">' + escapeHtml(sName) + '</td>' +
-            '<td class="py-2.5 px-3 text-center font-bold">' + curList.length + ' 台</td>' +
-            '<td class="py-2.5 px-3 text-right font-black text-amber-700">NT$ ' + curRev.toLocaleString() + '</td>' +
-            '<td class="py-2.5 px-3 text-center font-bold">' + crossList.length + ' 台</td>' +
-            '<td class="py-2.5 px-3 text-right font-black text-indigo-700">NT$ ' + crossRev.toLocaleString() + '</td>' +
-            '<td class="py-2.5 px-3 text-right font-black text-slate-900">NT$ ' + (curRev + crossRev).toLocaleString() + '</td>' +
+            '<td class="py-2.5 px-3 text-center font-black text-amber-700">' + curList.length + ' 台</td>' +
+            '<td class="py-2.5 px-3 text-center font-black text-indigo-700">' + crossList.length + ' 台</td>' +
+            '<td class="py-2.5 px-3 text-right font-black text-slate-900">NT$ ' + personTotalRev.toLocaleString() + '</td>' +
           '</tr>'
         );
       }).join('');
+
+      const totalUnitsAllSales = grandCurUnits + grandCrossUnits;
+      const salesSummaryFooterRow =
+        '<tr class="bg-amber-50 border-t-2 border-[#0F2B5B] font-black">' +
+          '<td class="py-3 px-3 text-[#0F2B5B]">所有業務員總業績統計（共 ' + totalUnitsAllSales + ' 台）</td>' +
+          '<td class="py-3 px-3 text-center text-amber-800">' + grandCurUnits + ' 台</td>' +
+          '<td class="py-3 px-3 text-center text-indigo-800">' + grandCrossUnits + ' 台</td>' +
+          '<td class="py-3 px-3 text-right text-base text-[#0F2B5B] bg-[#FFC800]/40">NT$ ' + grandSalesRevenue.toLocaleString() + '</td>' +
+        '</tr>';
+
+      document.getElementById('sales-performance-tbody').innerHTML =
+        (salesRowsHtml || '<tr><td colspan="4" class="py-6 text-center text-slate-400 font-bold">此月份尚無已完工的業務員業績紀錄</td></tr>') +
+        salesSummaryFooterRow;
 
       const createdMonthOrders = orders.filter(o => (o.date || '').startsWith(targetMonth));
       const countByDateMap = {};
@@ -4075,12 +4571,41 @@
     }
 
     // ==================== 師傅專屬作業區 ====================
+    function getMergedTechDirectory() {
+      const fallbackSubTechs = [
+        { uid: 'sub_awei_ajie', name: '阿瑋', role: 'tech', techKey: 'ajie', techLevel: 'sub' },
+        { uid: 'sub_aji_ajie', name: '阿吉', role: 'tech', techKey: 'ajie', techLevel: 'sub' }
+      ];
+      const merged = [...authorizedUsersDirectory];
+      fallbackSubTechs.forEach(fb => {
+        const exists = merged.some(u =>
+          u.uid === fb.uid ||
+          (u.name && u.name.trim() === fb.name && (u.techKey || 'ajie') === fb.techKey)
+        );
+        if (!exists) merged.push(fb);
+      });
+      return merged;
+    }
+
+    function isOrderDispatchedToCurrentTech(o, user) {
+      if (!o || !user || user.role !== 'tech') return false;
+      if (o.status === 'completed' || o.status === 'cancelled') return false;
+      if (user.techLevel !== 'sub') return !!o.dispatchedToTechId;
+      if (o.dispatchedToTechId === user.id) return true;
+      const myName = (user.name || '').trim();
+      if (myName === '阿瑋' && o.dispatchedToTechId === 'sub_awei_ajie') return true;
+      if (myName === '阿吉' && o.dispatchedToTechId === 'sub_aji_ajie') return true;
+      return false;
+    }
+
     function renderTechWorkspace() {
       if (!currentUser || currentUser.role !== 'tech') return;
       const myTechKey = currentUser.techKey || 'ajie';
       const isSubTech = currentUser.techLevel === 'sub';
+      const stockSec = document.getElementById('tech-tiles-stock-section');
+      if (stockSec) stockSec.classList.toggle('hidden', isSubTech);
       const myPending = isSubTech
-        ? orders.filter(o => o.status !== 'completed' && o.status !== 'cancelled' && o.dispatchedToTechId === currentUser.id)
+        ? orders.filter(o => isOrderDispatchedToCurrentTech(o, currentUser))
         : orders.filter(o => o.status !== 'completed' && o.status !== 'cancelled' && o.techKey === myTechKey);
       document.getElementById('nav-tech-count').textContent = myPending.length;
 
@@ -4119,10 +4644,26 @@
         '</button>'
       ).join('');
 
+      const ajieBar = document.getElementById('tech-ajie-controls-bar');
+      if (ajieBar) {
+        const showAjieBar = !isSubTech && myTechKey === 'ajie';
+        ajieBar.classList.toggle('hidden', !showAjieBar);
+      }
+      const payFilterVal = (!isSubTech && myTechKey === 'ajie')
+        ? (document.getElementById('tech-payment-filter-select')?.value || 'ALL')
+        : 'ALL';
       const kw = (document.getElementById('tech-order-search-input')?.value || '').trim().toLowerCase();
-      const visiblePending = kw
-        ? myPending.filter(o => [o.customerName, o.address, o.phone, o.id].join(' ').toLowerCase().includes(kw))
-        : myPending;
+      const visiblePending = myPending.filter(o => {
+        if (!isSubTech && myTechKey === 'ajie' && techSubRegionFilter !== 'ALL') {
+          if ((o.subRegion || '北區') !== techSubRegionFilter) return false;
+        }
+        if (payFilterVal !== 'ALL' && (o.payment || '') !== payFilterVal) return false;
+        if (kw) {
+          const hay = [o.customerName, o.address, o.phone, o.id].join(' ').toLowerCase().includes(kw);
+          if (!hay) return false;
+        }
+        return true;
+      });
 
       const todayOrders = isSubTech ? visiblePending : visiblePending.filter(o => !!o.isTodayInstall);
       const todayTitleEl = document.getElementById('tech-today-section-title');
@@ -4180,6 +4721,50 @@
       }
     }
 
+    let techSubRegionFilter = 'ALL';
+    function setTechSubRegionFilter(subReg) {
+      techSubRegionFilter = subReg || 'ALL';
+      ['ALL', '北區', '南區'].forEach(k => {
+        const btn = document.getElementById('tech-subreg-btn-' + k);
+        if (!btn) return;
+        btn.className = (k === techSubRegionFilter)
+          ? 'px-3 py-1.5 rounded-xl text-xs font-black bg-[#0F2B5B] text-[#FFC800]'
+          : 'px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700 hover:bg-amber-50';
+      });
+      renderTechWorkspace();
+    }
+
+    async function techQuickSwitchPayment(orderId, newPay) {
+      const o = orders.find(x => x.id === orderId);
+      if (!o || !newPay || o.payment === newPay) return;
+      const oldPay = o.payment || '現金';
+      const oldSur = oldPay === '刷卡' ? cardSurcharge : (oldPay === '分期' ? installmentSurcharge : 0);
+      const newSur = newPay === '刷卡' ? cardSurcharge : (newPay === '分期' ? installmentSurcharge : 0);
+      const baseWithoutSur = Math.max(0, Number(o.total || 0) - oldSur);
+      const nextTotal = Math.max(0, baseWithoutSur + newSur);
+      o.payment = newPay;
+      o.paySurcharge = newSur;
+      o.total = nextTotal;
+      await persistOrdersAndSync(o, false);
+      renderTechWorkspace();
+      showToast('💳 已將 ' + (o.customerName || orderId) + ' 付款方式切換為【' + newPay + '】（總額 NT$ ' + nextTotal.toLocaleString() + '）');
+    }
+
+    async function subTechReturnDispatchOrder(orderId) {
+      const o = orders.find(x => x.id === orderId);
+      if (!o) return;
+      openConfirmModal('↩️ 退回派單', '確定將「' + (o.customerName || '顧客') + '（' + orderId + '）」退回給派單師傅嗎？', '確認退回派單', 'bg-amber-600 text-white hover:bg-amber-700', async () => {
+        const target = orders.find(x => x.id === orderId);
+        if (!target) return;
+        target.dispatchedToTechId = '';
+        target.dispatchedToTechName = '';
+        target.isTodayInstall = false;
+        await persistOrdersAndSync(target, false);
+        renderTechWorkspace();
+        showToast('↩️ 已退回派單：' + (target.customerName || orderId));
+      });
+    }
+
     function clearTechSearch() {
       const inp = document.getElementById('tech-order-search-input');
       if (inp) inp.value = '';
@@ -4206,7 +4791,8 @@
       if (!o || !sel) return;
       const targetId = sel.value;
       if (!targetId) { showToast('請先選擇要派發的師傅'); return; }
-      const targetAcc = authorizedUsersDirectory.find(a => a.uid === targetId);
+      const mergedUsers = getMergedTechDirectory();
+      const targetAcc = mergedUsers.find(a => a.uid === targetId);
       if (!targetAcc) return;
       const { y, m, d } = getTodayParts();
       o.dispatchedToTechId = targetAcc.uid;
@@ -4235,7 +4821,14 @@
       const isCash = o.payment === '現金';
       const isToday = !!o.isTodayInstall;
       const isSubTech = currentUser && currentUser.techLevel === 'sub';
-      const subTechCandidates = authorizedUsersDirectory.filter(a => a.role === 'tech' && a.uid !== (currentUser && currentUser.id) && a.techLevel === 'sub');
+      const myTechKey = (currentUser && currentUser.techKey) || 'ajie';
+      const mergedUsers = getMergedTechDirectory();
+      const subTechCandidates = mergedUsers.filter(a =>
+        a.role === 'tech' &&
+        a.uid !== (currentUser && currentUser.id) &&
+        a.techLevel === 'sub' &&
+        (!a.techKey || a.techKey === myTechKey)
+      );
       const dispSelId = 'disp-sel-' + (inTodaySection ? 'today-' : 'reg-') + o.id.replace(/[^a-zA-Z0-9_-]/g, '_');
 
       let dispatchBlockHtml = '';
@@ -4246,8 +4839,10 @@
               '<span class="font-black text-indigo-900">📤 已配發給師傅：' + escapeHtml(o.dispatchedToTechName) + '</span>' +
               '<button type="button" onclick="recallDispatchedOrder(\'' + escapeHtml(o.id) + '\')" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-300 text-indigo-700 font-black hover:bg-indigo-100">收回派單</button>' +
             '</div>';
-        } else if (subTechCandidates.length > 0) {
-          const opts = '<option value="">-- 選擇其他師傅派單 --</option>' + subTechCandidates.map(st => '<option value="' + escapeHtml(st.uid) + '">' + escapeHtml(st.name) + '</option>').join('');
+        } else {
+          const opts = subTechCandidates.length > 0
+            ? ('<option value="">-- 選擇其他師傅派單 --</option>' + subTechCandidates.map(st => '<option value="' + escapeHtml(st.uid) + '">' + escapeHtml(st.name) + '</option>').join(''))
+            : '<option value="">（尚未在 mr_mahjong_users 設定其他師傅）</option>';
           dispatchBlockHtml =
             '<div class="flex items-center gap-1.5">' +
               '<select id="' + dispSelId + '" class="flex-1 min-w-0 px-2.5 py-2 rounded-xl border border-indigo-300 text-xs font-black bg-indigo-50/60 text-[#0F2B5B]">' + opts + '</select>' +
@@ -4258,6 +4853,9 @@
         dispatchBlockHtml = '<div class="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-black text-indigo-800">📤 由師傅【' + escapeHtml(o.dispatchedByTechName) + '】當日配發（' + escapeHtml(o.dispatchedDate || '') + '）</div>';
       }
 
+      const floorFeeVal = Number(o.floorFee || 0);
+      const notesDisplay = o.notes ? escapeHtml(o.notes) : '（無備註）';
+
       return (
         '<div class="rounded-2xl border-2 border-slate-200 p-4 space-y-3 bg-slate-50/40">' +
           '<div class="flex items-center justify-between">' +
@@ -4267,33 +4865,62 @@
           '<div class="flex items-baseline justify-between"><span class="text-lg font-black text-slate-900">' + escapeHtml(o.customerName) + '</span><a href="tel:' + escapeHtml(o.phone) + '" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-black">📞 撥號 ' + escapeHtml(o.phone) + '</a></div>' +
           '<div class="flex items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-slate-200"><span class="text-xs sm:text-sm font-bold text-slate-800">📍 ' + escapeHtml(o.address) + '</span><a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(o.address) + '" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-black shrink-0">導航</a></div>' +
           '<div class="text-xs font-bold text-slate-700 space-y-1">' +
-            '<div>🀄 機型規格：' + escapeHtml(o.model) + ' / ' + escapeHtml(o.color) + ' / ' + escapeHtml(o.style) + ' / ' + escapeHtml(o.leg) + '</div>' +
-            '<div>🎲 麻將顏色：' + escapeHtml(getOrderTilesArray(o).map(t => t || '未選擇').join(' ／ ')) + '</div>' +
-            (formatOrderAddonsDisplay(o) ? '<div>➕ 加購配件：' + escapeHtml(formatOrderAddonsDisplay(o)) + '</div>' : '') +
-            (o.notes ? '<div class="text-amber-800 bg-amber-50 p-2 rounded-lg">備註：' + escapeHtml(o.notes) + '</div>' : '') +
+            '<div class="text-amber-900 bg-amber-50 p-2 rounded-lg border border-amber-200">📝 備註：' + notesDisplay + '</div>' +
+            '<div class="text-slate-600">🏢 樓層費：NT$ ' + floorFeeVal.toLocaleString() + '</div>' +
           '</div>' +
-          '<div class="flex items-center justify-between bg-[#0F2B5B] text-white px-3 py-2 rounded-xl"><span class="text-xs font-bold">' + escapeHtml(o.payment) + (isCash ? '（現場代收現金）' : '（門市入帳）') + '</span><span class="text-base font-black text-[#FFC800]">NT$ ' + Number(o.total || 0).toLocaleString() + '</span></div>' +
-          (Array.isArray(o.missingAccessories) && o.missingAccessories.length > 0 ? '<div class="text-xs font-black text-rose-700 bg-rose-50 border border-rose-300 px-2.5 py-1.5 rounded-xl">⚠️ 已登記缺件（待管理員補寄）：' + escapeHtml(o.missingAccessories.join('、')) + '</div>' : '') +
-          '<div class="space-y-2">' +
-            dispatchBlockHtml +
-            (!isSubTech ? '<button type="button" onclick="toggleTechTodayInstall(\'' + escapeHtml(o.id) + '\', ' + (!inTodaySection) + ')" class="w-full py-2 rounded-xl font-black text-xs sm:text-sm transition ' + (isToday ? (inTodaySection ? 'bg-slate-200 hover:bg-slate-300 text-slate-700' : 'bg-sky-100 hover:bg-sky-200 text-[#0F2B5B] border border-sky-400') : 'bg-[#0F2B5B] hover:opacity-95 text-[#FFC800]') + '">' + (isToday ? (inTodaySection ? '↩️ 移出當日安裝訂單' : '✅ 已加入當日安裝（點擊移出）') : '📅 加入當日安裝訂單（跳至上方）') + '</button>' : '') +
-            '<button type="button" onclick="saveOrderPhotoToAlbum(\'' + escapeHtml(o.id) + '\')" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black text-xs sm:text-sm">🖼️ 儲存照片（存入相簿）</button>' +
-            '<div class="flex gap-2">' +
-              '<button type="button" onclick="openTechModifyModal(\'' + escapeHtml(o.id) + '\')" class="flex-1 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-[#0F2B5B] border border-amber-400 font-black text-xs sm:text-sm">✏️ 修改客戶訂購 / 缺件登記</button>' +
-              '<button type="button" onclick="techMarkCompleted(\'' + escapeHtml(o.id) + '\')" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow">✅ 確認安裝完成</button>' +
+          '<div class="flex items-center justify-between gap-2 bg-[#0F2B5B] text-white px-3 py-2 rounded-xl">' +
+            '<div class="flex items-center gap-1.5">' +
+              '<span class="text-xs font-bold">' + escapeHtml(o.payment) + (isCash ? '（現場代收現金）' : '（門市入帳）') + '</span>' +
+              ((!isSubTech && myTechKey === 'ajie')
+                ? '<select aria-label="切換付款方式" onchange="techQuickSwitchPayment(\'' + escapeHtml(o.id) + '\', this.value)" class="px-2 py-0.5 rounded-lg bg-white text-[#0F2B5B] text-xs font-black">' +
+                    ['現金', '銀行轉帳', '刷卡', '分期'].map(p => '<option value="' + p + '" ' + (o.payment === p ? 'selected' : '') + '>' + p + '</option>').join('') +
+                  '</select>'
+                : '') +
             '</div>' +
+            '<span class="text-base font-black text-[#FFC800]">NT$ ' + Number(o.total || 0).toLocaleString() + '</span>' +
           '</div>' +
+          (Array.isArray(o.missingAccessories) && o.missingAccessories.length > 0 ? '<div class="text-xs font-black text-rose-700 bg-rose-50 border border-rose-300 px-2.5 py-1.5 rounded-xl">⚠️ 已登記缺件（待管理員補寄）：' + escapeHtml(o.missingAccessories.join('、')) + '</div>' : '') +
+          (isSubTech
+            ? ('<div class="space-y-2">' +
+                '<details class="bg-white rounded-xl p-2.5 border border-rose-200" open>' +
+                  '<summary class="text-xs font-black text-rose-800 cursor-pointer select-none">📦 缺件選擇</summary>' +
+                  '<div class="flex flex-wrap gap-1.5 mt-2">' +
+                    [...getAllKnownStdAccessories(o), ...(Array.isArray(o.addons) ? o.addons : [])].map(acc => {
+                      const missArr = Array.isArray(o.missingAccessories) ? o.missingAccessories : [];
+                      const isMiss = missArr.includes(acc);
+                      return '<label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer ' + (isMiss ? 'bg-rose-100 border-rose-400 text-rose-800' : 'bg-slate-50 border-slate-200 text-slate-700') + '"><input type="checkbox" ' + (isMiss ? 'checked' : '') + ' onchange="toggleMissingAccessory(\'' + escapeHtml(o.id) + '\', \'' + escapeHtml(acc) + '\')" class="accent-rose-600" /><span>' + escapeHtml(acc) + '</span></label>';
+                    }).join('') +
+                  '</div>' +
+                '</details>' +
+                '<div class="grid grid-cols-2 gap-2">' +
+                  '<button type="button" onclick="openOrderPreviewModal(\'' + escapeHtml(o.id) + '\')" class="py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black text-xs sm:text-sm">📄 預覽出貨單</button>' +
+                  '<button type="button" onclick="subTechReturnDispatchOrder(\'' + escapeHtml(o.id) + '\')" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-[#0F2B5B] border border-[#0F2B5B] font-black text-xs sm:text-sm">↩️ 退回派單</button>' +
+                '</div>' +
+              '</div>')
+            : ('<div class="space-y-2">' +
+                dispatchBlockHtml +
+                '<button type="button" onclick="toggleTechTodayInstall(\'' + escapeHtml(o.id) + '\', ' + (!inTodaySection) + ')" class="w-full py-2 rounded-xl font-black text-xs sm:text-sm transition ' + (isToday ? (inTodaySection ? 'bg-slate-200 hover:bg-slate-300 text-slate-700' : 'bg-sky-100 hover:bg-sky-200 text-[#0F2B5B] border border-sky-400') : 'bg-[#0F2B5B] hover:opacity-95 text-[#FFC800]') + '">' + (isToday ? (inTodaySection ? '↩️ 移出當日安裝訂單' : '✅ 已加入當日安裝（點擊移出）') : '📅 加入當日安裝訂單（跳至上方）') + '</button>' +
+                '<button type="button" onclick="openOrderPreviewModal(\'' + escapeHtml(o.id) + '\')" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black text-xs sm:text-sm">📄 預覽出貨單</button>' +
+                '<div class="flex gap-2">' +
+                  '<button type="button" onclick="openTechModifyModal(\'' + escapeHtml(o.id) + '\')" class="flex-1 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-[#0F2B5B] border border-amber-400 font-black text-xs sm:text-sm">✏️ 修改客戶訂購 / 樓層費 / 缺件</button>' +
+                  '<button type="button" onclick="techMarkCompleted(\'' + escapeHtml(o.id) + '\')" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow">✅ 確認安裝完成</button>' +
+                '</div>' +
+              '</div>')) +
         '</div>'
       );
     }
 
     async function toggleTechTileStock(idx) {
-      if (!currentUser || currentUser.role !== 'tech') return;
-      const key = currentUser.techKey;
+      if (!currentUser || currentUser.role !== 'tech' || currentUser.techLevel === 'sub') return;
+      const key = currentUser.techKey || 'ajie';
+      if (!Array.isArray(techTilesMap[key])) {
+        techTilesMap[key] = JSON.parse(JSON.stringify(DEFAULT_TILES_23));
+      }
+      if (!techTilesMap[key][idx]) return;
       techTilesMap[key][idx].inStock = !techTilesMap[key][idx].inStock;
       await syncMetaToFirebase();
       renderTechWorkspace();
-      showToast('已更新隨車麻將顏色庫存並同步至門市！');
+      showToast('已更新麻將顏色庫存並同步至門市！');
     }
 
     let techEditingOrderId = null;
@@ -4326,6 +4953,14 @@
           '<div class="flex items-center justify-between"><span class="text-xs font-black text-slate-500">🔒 客戶基本資料（僅供檢視，師傅不可修改）</span><span class="font-mono text-xs font-black text-[#0F2B5B]">' + escapeHtml(o.id) + '</span></div>' +
           '<div class="text-sm font-black text-slate-900">姓名：' + escapeHtml(o.customerName) + ' ｜ 電話：' + escapeHtml(o.phone) + '</div>' +
           '<div class="text-xs font-bold text-slate-700">地址：' + escapeHtml(o.address) + '</div>' +
+        '</div>' +
+        '<div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 space-y-1.5">' +
+          '<label class="block text-xs font-black text-[#0F2B5B]">🏢 樓層費更改（NT$）</label>' +
+          '<input id="tm-floor-fee" type="number" min="0" step="100" value="' + Number(o.floorFee || 0) + '" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-black text-sm bg-white" />' +
+        '</div>' +
+        '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">' +
+          '<label class="block text-xs font-black text-[#0F2B5B]">♻️ 舊機回收</label>' +
+          '<select id="tm-old-machine-recycle" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-black text-sm bg-white"><option value="無" ' + ((o.oldMachineRecycle || '無') === '無' ? 'selected' : '') + '>無</option><option value="有" ' + ((o.oldMachineRecycle || '無') === '有' ? 'selected' : '') + '>有</option></select>' +
         '</div>' +
         '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
           '<div><label class="block text-xs font-black mb-1">機型</label><select id="tm-model" class="w-full px-3 py-2 rounded-xl border font-bold bg-white">' + modelOpts + '</select></div>' +
@@ -4392,7 +5027,7 @@
       const adPrice = addonsList.reduce((sum, n) => sum + Number(catalog.addons.find(x => x.name === n)?.price || 0) * getAddonQty(n, addonsList, qtyMap), 0);
       const comboRes = calculateComboDiscount(selLeg, addonsList);
       const shipPrice = Number(orig.shippingFee || 0);
-      const floorPrice = Number(orig.floorFee || 0);
+      const floorPrice = Math.max(0, Number(document.getElementById('tm-floor-fee')?.value ?? orig.floorFee ?? 0));
       const paySur = orig.payment === '刷卡' ? cardSurcharge : (orig.payment === '分期' ? installmentSurcharge : 0);
       const discAmt = Number(orig.discountAmount || 0);
 
@@ -4401,8 +5036,12 @@
       const part2 = shipPrice + floorPrice;
       const formulaStr = part1.toLocaleString() + ' + ' + part2.toLocaleString() + ' = ' + newTotal.toLocaleString();
 
+      const fallbackRegionInfo = detectRegionAndTech(orig.address);
       const updatedOrder = {
         ...orig,
+        techKey: orig.techKey || fallbackRegionInfo.techKey,
+        assignedTech: orig.assignedTech || fallbackRegionInfo.assignedTech,
+        subRegion: orig.subRegion || fallbackRegionInfo.subRegion,
         customerName: orig.customerName,
         phone: orig.phone,
         address: orig.address,
@@ -4421,6 +5060,8 @@
         timeSlots: selSlots,
         installTime: document.getElementById('tm-install-time').value,
         installEndTime: document.getElementById('tm-install-end-time').value,
+        floorFee: floorPrice,
+        oldMachineRecycle: document.getElementById('tm-old-machine-recycle')?.value || orig.oldMachineRecycle || '無',
         missingAccessories: selMissing,
         notes: document.getElementById('tm-notes').value.trim(),
         total: newTotal,
@@ -4434,7 +5075,7 @@
       if (gdriveWebhookUrl) {
         sendLineFiveRoleNotify('tech_edited_order', updatedOrder, false);
       }
-      showToast(selMissing.length > 0 ? '✅ 已更新訂購資訊並登記缺件（' + selMissing.length + ' 項），管理員將收到補寄通知！' : '✅ 已更新客人訂購資訊並發送 LINE 通知！');
+      showToast(selMissing.length > 0 ? '✅ 已更新訂購資訊與登記缺件（' + selMissing.length + ' 項），管理員將收到補寄通知！' : '✅ 已更新客人訂購資訊與樓層費並發送 LINE 通知！');
     }
 
     function techMarkCompleted(orderId) {
@@ -4444,7 +5085,21 @@
         const o = orders.find(x => x.id === orderId);
         if (!o) return;
         const { y, m, d } = getTodayParts();
-        o.status = 'completed'; o.isTodayInstall = false; o.completedDate = y + '-' + m + '-' + d;
+        const compStr = y + '-' + m + '-' + d;
+        const expDate = new Date(Number(y) + 1, Number(m) - 1, Number(d));
+        const expStr = String(expDate.getFullYear()) + '-' +
+          String(expDate.getMonth() + 1).padStart(2, '0') + '-' +
+          String(expDate.getDate()).padStart(2, '0');
+        o.status = 'completed';
+        o.isTodayInstall = false;
+        o.completedDate = compStr;
+        o.warrantyYears = 1;
+        o.warrantyStartDate = compStr;
+        o.warrantyEndDate = expStr;
+        if (currentUser && currentUser.name) {
+          o.completedByTechId = currentUser.id || '';
+          o.completedByTechName = currentUser.name;
+        }
         await persistOrdersAndSync(o, false);
         renderTechWorkspace();
         showToast('🎉 已確認安裝完成，訂單已自動歸入管理系統「歷史訂單」！');
@@ -4687,6 +5342,9 @@
       document.documentElement.setAttribute('data-device', mode);
       syncStickyHeaderOffset();
     }
+    document.addEventListener('pointerdown', () => { unlockAudioContextIfNeeded(); }, { passive: true });
+    document.addEventListener('keydown', () => { unlockAudioContextIfNeeded(); }, { passive: true });
+
     window.addEventListener('resize', updateResponsiveDeviceLayout);
 
     window.addEventListener('DOMContentLoaded', () => {
