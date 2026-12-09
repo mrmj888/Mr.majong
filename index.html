@@ -1211,6 +1211,10 @@
               <h3 id="tech-today-section-title" class="text-base sm:text-lg font-black text-emerald-800">📅 當日安裝訂單</h3>
               <span id="tech-today-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-800">0 單</span>
             </div>
+            <div id="tech-today-download-bar" class="hidden flex flex-wrap items-center gap-2">
+              <button type="button" onclick="downloadTodayOrderImages()"
+                class="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">⬇️ 全部下載圖片</button>
+            </div>
             <span id="tech-today-section-hint" class="text-xs font-bold text-slate-500">於下方待安裝訂單點擊「📅 加入當日安裝」即可加入此區</span>
           </div>
           <div id="tech-today-orders-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
@@ -3457,6 +3461,7 @@
     }
 
     let currentPhotoSaveData = { dataUrl: '', blob: null, fileName: '' };
+    let currentTodayOrderIds = [];
 
     function triggerPhotoModalShare() {
       const { blob, fileName } = currentPhotoSaveData;
@@ -3495,46 +3500,181 @@
       if (blob) setTimeout(() => URL.revokeObjectURL(url), 15000);
     }
 
-    async function exportOrderAsImage(orderId) {
-      const order = orders.find(x => x.id === orderId);
-      if (!order) return;
-
-      const overlay = document.createElement('div');
-      overlay.style.cssText = 'position:fixed; inset:0; background:rgba(15,43,91,0.78); z-index:99999; display:flex; align-items:center; justify-content:center; color:#ffffff; padding:16px;';
-      overlay.innerHTML = '<div style="background:#0F2B5B; border:2px solid #FFC800; padding:22px 28px; border-radius:16px; text-align:center;"><div style="font-size:16px; font-weight:900; color:#FFC800; margin-bottom:6px;">正在產生滿版 A4 出貨單照片...</div><div style="font-size:12px; color:#e2e8f0;">自動適配 A4 比例，手機可長按存入相簿或傳 LINE</div></div>';
-
+    // 產生單張出貨單圖片（A4 JPG），回傳 { dataUrl, blob, fileName }
+    async function renderOrderImageFile(order) {
       const container = document.createElement('div');
       container.style.cssText = 'position:fixed; top:0; left:-10000px; width:794px; background:#ffffff; z-index:99990; pointer-events:none;';
       container.innerHTML = buildPrintablePaperHTML(order);
-
       document.body.appendChild(container);
-      document.body.appendChild(overlay);
-
       try {
         if (document.fonts && document.fonts.ready) await document.fonts.ready;
         await new Promise(resolve => setTimeout(resolve, 250));
         const actualHeight = Math.max(1123, container.scrollHeight + 16);
-
         const srcCanvas = await window.html2canvas(container, { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: 794, height: actualHeight, windowWidth: 794, windowHeight: actualHeight });
         const a4Canvas = buildA4CanvasFromSrc(srcCanvas);
         const safeName = (order.customerName || '顧客').replace(/[\/:*?"<>|]/g, '');
         const fileName = '麻將先生出貨單_' + order.id + '_' + safeName + '.jpg';
         const dataUrl = a4Canvas.toDataURL('image/jpeg', 0.95);
         const blob = await new Promise(res => a4Canvas.toBlob(res, 'image/jpeg', 0.95));
+        return { dataUrl, blob, fileName };
+      } finally {
+        if (container.parentNode) container.parentNode.removeChild(container);
+      }
+    }
 
-        currentPhotoSaveData = { dataUrl, blob, fileName };
-        document.getElementById('photo-save-modal-img').src = dataUrl;
+    // LINE／Facebook／Instagram 內建瀏覽器通常會擋下載；只有這種情況才退回原本的「長按存圖」視窗
+    function canDirectDownload() {
+      return !/Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent || '');
+    }
+
+    // 直接把檔案存到裝置（電腦會進「下載」資料夾，不會跳出任何視窗）
+    function saveBlobToDevice(blob, fileName) {
+      const href = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = href; link.download = fileName; link.style.display = 'none';
+      document.body.appendChild(link); link.click(); document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(href), 10000);
+    }
+
+    function showBusyOverlay(text) {
+      const ov = document.createElement('div');
+      ov.style.cssText = 'position:fixed; inset:0; background:rgba(15,43,91,0.78); z-index:99999; display:flex; align-items:center; justify-content:center; color:#fff;';
+      const box = document.createElement('div');
+      box.style.cssText = 'background:#0F2B5B; border:2px solid #FFC800; padding:22px 28px; border-radius:16px; text-align:center; font-size:16px; font-weight:900;';
+      box.textContent = text;
+      ov.appendChild(box);
+      document.body.appendChild(ov);
+      return {
+        update(msg) { box.textContent = msg; },
+        close() { if (ov.parentNode) ov.parentNode.removeChild(ov); }
+      };
+    }
+
+    function isIOSDevice() {
+      const ua = navigator.userAgent || '';
+      return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+    function blobToFile(blob, fileName) {
+      return new File([blob], fileName, { type: (blob && blob.type) || 'image/jpeg' });
+    }
+    function canShareFiles(files) {
+      try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: files })); } catch (e) { return false; }
+    }
+
+    // iPhone 無法由網頁「靜默」存進相簿（Apple 限制）。最少步驟的做法：直接開系統分享選單，再點一下「儲存影像」。
+    // 一次存多張時，系統選單會顯示「儲存 N 張影像」，一次全部進相簿。
+    function promptShareToPhotos(files) {
+      return new Promise(function (resolve) {
+        const ov = document.createElement('div');
+        ov.style.cssText = 'position:fixed; inset:0; background:rgba(15,43,91,0.82); z-index:99999; display:flex; align-items:center; justify-content:center; padding:16px;';
+        const box = document.createElement('div');
+        box.style.cssText = 'background:#0F2B5B; border:2px solid #FFC800; padding:22px 24px; border-radius:16px; text-align:center; color:#fff; max-width:340px; width:100%;';
+        const title = document.createElement('div');
+        title.style.cssText = 'font-size:16px; font-weight:900; margin-bottom:14px;';
+        title.textContent = '✅ ' + files.length + ' 張出貨單圖片已準備好';
+        const go = document.createElement('button');
+        go.type = 'button';
+        go.style.cssText = 'display:block; width:100%; padding:12px; border-radius:12px; background:#FFC800; color:#0F2B5B; font-weight:900; font-size:16px; margin-bottom:10px;';
+        go.textContent = '📲 儲存 ' + files.length + ' 張到相簿';
+        const cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.style.cssText = 'display:block; width:100%; padding:8px; border-radius:12px; background:transparent; color:#cbd5e1; font-weight:700; font-size:13px;';
+        cancel.textContent = '取消';
+        const done = function (ok) { if (ov.parentNode) ov.parentNode.removeChild(ov); resolve(ok); };
+        go.onclick = async function () {
+          try { await navigator.share({ files: files }); done(true); }
+          catch (err) { done(!!(err && err.name === 'AbortError') ? false : null); }
+        };
+        cancel.onclick = function () { done(false); };
+        box.appendChild(title); box.appendChild(go); box.appendChild(cancel); ov.appendChild(box);
+        document.body.appendChild(ov);
+      });
+    }
+
+    async function exportOrderAsImage(orderId) {
+      const order = orders.find(x => x.id === orderId);
+      if (!order) return;
+      const busy = showBusyOverlay('📷 正在產生出貨單圖片…');
+      const showSaveModal = function (msg) {
+        document.getElementById('photo-save-modal-img').src = currentPhotoSaveData.dataUrl;
         const modal = document.getElementById('photo-save-modal');
         modal.classList.remove('hidden'); modal.classList.add('flex');
-
-        const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-        if (!isMobile) triggerPhotoModalDownload();
-        else showToast('📱 圖片已產生！請長按圖片或點「分享／存相簿」');
+        showToast(msg);
+      };
+      try {
+        const f = await renderOrderImageFile(order);
+        currentPhotoSaveData = f;
+        if (!canDirectDownload()) {
+          showSaveModal('📱 此瀏覽器不支援直接下載，請長按圖片存入相簿，或改用 Chrome／Safari 開啟');
+          return;
+        }
+        if (isIOSDevice()) {
+          const file = blobToFile(f.blob, f.fileName);
+          if (canShareFiles([file])) {
+            busy.close();
+            try {
+              await navigator.share({ files: [file], title: f.fileName });
+              showToast('📲 請在選單點「儲存影像」存入相簿');
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;   // 使用者自己關掉選單
+            }
+          }
+          showSaveModal('📱 請點「分享／存相簿」，或長按圖片存入相簿');
+          return;
+        }
+        saveBlobToDevice(f.blob, f.fileName);
+        showToast('⬇️ 已下載：' + f.fileName);
       } catch (err) {
         showToast('照片匯出發生異常，請重試');
       } finally {
-        if (container.parentNode) container.parentNode.removeChild(container);
-        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        busy.close();
+      }
+    }
+
+    // 一次下載「當日安裝訂單」全部出貨單圖片
+    // 電腦／Android：逐張直接下載；iPhone：全部產生後，按一下即可一次存進相簿
+    async function downloadTodayOrderImages() {
+      const list = orders.filter(o => currentTodayOrderIds.indexOf(o.id) !== -1);
+      if (list.length === 0) { showToast('目前沒有當日安裝訂單可下載'); return; }
+      if (!canDirectDownload()) { showToast('此瀏覽器（例如 LINE 內建瀏覽器）不支援一次下載，請改用 Chrome 或 Safari 開啟網站'); return; }
+      const iosShare = isIOSDevice();
+      const busy = showBusyOverlay('正在產生 0 / ' + list.length + ' …');
+      const shareFiles = [];
+      let done = 0;
+      const failed = [];
+      try {
+        for (let i = 0; i < list.length; i++) {
+          const o = list[i];
+          busy.update('正在產生 ' + (i + 1) + ' / ' + list.length + '（' + (o.customerName || o.id) + '）…');
+          try {
+            const f = await renderOrderImageFile(o);
+            if (iosShare) {
+              shareFiles.push(blobToFile(f.blob, f.fileName));
+            } else {
+              saveBlobToDevice(f.blob, f.fileName);
+              await new Promise(r => setTimeout(r, 700));   // 間隔一下，避免瀏覽器把連續下載擋掉
+            }
+            done += 1;
+          } catch (err) {
+            failed.push(o.id);
+          }
+        }
+        if (iosShare && shareFiles.length > 0) {
+          busy.close();
+          if (canShareFiles(shareFiles)) {
+            const ok = await promptShareToPhotos(shareFiles);
+            showToast(ok ? '📲 請在選單點「儲存 ' + shareFiles.length + ' 張影像」' : (ok === null ? '分享失敗，請稍後再試' : '已取消'));
+            return;
+          }
+          // 此裝置不支援一次分享多張：改為逐張下載到「檔案」
+          for (const f of shareFiles) { saveBlobToDevice(f, f.name); await new Promise(r => setTimeout(r, 700)); }
+        }
+        showToast(failed.length === 0
+          ? '⬇️ 已下載 ' + done + ' 張出貨單'
+          : '已下載 ' + done + ' 張，另有 ' + failed.length + ' 張失敗：' + failed.join('、'));
+      } finally {
+        busy.close();
       }
     }
 
@@ -4836,6 +4976,9 @@
       });
 
       const todayOrders = isSubTech ? visiblePending : visiblePending.filter(o => !!o.isTodayInstall);
+      currentTodayOrderIds = todayOrders.map(o => o.id);
+      const dlBar = document.getElementById('tech-today-download-bar');
+      if (dlBar) dlBar.classList.toggle('hidden', todayOrders.length === 0);
       const todayTitleEl = document.getElementById('tech-today-section-title');
       const todayHintEl = document.getElementById('tech-today-section-hint');
       const todayBadge = document.getElementById('tech-today-count-badge');
