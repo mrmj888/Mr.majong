@@ -257,7 +257,7 @@
 
         <div class="flex items-center gap-2">
           <button type="button" onclick="logoutSystem()" title="登出並清除此裝置的登入憑證"
-            class="px-3 py-1.5 rounded-xl text-xs font-black bg-rose-600/90 hover:bg-rose-600 text-white transition">
+            class="px-3 py-1.5 rounded-xl text-xs font-black bg-rose-600/90 hover:bg-rose-600 text-white transition whitespace-nowrap shrink-0">
             安全登出
           </button>
         </div>
@@ -265,25 +265,25 @@
 
       <!-- 頁籤導覽列 -->
       <nav class="bg-[#0A1F44] border-t border-white/10">
-        <div class="max-w-7xl mx-auto px-2 sm:px-6 flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar py-1.5">
+        <div class="max-w-7xl mx-auto px-2 sm:px-6 flex items-stretch gap-1 sm:gap-2 py-1.5">
           <button type="button" id="tab-btn-create" onclick="switchTab('create')"
-            class="tab-nav-btn admin-nav px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap transition bg-[#FFC800] text-[#0F2B5B]">
-            📝 新增商品出貨單
+            class="tab-nav-btn admin-nav flex-1 min-w-0 sm:flex-none px-1 sm:px-5 py-2.5 sm:py-2 rounded-xl text-center text-[13px] sm:text-sm font-black whitespace-nowrap transition bg-[#FFC800] text-[#0F2B5B]">
+            📝 <span class="sm:hidden">填單</span><span class="hidden sm:inline">新增商品出貨單</span>
           </button>
           <button type="button" id="tab-btn-orders" onclick="switchTab('orders')"
-            class="tab-nav-btn admin-nav px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap transition text-slate-200 hover:bg-white/10">
-            📋 訂單查詢 <span id="nav-order-count" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-white/20">0</span>
+            class="tab-nav-btn admin-nav flex-1 min-w-0 sm:flex-none px-1 sm:px-5 py-2.5 sm:py-2 rounded-xl text-center text-[13px] sm:text-sm font-black whitespace-nowrap transition text-slate-200 hover:bg-white/10">
+            📋 <span class="sm:hidden">查詢</span><span class="hidden sm:inline">訂單查詢</span> <span id="nav-order-count" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-white/20">0</span>
           </button>
           <button type="button" id="tab-btn-settlement" onclick="switchTab('settlement')"
-            class="tab-nav-btn admin-nav px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap transition text-slate-200 hover:bg-white/10">
-            💰 現金結算與業績報表
+            class="tab-nav-btn admin-nav flex-1 min-w-0 sm:flex-none px-1 sm:px-5 py-2.5 sm:py-2 rounded-xl text-center text-[13px] sm:text-sm font-black whitespace-nowrap transition text-slate-200 hover:bg-white/10">
+            💰 <span class="sm:hidden">報表</span><span class="hidden sm:inline">現金結算與業績報表</span>
           </button>
           <button type="button" id="tab-btn-admin" onclick="switchTab('admin')"
-            class="tab-nav-btn admin-nav px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap transition text-slate-200 hover:bg-white/10">
-            ⚙️ 管理員後台
+            class="tab-nav-btn admin-nav flex-1 min-w-0 sm:flex-none px-1 sm:px-5 py-2.5 sm:py-2 rounded-xl text-center text-[13px] sm:text-sm font-black whitespace-nowrap transition text-slate-200 hover:bg-white/10">
+            ⚙️ <span class="sm:hidden">設定</span><span class="hidden sm:inline">管理員後台</span>
           </button>
           <button type="button" id="tab-btn-tech" onclick="switchTab('tech')"
-            class="tab-nav-btn tech-nav hidden px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-black whitespace-nowrap transition bg-[#FFC800] text-[#0F2B5B]">
+            class="tab-nav-btn tech-nav hidden flex-1 min-w-0 sm:flex-none px-1 sm:px-5 py-2.5 sm:py-2 rounded-xl text-center text-[13px] sm:text-sm font-black whitespace-nowrap transition bg-[#FFC800] text-[#0F2B5B]">
             🔧 我的派工單與隨車庫存 <span id="nav-tech-count" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-[#0F2B5B] text-[#FFC800]">0</span>
           </button>
         </div>
@@ -1155,13 +1155,19 @@
           </div>
         </div>
 
-        <div id="tech-tiles-stock-section" class="bg-white rounded-2xl border-2 border-[#0F2B5B] shadow-sm p-4 sm:p-5 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-base font-black text-[#0F2B5B]">🀄 麻將庫存（點擊切換有貨／沒貨）</h3>
-            </div>
+        <div id="tech-tiles-stock-section" class="bg-white rounded-2xl border-2 border-[#0F2B5B] shadow-sm p-4 sm:p-5">
+          <button type="button" id="tech-tiles-stock-toggle" onclick="toggleTechTilesStockPanel()" aria-expanded="false" aria-controls="tech-tiles-stock-body"
+            class="w-full flex items-center justify-between gap-3 text-left">
+            <span class="min-w-0">
+              <span class="block text-base font-black text-[#0F2B5B]">🀄 麻將庫存</span>
+              <span id="tech-tiles-stock-summary" class="block text-xs font-bold text-slate-500 truncate"></span>
+            </span>
+            <span id="tech-tiles-stock-chevron" class="shrink-0 px-3 py-1.5 rounded-xl bg-slate-100 text-[#0F2B5B] text-xs font-black">展開 ▾</span>
+          </button>
+          <div id="tech-tiles-stock-body" class="hidden mt-3 space-y-2">
+            <p class="text-xs font-bold text-slate-500">點擊色票切換有貨／沒貨</p>
+            <div id="tech-tiles-stock-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2"></div>
           </div>
-          <div id="tech-tiles-stock-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2"></div>
         </div>
 
         <div id="tech-ajie-controls-bar" class="hidden bg-white rounded-2xl border-2 border-amber-300 shadow-sm p-3 sm:px-4 flex flex-wrap items-center justify-between gap-2">
@@ -2482,6 +2488,26 @@
     }
 
     let activeTabName = 'create';
+
+    function applyTechTilesStockPanelState() {
+      let open = false;
+      try { open = localStorage.getItem('mr_tiles_panel_open') === '1'; } catch (e) {}
+      setTechTilesStockPanel(open, false);
+    }
+    function setTechTilesStockPanel(open, save) {
+      const body = document.getElementById('tech-tiles-stock-body');
+      const chev = document.getElementById('tech-tiles-stock-chevron');
+      const btn = document.getElementById('tech-tiles-stock-toggle');
+      if (!body || !chev || !btn) return;
+      body.classList.toggle('hidden', !open);
+      chev.textContent = open ? '收合 ▴' : '展開 ▾';
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (save) { try { localStorage.setItem('mr_tiles_panel_open', open ? '1' : '0'); } catch (e) {} }
+    }
+    function toggleTechTilesStockPanel() {
+      const body = document.getElementById('tech-tiles-stock-body');
+      setTechTilesStockPanel(!!(body && body.classList.contains('hidden')), true);
+    }
 
     function switchTab(tabName) {
       activeTabName = tabName;
@@ -4953,6 +4979,17 @@
           '<span class="text-[10px] font-black px-1.5 py-0.5 rounded ' + (t.inStock ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700') + '">' + (t.inStock ? '有貨' : '沒貨') + '</span>' +
         '</button>'
       ).join('');
+
+      {
+        const sumEl = document.getElementById('tech-tiles-stock-summary');
+        if (sumEl) {
+          const outs = myTiles.filter(t => !t.inStock);
+          sumEl.textContent = outs.length === 0
+            ? '全部有貨（' + myTiles.length + ' 色）'
+            : '沒貨 ' + outs.length + ' 色：' + outs.slice(0, 5).map(t => t.num).join('、') + (outs.length > 5 ? '…' : '') + '　｜有貨 ' + (myTiles.length - outs.length) + ' 色';
+        }
+        applyTechTilesStockPanelState();
+      }
 
       const ajieBar = document.getElementById('tech-ajie-controls-bar');
       if (ajieBar) {
