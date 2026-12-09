@@ -745,7 +745,7 @@
             </button>
             <button type="button" id="filter-tab-aqi" onclick="setOrderStatusFilter('aqi')"
               class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-amber-50 transition">
-              🚚 阿杰（其他區） (<span id="count-aqi-orders">0</span>)
+              🚚 阿齊（中／宜／指定區） (<span id="count-aqi-orders">0</span>)
             </button>
             <button type="button" id="filter-tab-current" onclick="setOrderStatusFilter('current')"
               class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-amber-50 transition">
@@ -874,9 +874,9 @@
               </div>
               <select id="settlement-tech-select" onchange="renderSettlementAndSalesView()"
                 class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-black">
-                <option value="ALL">全部師傅（阿杰）</option>
+                <option value="ALL">全部師傅（阿杰／阿齊）</option>
                 <option value="ajie">僅看：阿杰（北區 / 南區）</option>
-                <option value="aqi">僅看：阿杰（中宜／指定分區）</option>
+                <option value="aqi">僅看：阿齊（中宜／指定分區）</option>
               </select>
             </div>
             <div class="overflow-x-auto border border-slate-200 rounded-xl">
@@ -4457,7 +4457,7 @@
 
       const techs = [
         { key: 'ajie', name: '阿杰（北區 / 南區）', bg: 'from-blue-900 to-slate-900', badge: 'bg-blue-500 text-white' },
-        { key: 'aqi', name: '阿杰（台中 / 宜蘭）', bg: 'from-emerald-900 to-slate-900', badge: 'bg-emerald-500 text-slate-950' }
+        { key: 'aqi', name: '阿齊（台中 / 宜蘭）', bg: 'from-emerald-900 to-slate-900', badge: 'bg-emerald-500 text-slate-950' }
       ];
 
     function renderMissingAdvanceReconciliation(targetMonth) {
@@ -4637,7 +4637,7 @@
         return d === dateStr && fType === fTypeLabel && o.techKey === techKey;
       });
 
-      const techName = '阿杰';
+      const techName = techKey === 'aqi' ? '阿齊' : '阿杰';
       titleEl.textContent = '🔍 ' + dateStr + '【' + fTypeLabel + '】師傅【' + techName + '】當日裝機客人明細（共 ' + dayOrders.length + ' 台）';
 
       if (dayOrders.length === 0) {
