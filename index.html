@@ -645,9 +645,9 @@
                 </div>
                 <select id="sel-assigned-tech" onchange="handleManualTechSelect(this.value)"
                   class="w-full px-3 py-2 rounded-xl border border-slate-300 font-black text-xs sm:text-sm text-slate-800 bg-slate-50">
-                  <option value="auto">自動依安裝地址判定（指派阿杰）</option>
-                  <option value="ajie">阿杰（北區 / 南區 / 中區）</option>
-                  <option value="aqi">阿杰（中宜／指定分區）</option>
+                  <option value="auto">自動依安裝地址判定</option>
+                  <option value="ajie">阿杰（北區／南區）</option>
+                  <option value="aqi">阿齊（中／宜／指定分區）</option>
                 </select>
               </div>
 
@@ -773,7 +773,7 @@
               class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:border-[#0F2B5B] outline-none" />
             <button type="button" onclick="exportAllOrdersCSV()"
               class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-emerald-600 hover:bg-emerald-700 text-white transition shrink-0">
-              📥 匯出全部訂單 Excel (CSV)
+              📥 匯出全部訂單 Excel
             </button>
           </div>
         </div>
@@ -1088,7 +1088,7 @@
           <div class="px-4 pb-4 sm:px-6 sm:pb-6 space-y-3 border-t border-slate-200 pt-4">
             <div class="flex items-center justify-end gap-1.5">
               <button type="button" id="admin-stock-tab-ajie" onclick="setAdminStockTech('ajie')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-[#0F2B5B] text-[#FFC800]">阿杰（北/南）</button>
-              <button type="button" id="admin-stock-tab-aqi" onclick="setAdminStockTech('aqi')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700">阿杰（中/宜）</button>
+              <button type="button" id="admin-stock-tab-aqi" onclick="setAdminStockTech('aqi')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700">阿齊（中/宜）</button>
             </div>
             <div id="admin-tiles-stock-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2"></div>
           </div>
@@ -2713,7 +2713,7 @@
       syncTileSlotsLength();
       const activeTechKey = getActiveTechKeyForForm();
       const activeTiles = techTilesMap[activeTechKey] || DEFAULT_TILES_23;
-      const techLabel = activeTechKey === 'aqi' ? '阿杰（中宜／指定分區）' : '阿杰（北區／南區）';
+      const techLabel = activeTechKey === 'aqi' ? '阿齊（中／宜／指定分區）' : '阿杰（北區／南區）';
       document.getElementById('tile-tech-stock-badge').textContent = '目前顯示：' + techLabel + '隨車庫存';
 
       let clearedOutOfStock = false;
@@ -4235,7 +4235,7 @@
           '<div><label class="block text-xs font-black mb-1">款式</label><select id="ed-style" onchange="updateEditModalPreview()" class="w-full px-3 py-2 rounded-xl border font-bold">' + styleOpts + '</select></div>' +
           '<div><label class="block text-xs font-black mb-1">桌腳形式</label><select id="ed-leg" onchange="updateEditModalPreview()" class="w-full px-3 py-2 rounded-xl border font-bold">' + legOpts + '</select></div>' +
           '<div><label class="block text-xs font-black mb-1">麻將椅</label><select id="ed-chair" onchange="updateEditModalPreview()" class="w-full px-3 py-2 rounded-xl border font-bold">' + chairOpts + '</select></div>' +
-          '<div><label class="block text-xs font-black mb-1">負責師傅</label><select id="ed-tech" class="w-full px-3 py-2 rounded-xl border font-bold"><option value="auto">依地址自動判定</option><option value="ajie" ' + (o.techKey === 'ajie' ? 'selected' : '') + '>阿杰（北區/南區）</option><option value="aqi" ' + (o.techKey === 'aqi' ? 'selected' : '') + '>阿杰（中宜／指定分區）</option></select></div>' +
+          '<div><label class="block text-xs font-black mb-1">負責師傅</label><select id="ed-tech" class="w-full px-3 py-2 rounded-xl border font-bold"><option value="auto">依地址自動判定</option><option value="ajie" ' + (o.techKey === 'ajie' ? 'selected' : '') + '>阿杰（北區/南區）</option><option value="aqi" ' + (o.techKey === 'aqi' ? 'selected' : '') + '>阿齊（中／宜／指定分區）</option></select></div>' +
           '<div class="sm:col-span-2"><label class="block text-xs font-black mb-1">麻將顏色選擇（隨麻將加購數量自動增減・缺貨色已鎖定）</label><div id="ed-tiles-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div></div>' +
           '<div class="sm:col-span-2"><label class="block text-xs font-black mb-1">附贈配件（可勾選更改）</label><div class="flex flex-wrap gap-1.5">' + stdAccCheckboxes + '</div></div>' +
           '<div class="sm:col-span-2"><label class="block text-xs font-black mb-1">加購配件（勾選）</label><div class="flex flex-wrap gap-1.5">' + addonsCheckboxes + '</div></div>' +
@@ -4574,7 +4574,7 @@
       let chairFeeTotal = 0;
       let netRemitTotal = 0;
 
-      const dataRowsHtml = targetOrders.map(o => {
+      const rowsData = targetOrders.map(o => {
         const dateVal = o.completedDate || o.date || '';
         const isCash = String(o.payment || '').trim() === '現金';
         const orderTotal = Number(o.total || 0);
@@ -4585,7 +4585,6 @@
         const chairFee = calcChairAssemblyFee(o.chairModel);
         // 實繳金額 = 應收金額(現金) - 裝機費 - 樓層費 - 椅子組裝費
         const netRemit = cashReceivable - installFee - floorFee - chairFee;
-        const installerName = getCompletedInstallerName(o);
 
         cashReceivableTotal += cashReceivable;
         installFeeTotal += installFee;
@@ -4593,82 +4592,199 @@
         chairFeeTotal += chairFee;
         netRemitTotal += netRemit;
 
-        return (
-          '<tr>' +
-            '<td style="mso-number-format:\@;">' + escapeHtml(dateVal) + '</td>' +
-            '<td>' + escapeHtml(o.customerName || '') + '</td>' +
-            '<td style="mso-number-format:\@;">' + escapeHtml(o.phone || '') + '</td>' +
-            '<td>' + escapeHtml(o.address || '') + '</td>' +
-            '<td style="text-align:right;">' + cashReceivable + '</td>' +
-            '<td style="text-align:right;">' + installFee + '</td>' +
-            '<td style="text-align:right;">' + floorFee + '</td>' +
-            '<td style="text-align:right;">' + chairFee + '</td>' +
-            '<td style="text-align:right; font-weight:bold;">' + netRemit + '</td>' +
-            '<td>' + escapeHtml(installerName) + '</td>' +
-          '</tr>'
-        );
-      }).join('');
+        return [String(dateVal), String(o.customerName || ''), String(o.phone || ''), String(o.address || ''),
+          cashReceivable, installFee, floorFee, chairFee, netRemit, String(getCompletedInstallerName(o) || '')];
+      });
 
-      // 結帳總金額公式：應收金額(現金訂單總金額) - 裝機費(所有支付方式) - 樓層費(所有支付方式) - 椅子組裝費(所有支付方式)
+      // 結帳總金額公式：應收金額(現金訂單總金額) - 裝機費 - 樓層費 - 椅子組裝費
       const finalSettlementAmount = cashReceivableTotal - installFeeTotal - floorFeeTotal - chairFeeTotal;
       const periodLabel = periodMode === 'H1' ? '1號至15號' : (periodMode === 'H2' ? '16號至月底' : '整月(1日至月底)');
       const rowCount = targetOrders.length;
-      const lastDataExcelRow = rowCount + 1;
-      const sumExcelRow = rowCount + 2;
-
-      const excelHtml =
-        '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">' +
-        '<head><meta charset="UTF-8">' +
-        '<style>' +
-          'table { border-collapse: collapse; font-family: "Microsoft JhengHei", Arial, sans-serif; font-size: 11pt; }' +
-          'th { background-color: #0F2B5B; color: #FFFFFF; font-weight: bold; border: 1px solid #334155; padding: 8px 10px; text-align: center; }' +
-          'td { border: 1px solid #CBD5E1; padding: 6px 10px; }' +
-          '.sum-row td { background-color: #FEF3C7; font-weight: bold; border-top: 2px solid #0F2B5B; border-bottom: 2px solid #0F2B5B; }' +
-          '.final-row td { background-color: #DCFCE7; color: #14532D; font-weight: bold; font-size: 12pt; border: 2px solid #15803D; }' +
-        '</style></head><body>' +
-        '<table>' +
-          '<thead>' +
-            '<tr>' +
-              '<th>日期</th>' +
-              '<th>名字</th>' +
-              '<th>電話</th>' +
-              '<th>地址</th>' +
-              '<th>應收金額</th>' +
-              '<th>裝機費</th>' +
-              '<th>樓層費</th>' +
-              '<th>椅子組裝費</th>' +
-              '<th>實繳金額</th>' +
-              '<th>安裝師傅</th>' +
-            '</tr>' +
-          '</thead>' +
-          '<tbody>' +
-            dataRowsHtml +
-            '<tr class="sum-row">' +
-              '<td colspan="4" style="text-align:right;">小計（' + escapeHtml(targetMonth + ' ' + periodLabel) + '，共 ' + rowCount + ' 單）</td>' +
-              '<td style="text-align:right;" x:num="' + cashReceivableTotal + '" x:fmla="=SUM(E2:E' + lastDataExcelRow + ')">' + cashReceivableTotal + '</td>' +
-              '<td style="text-align:right;" x:num="' + installFeeTotal + '" x:fmla="=SUM(F2:F' + lastDataExcelRow + ')">' + installFeeTotal + '</td>' +
-              '<td style="text-align:right;" x:num="' + floorFeeTotal + '" x:fmla="=SUM(G2:G' + lastDataExcelRow + ')">' + floorFeeTotal + '</td>' +
-              '<td style="text-align:right;" x:num="' + chairFeeTotal + '" x:fmla="=SUM(H2:H' + lastDataExcelRow + ')">' + chairFeeTotal + '</td>' +
-              '<td style="text-align:right;" x:num="' + netRemitTotal + '" x:fmla="=SUM(I2:I' + lastDataExcelRow + ')">' + netRemitTotal + '</td>' +
-              '<td></td>' +
-            '</tr>' +
-            '<tr class="final-row">' +
-              '<td colspan="8" style="text-align:right;">應匯給老闆結帳總金額（應收現金總額 - 裝機費 - 樓層費 - 椅子組裝費）：</td>' +
-              '<td style="text-align:right;" x:num="' + finalSettlementAmount + '" x:fmla="=E' + sumExcelRow + '-F' + sumExcelRow + '-G' + sumExcelRow + '-H' + sumExcelRow + '">' + finalSettlementAmount + '</td>' +
-              '<td>NT$ ' + finalSettlementAmount.toLocaleString() + '</td>' +
-            '</tr>' +
-          '</tbody>' +
-        '</table></body></html>';
-
-      const blob = new Blob(['\uFEFF' + excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
+      const headers = ['日期', '名字', '電話', '地址', '應收金額', '裝機費', '樓層費', '椅子組裝費', '實繳金額', '安裝師傅'];
+      const subtotalLabel = '小計（' + targetMonth + ' ' + periodLabel + '，共 ' + rowCount + ' 單）';
+      const finalLabel = '應匯給老闆結帳總金額（應收現金總額 - 裝機費 - 樓層費 - 椅子組裝費）：';
+      const totals = { cash: cashReceivableTotal, install: installFeeTotal, floor: floorFeeTotal, chair: chairFeeTotal, net: netRemitTotal, final: finalSettlementAmount };
       const whoTag = (sourceMode === 'tech' && currentUser) ? ('_' + currentUser.name) : '';
-      a.download = 'Mr麻將_師傅對帳表_' + targetMonth + '_' + periodLabel + whoTag + '.xls';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      showToast('📊 已匯出對帳 Excel 表（結帳應匯金額：NT$ ' + finalSettlementAmount.toLocaleString() + '）');
+      const baseName = 'Mr麻將_師傅對帳表_' + targetMonth + '_' + periodLabel + whoTag;
+
+      const busy = showBusyOverlay('正在產生 Excel 檔…');
+      loadJsZipLib()
+        .then(JSZip => buildReconXlsxBlob(JSZip, headers, rowsData, subtotalLabel, finalLabel, totals))
+        .then(blob => {
+          saveBlobToDevice(blob, baseName + '.xlsx');
+          busy.close();
+          showToast('📊 已匯出對帳 Excel 表（結帳應匯金額：NT$ ' + finalSettlementAmount.toLocaleString() + '）');
+        })
+        .catch(() => {
+          // 備援：Excel 檔案產生失敗（例如沒網路）時，改下載 CSV（UTF-8 含 BOM，Excel 可直接開啟）
+          const lines = [headers].concat(rowsData);
+          lines.push([subtotalLabel, '', '', '', totals.cash, totals.install, totals.floor, totals.chair, totals.net, '']);
+          lines.push([finalLabel, '', '', '', '', '', '', '', totals.final, 'NT$ ' + totals.final.toLocaleString()]);
+          const csv = '﻿' + lines.map(r => r.map(v => {
+            if (typeof v === 'number') return String(v);   // 數字不加引號，Excel 才會當數字（負數也正確）
+            let t = String(v ?? '');
+            if (/^[=+\-@]/.test(t)) t = "'" + t;
+            return '"' + t.replace(/"/g, '""') + '"';
+          }).join(',')).join('\r\n');
+          saveBlobToDevice(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), baseName + '.csv');
+          busy.close();
+          showToast('⚠️ Excel 檔案產生失敗，已改匯出 CSV（可用 Excel 開啟）。結帳應匯金額：NT$ ' + finalSettlementAmount.toLocaleString());
+        });
+    }
+
+    let jsZipLibPromise = null;
+    function loadJsZipLib() {
+      if (window.JSZip) return Promise.resolve(window.JSZip);
+      if (jsZipLibPromise) return jsZipLibPromise;
+      const urls = [
+        'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.2/jszip.min.js'
+      ];
+      const tryLoad = (i) => new Promise((resolve, reject) => {
+        if (i >= urls.length) return reject(new Error('load failed'));
+        const sc = document.createElement('script');
+        const timer = setTimeout(() => { sc.onload = sc.onerror = null; reject(new Error('timeout')); }, 15000);
+        sc.src = urls[i];
+        sc.onload = () => { clearTimeout(timer); window.JSZip ? resolve(window.JSZip) : reject(new Error('missing')); };
+        sc.onerror = () => { clearTimeout(timer); tryLoad(i + 1).then(resolve, reject); };
+        document.head.appendChild(sc);
+      });
+      jsZipLibPromise = tryLoad(0).catch(err => { jsZipLibPromise = null; throw err; });
+      return jsZipLibPromise;
+    }
+
+    // 以 JSZip 直接組出標準 .xlsx（Office Open XML）。不依賴會用到 eval 的大型套件，符合網站 CSP。
+    function buildReconXlsxBlob(JSZip, headers, rowsData, subtotalLabel, finalLabel, totals) {
+      const esc = (v) => String(v == null ? '' : v)
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const colL = (i) => String.fromCharCode(65 + i);               // 0→A … 9→J
+      const sCell = (ref, style, text) => '<c r="' + ref + '" s="' + style + '" t="inlineStr"><is><t xml:space="preserve">' + esc(text) + '</t></is></c>';
+      const nCell = (ref, style, num) => '<c r="' + ref + '" s="' + style + '"><v>' + (Number(num) || 0) + '</v></c>';
+      const fCell = (ref, style, formula, val) => '<c r="' + ref + '" s="' + style + '"><f>' + esc(formula) + '</f><v>' + (Number(val) || 0) + '</v></c>';
+      const eCell = (ref, style) => '<c r="' + ref + '" s="' + style + '"/>';
+
+      const n = rowsData.length;
+      const last = n + 1, sumNo = n + 2, finNo = n + 3;
+      let rows = '<row r="1" ht="24" customHeight="1">' + headers.map((h, i) => sCell(colL(i) + '1', 1, h)).join('') + '</row>';
+      rowsData.forEach((r, idx) => {
+        const no = idx + 2;
+        rows += '<row r="' + no + '">' + r.map((v, i) => {
+          const ref = colL(i) + no;
+          if (i >= 4 && i <= 8) return nCell(ref, i === 8 ? 4 : 3, v);
+          return sCell(ref, 2, v);
+        }).join('') + '</row>';
+      });
+      rows += '<row r="' + sumNo + '">' + sCell('A' + sumNo, 5, subtotalLabel) + eCell('B' + sumNo, 5) + eCell('C' + sumNo, 5) + eCell('D' + sumNo, 5) +
+        [['E', totals.cash], ['F', totals.install], ['G', totals.floor], ['H', totals.chair], ['I', totals.net]]
+          .map(([c, v]) => fCell(c + sumNo, 6, 'SUM(' + c + '2:' + c + last + ')', v)).join('') + eCell('J' + sumNo, 6) + '</row>';
+      rows += '<row r="' + finNo + '" ht="22" customHeight="1">' + sCell('A' + finNo, 7, finalLabel) +
+        ['B', 'C', 'D', 'E', 'F', 'G', 'H'].map(c => eCell(c + finNo, 7)).join('') +
+        fCell('I' + finNo, 8, 'E' + sumNo + '-F' + sumNo + '-G' + sumNo + '-H' + sumNo, totals.final) +
+        sCell('J' + finNo, 9, 'NT$ ' + totals.final.toLocaleString()) + '</row>';
+
+      const widths = [13, 14, 14, 42, 13, 10, 10, 13, 13, 13];
+      const sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+        '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
+        '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+        '<sheetFormatPr defaultRowHeight="18"/>' +
+        '<cols>' + widths.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols>' +
+        '<sheetData>' + rows + '</sheetData>' +
+        '<mergeCells count="2"><mergeCell ref="A' + sumNo + ':D' + sumNo + '"/><mergeCell ref="A' + finNo + ':H' + finNo + '"/></mergeCells>' +
+        '<pageMargins left="0.4" right="0.4" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>' +
+        '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' +
+        '</worksheet>';
+
+      const styles = xlsxStylesXml();
+
+      return xlsxPackBlob(JSZip, sheet, '師傅對帳表', styles);
+    }
+
+    function xlsxStylesXml() {
+      const fn = 'name val="Microsoft JhengHei"';
+      const bd = (st, col) => '<' + st[0] + ' style="' + st[1] + '"><color rgb="' + col + '"/></' + st[0] + '>';
+      const thinAll = ['left', 'right', 'top', 'bottom'].map(s => bd([s, 'thin'], 'FFCBD5E1')).join('');
+      const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+        '<fonts count="4">' +
+          '<font><sz val="11"/><color rgb="FF000000"/><' + fn + '/></font>' +
+          '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><' + fn + '/></font>' +
+          '<font><b/><sz val="11"/><color rgb="FF000000"/><' + fn + '/></font>' +
+          '<font><b/><sz val="12"/><color rgb="FF14532D"/><' + fn + '/></font>' +
+        '</fonts>' +
+        '<fills count="5">' +
+          '<fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+          '<fill><patternFill patternType="solid"><fgColor rgb="FF0F2B5B"/><bgColor indexed="64"/></patternFill></fill>' +
+          '<fill><patternFill patternType="solid"><fgColor rgb="FFFEF3C7"/><bgColor indexed="64"/></patternFill></fill>' +
+          '<fill><patternFill patternType="solid"><fgColor rgb="FFDCFCE7"/><bgColor indexed="64"/></patternFill></fill>' +
+        '</fills>' +
+        '<borders count="4">' +
+          '<border><left/><right/><top/><bottom/><diagonal/></border>' +
+          '<border>' + thinAll + '<diagonal/></border>' +
+          '<border>' + bd(['left', 'thin'], 'FFCBD5E1') + bd(['right', 'thin'], 'FFCBD5E1') + bd(['top', 'medium'], 'FF0F2B5B') + bd(['bottom', 'medium'], 'FF0F2B5B') + '<diagonal/></border>' +
+          '<border>' + bd(['left', 'thin'], 'FFCBD5E1') + bd(['right', 'thin'], 'FFCBD5E1') + bd(['top', 'medium'], 'FF15803D') + bd(['bottom', 'medium'], 'FF15803D') + '<diagonal/></border>' +
+        '</borders>' +
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+        '<cellXfs count="10">' +
+          '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+          '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+          '<xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/>' +
+          '<xf numFmtId="3" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf>' +
+          '<xf numFmtId="3" fontId="2" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf>' +
+          '<xf numFmtId="0" fontId="2" fillId="3" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf>' +
+          '<xf numFmtId="3" fontId="2" fillId="3" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf>' +
+          '<xf numFmtId="0" fontId="3" fillId="4" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf>' +
+          '<xf numFmtId="3" fontId="3" fillId="4" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf>' +
+          '<xf numFmtId="0" fontId="3" fillId="4" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>' +
+        '</cellXfs>' +
+        '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+        '</styleSheet>';
+      return styles;
+    }
+
+    function xlsxPackBlob(JSZip, sheetXml, sheetName, stylesXml) {
+      const esc = (v) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const zip = new JSZip();
+      const put = (name, data) => zip.file(name, data, { createFolders: false });   // 不產生空的資料夾項目，維持標準 Office 套件結構
+      put('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');
+      put('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+      put('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + esc(sheetName) + '" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>');
+      put('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+      put('xl/styles.xml', stylesXml);
+      put('xl/worksheets/sheet1.xml', sheetXml);
+      return zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', compression: 'DEFLATE' });
+    }
+
+    // 一般表格 → .xlsx（表頭＋資料列，數字用千分位、文字（含電話）一律當文字，保留開頭的 0）
+    function buildTableXlsxBlob(JSZip, headers, rows, widths, sheetName) {
+      const esc = (v) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const colL = (i) => (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : '') + String.fromCharCode(65 + (i % 26));
+      let body = '<row r="1" ht="24" customHeight="1">' + headers.map((h, i) =>
+        '<c r="' + colL(i) + '1" s="1" t="inlineStr"><is><t xml:space="preserve">' + esc(h) + '</t></is></c>').join('') + '</row>';
+      rows.forEach((r, idx) => {
+        const no = idx + 2;
+        body += '<row r="' + no + '">' + r.map((v, i) => {
+          const ref = colL(i) + no;
+          return (typeof v === 'number' && isFinite(v))
+            ? '<c r="' + ref + '" s="3"><v>' + v + '</v></c>'
+            : '<c r="' + ref + '" s="2" t="inlineStr"><is><t xml:space="preserve">' + esc(v) + '</t></is></c>';
+        }).join('') + '</row>';
+      });
+      const lastCol = colL(headers.length - 1);
+      const sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+        '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
+        '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+        '<sheetFormatPr defaultRowHeight="18"/>' +
+        '<cols>' + widths.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols>' +
+        '<sheetData>' + body + '</sheetData>' +
+        '<autoFilter ref="A1:' + lastCol + (rows.length + 1) + '"/>' +
+        '<pageMargins left="0.4" right="0.4" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>' +
+        '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' +
+        '</worksheet>';
+      return xlsxPackBlob(JSZip, sheet, sheetName, xlsxStylesXml());
     }
 
     function exportAllOrdersCSV() {
@@ -4682,12 +4798,29 @@
         o.shippingFee || 0, o.floorFee || 0, o.payment, o.total || 0, o.storeSigner || '',
         (o.notes || '').replace(/\n/g, ' ')
       ]);
-      const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'Mr麻將_全部訂單匯出_' + getTodayParts().y + getTodayParts().m + getTodayParts().d + '.csv';
-      a.click();
+      const baseName = 'Mr麻將_全部訂單匯出_' + getTodayParts().y + getTodayParts().m + getTodayParts().d;
+      if (!rows.length) { showToast('目前沒有可匯出的訂單'); return; }
+      const widths = [18, 12, 12, 14, 14, 40, 10, 10, 10, 12, 10, 10, 10, 14, 30, 26, 10, 10, 12, 12, 12, 30];
+      const busy = showBusyOverlay('正在產生 Excel 檔…');
+      loadJsZipLib()
+        .then(JSZip => buildTableXlsxBlob(JSZip, headers, rows, widths, '全部訂單'))
+        .then(blob => {
+          saveBlobToDevice(blob, baseName + '.xlsx');
+          busy.close();
+          showToast('📥 已匯出全部訂單（' + rows.length + ' 筆）');
+        })
+        .catch(() => {
+          // 備援：Excel 檔產生失敗時改下載 CSV（UTF-8 含 BOM）
+          const csv = '﻿' + [headers, ...rows].map(r => r.map(v => {
+            if (typeof v === 'number') return String(v);
+            let t = String(v ?? '');
+            if (/^[=+\-@]/.test(t)) t = "'" + t;
+            return '"' + t.replace(/"/g, '""') + '"';
+          }).join(',')).join('\r\n');
+          saveBlobToDevice(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), baseName + '.csv');
+          busy.close();
+          showToast('⚠️ Excel 檔案產生失敗，已改匯出 CSV（電話開頭的 0 在 Excel 可能會消失）');
+        });
     }
 
     // ==================== 現金結算與業務員業績報表 ====================
