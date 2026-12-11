@@ -4571,12 +4571,17 @@
       return String(o.assignedTech || '').trim() || '未指定';
     }
 
-    function exportTechReconciliationExcel(sourceMode) {
+    async function exportTechReconciliationExcel(sourceMode) {
       const { y, m, d } = getTodayParts();
       const defaultYM = y + '-' + m;
       const targetMonth = (sourceMode === 'admin' && document.getElementById('settlement-month-picker')?.value)
         ? document.getElementById('settlement-month-picker').value
         : defaultYM;
+
+      // 管理端匯出前先確保該月份的完工單已讀進來（網頁開啟時只讀待安裝訂單）
+      if (sourceMode !== 'tech') {
+        await syncAdminOrdersForTab({ month: targetMonth });
+      }
 
       let periodMode = 'ALL';
       if (sourceMode === 'admin') {
@@ -4588,9 +4593,8 @@
         periodMode = Number(d) <= 15 ? 'H1' : 'H2';
       }
 
-      const techFilter = (sourceMode === 'admin')
-        ? (document.getElementById('settlement-tech-select')?.value || 'ALL')
-        : 'ALL';
+      // 管理端匯出的師傅對帳表只算阿杰（北區＋南區）的單，不算阿齊
+      const techFilter = 'ajie';
 
       const matchMonthAndPeriod = (o, pMode) => {
         if (o.status !== 'completed') return false;
@@ -4607,8 +4611,8 @@
           } else {
             if (o.techKey !== (currentUser.techKey || 'ajie')) return false;
           }
-        } else if (techFilter !== 'ALL') {
-          if (o.techKey !== techFilter) return false;
+        } else if (o.techKey !== techFilter) {
+          return false;
         }
 
         const dayNum = parseInt(compDate.slice(8, 10), 10) || 1;
@@ -4626,7 +4630,7 @@
       targetOrders.sort((a, b) => String(a.completedDate || a.date || '').localeCompare(String(b.completedDate || b.date || '')));
 
       if (targetOrders.length === 0) {
-        showAlertModal('無可匯出的已完工訂單', '在所選月份（' + targetMonth + '）與結算區間內，尚無已點擊「確認安裝完成」的訂單紀錄。');
+        showAlertModal('無可匯出的已完工訂單', '在所選月份（' + targetMonth + '）與結算區間內，阿杰尚無已點擊「確認安裝完成」的訂單紀錄。');
         return;
       }
 
@@ -4667,7 +4671,7 @@
       const finalLabel = '應匯給老闆結帳總金額（應收現金總額 - 裝機費 - 樓層費 - 椅子組裝費）：';
       const totals = { cash: cashReceivableTotal, install: installFeeTotal, floor: floorFeeTotal, chair: chairFeeTotal, net: netRemitTotal, final: finalSettlementAmount };
       const whoTag = (sourceMode === 'tech' && currentUser) ? ('_' + currentUser.name) : '';
-      const baseName = 'Mr麻將_師傅對帳表_' + targetMonth + '_' + periodLabel + whoTag;
+      const baseName = 'Mr麻將_師傅對帳表_' + targetMonth + '_' + periodLabel + (whoTag || '_阿杰');
 
       const busy = showBusyOverlay('正在產生 Excel 檔…');
       loadJsZipLib()
