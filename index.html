@@ -731,9 +731,13 @@
               class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-emerald-50 transition">
               ✅ 歷史訂單 (<span id="count-completed-orders">0</span>)
             </button>
-            <button type="button" onclick="syncAdminOrdersForTab({ refreshOrdersTab: true, includeCompleted: true, includeCancelled: true, force: true }); showToast('🔄 已重新載入最新訂單')"
+            <button type="button" onclick="syncAdminOrdersForTab({ refreshOrdersTab: true, force: true }); showToast('🔄 已重新載入待安裝訂單')"
               class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-sky-100 text-sky-800 hover:bg-sky-200 transition">
               🔄 重新整理
+            </button>
+            <button type="button" onclick="toggleHistoryQueryPanel()"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-violet-100 text-violet-800 hover:bg-violet-200 transition">
+              🔍 查詢以前資料
             </button>
             <button type="button" id="filter-tab-missing" onclick="setOrderStatusFilter('missing')"
               class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-rose-50 transition">
@@ -763,6 +767,22 @@
               class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
               ❌ 取消訂單 (<span id="count-cancelled-orders">0</span>)
             </button>
+          </div>
+
+          <div id="history-query-panel" class="hidden bg-violet-50 border border-violet-200 rounded-xl p-3 space-y-2">
+            <div class="text-xs sm:text-sm font-black text-violet-900">🔍 查詢以前資料（只在按下查詢時才讀取資料庫）</div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="history-query-status" class="px-3 py-2 rounded-xl border border-violet-300 text-xs sm:text-sm font-black bg-white">
+                <option value="completed">✅ 已完工</option>
+                <option value="cancelled">❌ 已取消</option>
+              </select>
+              <input type="month" id="history-query-month" class="px-3 py-2 rounded-xl border border-violet-300 text-xs sm:text-sm font-black bg-white" />
+              <button type="button" onclick="queryHistoryOrders('month')"
+                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-violet-600 hover:bg-violet-700 text-white transition">查詢該月份</button>
+              <button type="button" onclick="queryHistoryOrders('recent')"
+                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-white border border-violet-300 text-violet-800 hover:bg-violet-100 transition">最近 30 筆</button>
+            </div>
+            <div class="text-[11px] font-bold text-violet-700">要找特定客人，直接在下方輸入姓名、電話或單號，只會讀取符合的訂單。</div>
           </div>
 
           <div class="flex flex-col sm:flex-row gap-2">
@@ -2166,25 +2186,16 @@
         let didSyncCompleted = false;
         let didSyncGeneral = false;
 
-        if (options.refreshOrdersTab && (options.force || now - lastOrdersSyncAt > 8000)) {
-          const { y, m } = getTodayParts();
-          const curYM = y + '-' + m;
+        // 訂單分頁只讀「待安裝」訂單；5 分鐘內重複切換分頁不重讀（今天的變動由即時監聽補上）。
+        // 已完工／已取消的舊訂單不會自動整批讀取，改由「🔍 查詢以前資料」或搜尋框按需查詢。
+        let pendingQueryIndex = -1;
+        if (options.refreshOrdersTab && (options.force || now - lastOrdersSyncAt > 300000)) {
+          pendingQueryIndex = queries.length;
           queries.push(firestoreDb.collection('mr_mahjong_orders').where('status', '==', 'pending').get());
-          queries.push(firestoreDb.collection('mr_mahjong_orders').where('date', '>=', curYM + '-01').where('date', '<=', curYM + '-31').get());
-          queries.push(firestoreDb.collection('mr_mahjong_orders').where('completedDate', '>=', curYM + '-01').where('completedDate', '<=', curYM + '-31').get());
           didSyncGeneral = true;
         }
 
-        if (options.includeCompleted && (options.force || now - lastCompletedFullSyncAt > 8000)) {
-          queries.push(firestoreDb.collection('mr_mahjong_orders').where('status', '==', 'completed').get());
-          didSyncCompleted = true;
-        }
-
-        if (options.includeCancelled) {
-          queries.push(firestoreDb.collection('mr_mahjong_orders').where('status', '==', 'cancelled').get());
-        }
-
-        if (options.month && (options.force || !fetchedSettlementMonths.has(options.month) || (now - lastOrdersSyncAt > 8000))) {
+        if (options.month && (options.force || !fetchedSettlementMonths.has(options.month))) {
           const ym = options.month;
           queries.push(firestoreDb.collection('mr_mahjong_orders').where('date', '>=', ym + '-01').where('date', '<=', ym + '-31').get());
           queries.push(firestoreDb.collection('mr_mahjong_orders').where('completedDate', '>=', ym + '-01').where('completedDate', '<=', ym + '-31').get());
@@ -2199,6 +2210,12 @@
         snaps.forEach(snap => {
           snap.forEach(doc => incoming.push(doc.data()));
         });
+        if (pendingQueryIndex >= 0) {
+          // 本機記憶中的待安裝單，若已不在資料庫的待安裝清單裡（別台裝置已完工／取消／刪除），先移除，避免顯示過時資料
+          const freshPendingIds = new Set();
+          snaps[pendingQueryIndex].forEach(doc => freshPendingIds.add((doc.data() || {}).id || doc.id));
+          orders = orders.filter(o => (o.status === 'completed' || o.status === 'cancelled') || freshPendingIds.has(o.id));
+        }
         mergeOrdersIntoMemory(incoming);
         if (didSyncGeneral) lastOrdersSyncAt = Date.now();
         if (didSyncCompleted) lastCompletedFullSyncAt = Date.now();
@@ -2262,22 +2279,12 @@
             }
           });
         } else {
-          const [pendingSnap, monthCreatedSnap, monthCompletedSnap] = await Promise.all([
-            firestoreDb.collection('mr_mahjong_orders').where('status', '==', 'pending').get(),
-            firestoreDb.collection('mr_mahjong_orders')
-              .where('date', '>=', monthPrefix + '-01')
-              .where('date', '<=', monthPrefix + '-31').get(),
-            firestoreDb.collection('mr_mahjong_orders')
-              .where('completedDate', '>=', monthPrefix + '-01')
-              .where('completedDate', '<=', monthPrefix + '-31').get()
-          ]);
-          [pendingSnap, monthCreatedSnap, monthCompletedSnap].forEach(snap => {
-            snap.forEach(doc => {
-              const rec = mapOrderRecord(doc.data());
-              loadedMap.set(rec.id || doc.id, rec);
-            });
+          // 登入時只讀「待安裝」訂單。報表分頁需要的當月資料，進入報表分頁時才讀。
+          const pendingSnap = await firestoreDb.collection('mr_mahjong_orders').where('status', '==', 'pending').get();
+          pendingSnap.forEach(doc => {
+            const rec = mapOrderRecord(doc.data());
+            loadedMap.set(rec.id || doc.id, rec);
           });
-          fetchedSettlementMonths.add(monthPrefix);
           lastOrdersSyncAt = Date.now();
         }
 
@@ -2529,7 +2536,7 @@
       if (currentUser && currentUser.role !== 'tech') {
         { const tp = getTodayParts(); if (adminLiveDate && adminLiveDate !== tp.y + '-' + tp.m + '-' + tp.d) startAdminLiveListeners(); }
         if (tabName === 'orders') {
-          syncAdminOrdersForTab({ refreshOrdersTab: true, includeCompleted: true });
+          syncAdminOrdersForTab({ refreshOrdersTab: true });
         } else if (tabName === 'settlement') {
           const ym = document.getElementById('settlement-month-picker')?.value || (getTodayParts().y + '-' + getTodayParts().m);
           syncAdminOrdersForTab({ month: ym });
@@ -3250,7 +3257,10 @@
 
       showToast('✅ 訂單 ' + finalOrder.id + ' 已儲存並分配給【' + finalOrder.assignedTech + '（' + finalOrder.subRegion + '）】！');
       if (gdriveWebhookUrl) {
-        setTimeout(() => sendLineFiveRoleNotify('order_created', finalOrder, true), 250);
+        // 出貨單照片先暫存到機器人；到 LINE 群組傳「傳送填單」才會送出（回覆訊息，不扣免費額度）
+        try { if (navigator.clipboard) navigator.clipboard.writeText('傳送填單').catch(() => {}); } catch (e) {}
+        setTimeout(() => sendLineFiveRoleNotify('order_created', finalOrder, true)
+          .then(() => showToast('📨 出貨單已準備好，到 LINE 群組傳「傳送填單」即可送出')), 250);
       }
       if (gdriveWebhookUrl && gdriveUploadMode !== 'off') {
         setTimeout(() => uploadOrderToGoogleDrive(finalOrder.id, true), 650);
@@ -3944,8 +3954,58 @@
           : 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
       });
       renderOrdersGrid();
-      if (status === 'completed') syncAdminOrdersForTab({ includeCompleted: true, force: true });
-      else if (status === 'cancelled') syncAdminOrdersForTab({ includeCancelled: true });
+      // 歷史／取消分頁不再自動整批讀取資料庫；需要舊資料時打開「🔍 查詢以前資料」
+      if (status === 'completed' || status === 'cancelled') {
+        const panel = document.getElementById('history-query-panel');
+        const sel = document.getElementById('history-query-status');
+        if (sel) sel.value = status;
+        if (panel && panel.classList.contains('hidden')) toggleHistoryQueryPanel();
+      }
+    }
+
+    function toggleHistoryQueryPanel() {
+      const panel = document.getElementById('history-query-panel');
+      if (!panel) return;
+      panel.classList.toggle('hidden');
+      const monthEl = document.getElementById('history-query-month');
+      if (monthEl && !monthEl.value) {
+        const tp = getTodayParts();
+        monthEl.value = tp.y + '-' + tp.m;
+      }
+    }
+
+    // 按需查詢舊訂單：只讀取指定月份，或最近 30 筆，不會整批讀取整個資料庫
+    async function queryHistoryOrders(mode) {
+      if (!firestoreDb || !currentUser) return;
+      const status = document.getElementById('history-query-status')?.value === 'cancelled' ? 'cancelled' : 'completed';
+      const dateField = status === 'cancelled' ? 'cancelledDate' : 'completedDate';
+      const col = firestoreDb.collection('mr_mahjong_orders');
+      try {
+        let snap;
+        if (mode === 'month') {
+          const ym = document.getElementById('history-query-month')?.value;
+          if (!ym) { showToast('請先選擇月份'); return; }
+          snap = await col.where(dateField, '>=', ym + '-01').where(dateField, '<=', ym + '-31').get();
+        } else {
+          snap = await col.orderBy(dateField, 'desc').limit(30).get();
+        }
+        const incoming = [];
+        snap.forEach(doc => {
+          const d = doc.data() || {};
+          if (d.status === status) incoming.push(d);
+        });
+        mergeOrdersIntoMemory(incoming);
+        if (currentStatusFilter !== status) {
+          currentStatusFilter = status;
+          setOrderStatusFilter(status);
+        } else {
+          renderOrdersGrid();
+        }
+        showToast('🔍 找到 ' + incoming.length + ' 筆' + (status === 'cancelled' ? '取消' : '已完工') + '訂單');
+      } catch (err) {
+        console.warn('queryHistoryOrders error:', err);
+        showAlertModal('查詢失敗', '無法讀取以前的訂單，請確認網路或權限。\n(' + (err && err.message ? err.message : String(err)) + ')');
+      }
     }
 
     function renderOrdersGrid() {
@@ -4447,7 +4507,9 @@
       refreshAllViews();
 
       if (gdriveWebhookUrl) {
-        setTimeout(() => sendLineFiveRoleNotify('admin_edited_order', editDraft, false), 200);
+        // 改單也附上最新出貨單照片，暫存起來；到 LINE 群組傳「傳送填單」才會送出（不再自動推播）
+        setTimeout(() => sendLineFiveRoleNotify('admin_edited_order', editDraft, true)
+          .then(() => showToast('✏️ 最新版本已準備好，到 LINE 群組傳「傳送填單」即可送出')), 200);
       }
       if (gdriveWebhookUrl && gdriveUploadMode !== 'off') {
         setTimeout(() => uploadOrderToGoogleDrive(newId, true, oldId), 450);
