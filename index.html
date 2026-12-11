@@ -5351,10 +5351,8 @@
       o.isTodayInstall = true;
       await persistOrdersAndSync(o, false);
       renderTechWorkspace();
-      if (gdriveWebhookUrl) {
-        sendLineFiveRoleNotify('order_dispatched', o, false);
-      }
-      showToast('📤 已將訂單 ' + orderId + ' 派發給【' + targetAcc.name + '】並發送 LINE 通知！');
+      // 派單給小師傅不再發 LINE 私訊（推播會扣額度），小師傅登入網站即可看到派工單
+      showToast('📤 已將訂單 ' + orderId + ' 派發給【' + targetAcc.name + '】');
     }
 
     async function recallDispatchedOrder(orderId) {
