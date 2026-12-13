@@ -1957,7 +1957,9 @@
       const sf = Number(o.shippingFee || 0);
       const ff = Number(o.floorFee || 0);
       const oldMachineRecycle = (o.oldMachineRecycle === '有') ? '有' : '無';
-      const floorSuffix = String(o.floorAddressSuffix || '').trim();
+      // 舊訂單存的是「1樓」或「有電梯」（不收樓層費）：重印時也不顯示，資料庫內容不動
+      const rawFloorSuffix = String(o.floorAddressSuffix || '').trim();
+      const floorSuffix = (ff === 0 && (rawFloorSuffix === '1樓' || rawFloorSuffix === '有電梯')) ? '' : rawFloorSuffix;
       const extraNote = String(o.notes || '').trim();
       const comboNotes = Array.isArray(o.appliedCombos) ? o.appliedCombos : [];
       const discAmt = Number(o.discountAmount || 0);
@@ -2881,7 +2883,7 @@
       const baseFloor = opt ? (opt.getAttribute('data-floor-label') || '') : '';
       let suffix = '';
       if (numFee === 0) {
-        suffix = hasElev ? '有電梯' : '1樓';
+        suffix = '';   // 不收樓層費：地址後面不加任何樓層標示
       } else {
         suffix = baseFloor + (hasElev ? '/有電梯' : '/無電梯');
       }
@@ -3258,7 +3260,6 @@
       showToast('✅ 訂單 ' + finalOrder.id + ' 已儲存並分配給【' + finalOrder.assignedTech + '（' + finalOrder.subRegion + '）】！');
       if (gdriveWebhookUrl) {
         // 出貨單照片先暫存到機器人；到 LINE 群組傳「傳送填單」才會送出（回覆訊息，不扣免費額度）
-        try { if (navigator.clipboard) navigator.clipboard.writeText('傳送填單').catch(() => {}); } catch (e) {}
         setTimeout(() => sendLineFiveRoleNotify('order_created', finalOrder, true)
           .then(() => showToast('📨 出貨單已準備好，到 LINE 群組傳「傳送填單」即可送出')), 250);
       }
@@ -3729,10 +3730,22 @@
           width: 794, height: actualHeight, windowWidth: 794, windowHeight: actualHeight
         });
         const a4Canvas = buildA4CanvasFromSrc(srcCanvas);
-        return a4Canvas.toDataURL('image/jpeg', 0.85).split(',')[1] || '';
+        // LINE 規定：原圖 JPEG/PNG ≤ 10MB，預覽圖 ≤ 1MB。另外縮一張寬 480px 的預覽圖，確保不超過上限
+        const pw = 480;
+        const ph = Math.round(a4Canvas.height * pw / a4Canvas.width);
+        const pv = document.createElement('canvas');
+        pv.width = pw; pv.height = ph;
+        const pctx = pv.getContext('2d');
+        pctx.fillStyle = '#ffffff';
+        pctx.fillRect(0, 0, pw, ph);
+        pctx.drawImage(a4Canvas, 0, 0, pw, ph);
+        return {
+          image: a4Canvas.toDataURL('image/jpeg', 0.85).split(',')[1] || '',
+          preview: pv.toDataURL('image/jpeg', 0.7).split(',')[1] || ''
+        };
       } catch (e) {
         console.warn('renderSlipBase64ForLine failed:', e);
-        return '';
+        return { image: '', preview: '' };
       } finally {
         if (container.parentNode) container.parentNode.removeChild(container);
       }
@@ -3742,8 +3755,11 @@
       if (!gdriveWebhookUrl || !gdriveWebhookUrl.startsWith('https://')) return;
       try {
         let imageBase64 = '';
+        let previewBase64 = '';
         if (includeSlipImage && orderObj) {
-          imageBase64 = await renderSlipBase64ForLine(orderObj);
+          const rendered = await renderSlipBase64ForLine(orderObj);
+          imageBase64 = rendered.image;
+          previewBase64 = rendered.preview;
         }
         await fetch(gdriveWebhookUrl, {
           method: 'POST',
@@ -3757,7 +3773,8 @@
             actorName: currentUser ? currentUser.name : '系統',
             actorId: currentUser ? (currentUser.docId || currentUser.id) : '',
             order: orderObj || {},
-            imageBase64: imageBase64
+            imageBase64: imageBase64,
+            previewBase64: previewBase64
           })
         });
       } catch (err) {
