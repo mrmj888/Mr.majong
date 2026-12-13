@@ -1192,6 +1192,17 @@
           </div>
         </div>
 
+        <div id="tech-chairs-stock-section" class="bg-white rounded-2xl border-2 border-[#0F2B5B] shadow-sm p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-3">
+            <span class="min-w-0">
+              <span class="block text-base font-black text-[#0F2B5B]">🪑 麻將椅庫存</span>
+              <span id="tech-chairs-stock-summary" class="block text-xs font-bold text-slate-500 truncate"></span>
+            </span>
+          </div>
+          <p class="text-xs font-bold text-slate-500 mt-2">點擊椅子切換有貨／沒貨，會同步到門市填單頁</p>
+          <div id="tech-chairs-stock-grid" class="grid grid-cols-3 gap-2 mt-2"></div>
+        </div>
+
         <div id="tech-ajie-controls-bar" class="hidden bg-white rounded-2xl border-2 border-amber-300 shadow-sm p-3 sm:px-4 flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="text-xs font-black text-[#0F2B5B] mr-1">📍 北南分類：</span>
@@ -1423,10 +1434,9 @@
         { name: '餐桌輪', price: 500 }
       ],
       chairs: [
-        { name: '無', price: 0 },
-        { name: '一般椅', price: 0 },
-        { name: '六號椅', price: 1200 },
-        { name: '七號椅', price: 1600 }
+        { name: '一號椅', price: 0 },
+        { name: '二號椅', price: 0 },
+        { name: '六號椅', price: 1200 }
       ],
       addons: [
         { name: '邊框燈', price: 2000 },
@@ -1603,7 +1613,35 @@
       }).join('、');
     }
 
+    // 麻將椅只有三種：一號椅、二號椅、六號椅（舊名稱「一般椅」＝一號椅，「無」＝不選）
+    const CHAIR_NAMES = ['一號椅', '二號椅', '六號椅'];
+    function normalizeChairName(name) {
+      const n = String(name || '').trim();
+      if (!n || n === '無') return '';
+      if (n === '一般椅' || n === '1號椅') return '一號椅';
+      if (n === '2號椅') return '二號椅';
+      if (n === '6號椅') return '六號椅';
+      return n;
+    }
+    function normalizeChairCatalog() {
+      if (!catalog) return;
+      const old = Array.isArray(catalog.chairs) ? catalog.chairs : [];
+      const priceOf = (nm) => {
+        const hit = old.find(c => normalizeChairName(c && c.name) === nm);
+        return hit ? Number(hit.price || 0) : 0;
+      };
+      catalog.chairs = CHAIR_NAMES.map(nm => ({ name: nm, price: priceOf(nm) }));
+    }
+    function getChairStock(techKey) {
+      const all = (techTilesMap && techTilesMap.chairStock) || {};
+      const mine = all[techKey] || {};
+      const out = {};
+      CHAIR_NAMES.forEach(nm => { out[nm] = mine[nm] !== false; });
+      return out;
+    }
+
     function ensureRequiredAddonsInCatalog() {
+      normalizeChairCatalog();
       if (!catalog || !Array.isArray(catalog.addons)) return;
       if (!catalog.addons.some(a => String(a.name).toUpperCase().includes('A5'))) {
         catalog.addons.push({ name: 'A5', price: 1500 });
@@ -2115,7 +2153,8 @@
         subRegion: item.subRegion || detectRegionAndTech(item.address).subRegion,
         missingAccessories: Array.isArray(item.missingAccessories) ? item.missingAccessories : [],
         shippingFee: Number(item.shippingFee || 0),
-        floorFee: Number(item.floorFee || 0)
+        floorFee: Number(item.floorFee || 0),
+        chairModel: normalizeChairName(item.chairModel)
       };
     }
 
@@ -2241,10 +2280,12 @@
       if (!firestoreDb || !currentUser) return;
 
       try {
+        let cachedOrders = [];
         try {
           const cached = JSON.parse(safeStorage.getItem(KEYS.ORDERS) || '[]');
           if (Array.isArray(cached) && cached.length > 0) {
-            orders = cached.map(mapOrderRecord);
+            cachedOrders = cached.map(mapOrderRecord);
+            orders = cachedOrders;
             refreshAllViews();
           }
         } catch (e) {}
@@ -2290,6 +2331,10 @@
             loadedMap.set(rec.id || doc.id, rec);
           });
           lastOrdersSyncAt = Date.now();
+          // 之前查過的歷史（已完工／已取消）訂單保留在本機，重新整理或重新登入不會消失，也不用再讀資料庫
+          cachedOrders.forEach(o => {
+            if ((o.status === 'completed' || o.status === 'cancelled') && !loadedMap.has(o.id)) loadedMap.set(o.id, o);
+          });
         }
 
         const loadedOrders = Array.from(loadedMap.values());
@@ -2657,11 +2702,13 @@
         '</button>';
       }).join('');
 
-      document.getElementById('spec-chair-group').innerHTML = catalog.chairs.filter(item => item.name !== '無').map(item => {
+      const chairStock = getChairStock(getActiveTechKeyForForm());
+      document.getElementById('spec-chair-group').innerHTML = catalog.chairs.map(item => {
         const active = orderDraft.chairModel === item.name;
         const extra = item.price > 0 ? ' (+$' + item.price.toLocaleString() + ')' : '';
-        return '<button type="button" onclick="selectSpec(\'chairModel\', \'' + escJs(item.name) + '\')" class="opt-pill !py-1 !px-2.5 !text-xs ' + (active ? 'active' : '') + '">' +
-          escapeHtml(item.name) + extra +
+        const out = chairStock[item.name] === false;
+        return '<button type="button" onclick="selectSpec(\'chairModel\', \'' + escJs(item.name) + '\')" class="opt-pill !py-1 !px-2.5 !text-xs ' + (active ? 'active' : '') + (out ? ' !border-dashed opacity-70' : '') + '">' +
+          escapeHtml(item.name) + extra + (out ? ' <span class="text-[10px] font-black text-rose-600">沒貨</span>' : '') +
         '</button>';
       }).join('');
 
@@ -3197,7 +3244,7 @@
         tile1: orderDraft.tiles[0] || '',
         tile2: orderDraft.tiles[1] || '',
         orderSource: document.getElementById('in-order-source')?.value || '網路單',
-        chairModel: orderDraft.chairModel || '無',
+        chairModel: orderDraft.chairModel || '',
         stdAccessories: [...orderDraft.stdAccessories],
         addons: [...orderDraft.addons],
         addonQuantities: { ...orderDraft.addonQuantities },
@@ -3315,7 +3362,8 @@
       const colorOpts = catalog.colors.map(c => '<span style="display:inline-flex; align-items:center; margin-right:14px; font-size:19px; font-weight:900;">' + svgCheckbox(o.color === c.name) + escapeHtml(c.name) + '</span>').join('');
       const styleOpts = catalog.styles.map(s => '<span style="display:inline-flex; align-items:center; margin-right:16px; font-size:19px; font-weight:900;">' + svgCheckbox(o.style === s.name) + escapeHtml(s.name) + '</span>').join('');
       const legOpts = catalog.legs.map(l => '<span style="display:inline-flex; align-items:center; margin-right:14px; font-size:19px; font-weight:900;">' + svgCheckbox(o.leg === l.name) + escapeHtml(l.name) + '</span>').join('');
-      const chairOpts = catalog.chairs.map(ch => '<div style="display:flex; align-items:center; margin-bottom:7px; font-size:17px; font-weight:900;">' + svgCheckbox(o.chairModel === ch.name) + escapeHtml(ch.name) + '</div>').join('');
+      const slipChair = normalizeChairName(o.chairModel);
+      const chairOpts = CHAIR_NAMES.map(nm => '<div style="display:flex; align-items:center; margin-bottom:7px; font-size:17px; font-weight:900;">' + svgCheckbox(slipChair === nm) + escapeHtml(nm) + '</div>').join('');
 
       const activeStdAcc = Array.isArray(o.stdAccessories) ? o.stdAccessories : stdAccessoriesList;
       const stdAccHtml = getAllKnownStdAccessories(o).map(acc => {
@@ -4272,7 +4320,8 @@
       const colorOpts = catalog.colors.map(c => '<option value="' + escapeHtml(c.name) + '" ' + (o.color === c.name ? 'selected' : '') + '>' + escapeHtml(c.name) + '</option>').join('');
       const styleOpts = catalog.styles.map(s => '<option value="' + escapeHtml(s.name) + '" ' + (o.style === s.name ? 'selected' : '') + '>' + escapeHtml(s.name) + ' (+$' + s.price.toLocaleString() + ')</option>').join('');
       const legOpts = catalog.legs.map(l => '<option value="' + escapeHtml(l.name) + '" ' + (o.leg === l.name ? 'selected' : '') + '>' + escapeHtml(l.name) + ' (+$' + l.price.toLocaleString() + ')</option>').join('');
-      const chairOpts = catalog.chairs.map(ch => '<option value="' + escapeHtml(ch.name) + '" ' + (o.chairModel === ch.name ? 'selected' : '') + '>' + escapeHtml(ch.name) + ' (+$' + ch.price.toLocaleString() + ')</option>').join('');
+      const curChair = normalizeChairName(o.chairModel);
+      const chairOpts = '<option value="" ' + (!curChair ? 'selected' : '') + '>不選</option>' + catalog.chairs.map(ch => '<option value="' + escapeHtml(ch.name) + '" ' + (curChair === ch.name ? 'selected' : '') + '>' + escapeHtml(ch.name) + ' (+$' + ch.price.toLocaleString() + ')</option>').join('');
 
       const activeStdAcc = Array.isArray(o.stdAccessories) ? o.stdAccessories : stdAccessoriesList;
       const stdAccCheckboxes = getAllKnownStdAccessories(o).map(acc => {
@@ -5212,6 +5261,22 @@
         applyTechTilesStockPanelState();
       }
 
+      {
+        const chairSec = document.getElementById('tech-chairs-stock-section');
+        if (chairSec) chairSec.classList.toggle('hidden', isSubTech);
+        const cs = getChairStock(myTechKey);
+        document.getElementById('tech-chairs-stock-grid').innerHTML = CHAIR_NAMES.map(nm =>
+          '<button type="button" onclick="toggleTechChairStock(\'' + escJs(nm) + '\')" class="p-2 rounded-xl border-2 text-left transition flex items-center justify-between ' + (cs[nm] ? 'bg-white border-emerald-500' : 'bg-slate-100 border-slate-300 opacity-60') + '">' +
+            '<span class="text-xs font-black">' + escapeHtml(nm) + '</span>' +
+            '<span class="text-[10px] font-black px-1.5 py-0.5 rounded ' + (cs[nm] ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700') + '">' + (cs[nm] ? '有貨' : '沒貨') + '</span>' +
+          '</button>'
+        ).join('');
+        const outs = CHAIR_NAMES.filter(nm => !cs[nm]);
+        document.getElementById('tech-chairs-stock-summary').textContent = outs.length === 0
+          ? '全部有貨（' + CHAIR_NAMES.length + ' 款）'
+          : '沒貨 ' + outs.length + ' 款：' + outs.join('、') + '｜有貨 ' + (CHAIR_NAMES.length - outs.length) + ' 款';
+      }
+
       const ajieBar = document.getElementById('tech-ajie-controls-bar');
       if (ajieBar) {
         const showAjieBar = !isSubTech && myTechKey === 'ajie';
@@ -5492,6 +5557,20 @@
       showToast('已更新麻將顏色庫存並同步至門市！');
     }
 
+    // 大師傅切換麻將椅庫存：存在 techTilesMap.chairStock，跟麻將庫存一起同步到門市
+    async function toggleTechChairStock(name) {
+      if (!currentUser || currentUser.role !== 'tech' || currentUser.techLevel === 'sub') return;
+      if (CHAIR_NAMES.indexOf(name) === -1) return;
+      const key = currentUser.techKey || 'ajie';
+      if (!techTilesMap.chairStock) techTilesMap.chairStock = {};
+      const cur = getChairStock(key);
+      cur[name] = !cur[name];
+      techTilesMap.chairStock[key] = cur;
+      await syncMetaToFirebase();
+      renderTechWorkspace();
+      showToast('已更新麻將椅庫存並同步至門市！');
+    }
+
     let techEditingOrderId = null;
 
     function openTechModifyModal(orderId) {
@@ -5503,7 +5582,8 @@
       const colorOpts = catalog.colors.map(c => '<option value="' + escapeHtml(c.name) + '" ' + (o.color === c.name ? 'selected' : '') + '>' + escapeHtml(c.name) + '</option>').join('');
       const styleOpts = catalog.styles.map(s => '<option value="' + escapeHtml(s.name) + '" ' + (o.style === s.name ? 'selected' : '') + '>' + escapeHtml(s.name) + ' (+$' + s.price.toLocaleString() + ')</option>').join('');
       const legOpts = catalog.legs.map(l => '<option value="' + escapeHtml(l.name) + '" ' + (o.leg === l.name ? 'selected' : '') + '>' + escapeHtml(l.name) + ' (+$' + l.price.toLocaleString() + ')</option>').join('');
-      const chairOpts = catalog.chairs.map(ch => '<option value="' + escapeHtml(ch.name) + '" ' + (o.chairModel === ch.name ? 'selected' : '') + '>' + escapeHtml(ch.name) + ' (+$' + ch.price.toLocaleString() + ')</option>').join('');
+      const curChair = normalizeChairName(o.chairModel);
+      const chairOpts = '<option value="" ' + (!curChair ? 'selected' : '') + '>不選</option>' + catalog.chairs.map(ch => '<option value="' + escapeHtml(ch.name) + '" ' + (curChair === ch.name ? 'selected' : '') + '>' + escapeHtml(ch.name) + ' (+$' + ch.price.toLocaleString() + ')</option>').join('');
 
       const slotsCheckboxes = ['早', '中', '晚'].map(sl => {
         const chk = Array.isArray(o.timeSlots) && o.timeSlots.includes(sl) ? 'checked' : '';
@@ -5788,7 +5868,7 @@
         { key: 'models', title: '機型（主機基準價）' },
         { key: 'styles', title: '款式加價' },
         { key: 'legs', title: '桌腳形式價格' },
-        { key: 'chairs', title: '麻將椅加價（含無）' },
+        { key: 'chairs', title: '麻將椅加價（一號椅／二號椅／六號椅）' },
         { key: 'addons', title: '加購配件單價' }
       ];
       document.getElementById('admin-catalog-editor').innerHTML = groups.map(g => {
