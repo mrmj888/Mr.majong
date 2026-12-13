@@ -648,6 +648,7 @@
                   <option value="auto">自動依安裝地址判定</option>
                   <option value="ajie">阿杰（北區／南區）</option>
                   <option value="aqi">阿齊（中／宜／指定分區）</option>
+                  <option value="boss">老闆</option>
                 </select>
               </div>
 
@@ -901,6 +902,7 @@
                 <option value="ALL">全部師傅（阿杰／阿齊）</option>
                 <option value="ajie">僅看：阿杰（北區 / 南區）</option>
                 <option value="aqi">僅看：阿齊（中宜／指定分區）</option>
+                <option value="boss">僅看：老闆</option>
               </select>
             </div>
             <div class="overflow-x-auto border border-slate-200 rounded-xl">
@@ -3151,6 +3153,8 @@
       } else if (orderDraft.manualTech === 'aqi') {
         finalTechKey = 'aqi'; finalTechName = '阿齊';
         if (finalSubRegion !== '宜蘭' && finalSubRegion !== '新北') finalSubRegion = '台中';
+      } else if (orderDraft.manualTech === 'boss') {
+        finalTechKey = 'boss'; finalTechName = '老闆';   // 分區沿用地址判定
       }
 
       const totals = recalculateFormTotals();
@@ -4312,7 +4316,7 @@
           '<div><label class="block text-xs font-black mb-1">款式</label><select id="ed-style" onchange="updateEditModalPreview()" class="w-full px-3 py-2 rounded-xl border font-bold">' + styleOpts + '</select></div>' +
           '<div><label class="block text-xs font-black mb-1">桌腳形式</label><select id="ed-leg" onchange="updateEditModalPreview()" class="w-full px-3 py-2 rounded-xl border font-bold">' + legOpts + '</select></div>' +
           '<div><label class="block text-xs font-black mb-1">麻將椅</label><select id="ed-chair" onchange="updateEditModalPreview()" class="w-full px-3 py-2 rounded-xl border font-bold">' + chairOpts + '</select></div>' +
-          '<div><label class="block text-xs font-black mb-1">負責師傅</label><select id="ed-tech" class="w-full px-3 py-2 rounded-xl border font-bold"><option value="auto">依地址自動判定</option><option value="ajie" ' + (o.techKey === 'ajie' ? 'selected' : '') + '>阿杰（北區/南區）</option><option value="aqi" ' + (o.techKey === 'aqi' ? 'selected' : '') + '>阿齊（中／宜／指定分區）</option></select></div>' +
+          '<div><label class="block text-xs font-black mb-1">負責師傅</label><select id="ed-tech" class="w-full px-3 py-2 rounded-xl border font-bold"><option value="auto">依地址自動判定</option><option value="ajie" ' + (o.techKey === 'ajie' ? 'selected' : '') + '>阿杰（北區/南區）</option><option value="aqi" ' + (o.techKey === 'aqi' ? 'selected' : '') + '>阿齊（中／宜／指定分區）</option><option value="boss" ' + (o.techKey === 'boss' ? 'selected' : '') + '>老闆</option></select></div>' +
           '<div class="sm:col-span-2"><label class="block text-xs font-black mb-1">麻將顏色選擇（隨麻將加購數量自動增減・缺貨色已鎖定）</label><div id="ed-tiles-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div></div>' +
           '<div class="sm:col-span-2"><label class="block text-xs font-black mb-1">附贈配件（可勾選更改）</label><div class="flex flex-wrap gap-1.5">' + stdAccCheckboxes + '</div></div>' +
           '<div class="sm:col-span-2"><label class="block text-xs font-black mb-1">加購配件（勾選）</label><div class="flex flex-wrap gap-1.5">' + addonsCheckboxes + '</div></div>' +
@@ -4444,6 +4448,7 @@
       let finalTechKey = autoRegion.techKey, finalTechName = autoRegion.assignedTech, finalSubRegion = autoRegion.subRegion;
       if (techChoice === 'ajie') { finalTechKey = 'ajie'; finalTechName = '阿杰'; if (finalSubRegion !== '南區') finalSubRegion = '北區'; }
       else if (techChoice === 'aqi') { finalTechKey = 'aqi'; finalTechName = '阿齊'; if (finalSubRegion !== '宜蘭' && finalSubRegion !== '新北') finalSubRegion = '台中'; }
+      else if (techChoice === 'boss') { finalTechKey = 'boss'; finalTechName = '老闆'; }
 
       const res = computeEditModalTotals();
       const selStdAcc = Array.from(document.querySelectorAll('input[name="ed-std-acc"]:checked')).map(el => el.value);
@@ -5099,7 +5104,7 @@
         return d === dateStr && fType === fTypeLabel && o.techKey === techKey;
       });
 
-      const techName = techKey === 'aqi' ? '阿齊' : '阿杰';
+      const techName = techKey === 'aqi' ? '阿齊' : (techKey === 'boss' ? '老闆' : '阿杰');
       titleEl.textContent = '🔍 ' + dateStr + '【' + fTypeLabel + '】師傅【' + techName + '】當日裝機客人明細（共 ' + dayOrders.length + ' 台）';
 
       if (dayOrders.length === 0) {
