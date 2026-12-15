@@ -2316,11 +2316,20 @@
             ordersSnap = await firestoreDb.collection('mr_mahjong_orders')
               .where('techKey', '==', currentUser.techKey || 'ajie').get();
           }
+          // 已完工的單不放進派工清單，但留一份給「匯出對帳 Excel」用（本月與上個月，不多讀資料庫）
+          const tp = getTodayParts();
+          const curYM = tp.y + '-' + tp.m;
+          const prev = new Date(Number(tp.y), Number(tp.m) - 2, 1);
+          const prevYM = prev.getFullYear() + '-' + String(prev.getMonth() + 1).padStart(2, '0');
+          techCompletedOrders = [];
           ordersSnap.forEach(doc => {
             const item = doc.data();
             if (item.status !== 'completed' && item.status !== 'cancelled') {
               const rec = mapOrderRecord(item);
               loadedMap.set(rec.id || doc.id, rec);
+            } else if (item.status === 'completed') {
+              const cd = String(item.completedDate || item.date || '');
+              if (cd.indexOf(curYM) === 0 || cd.indexOf(prevYM) === 0) techCompletedOrders.push(mapOrderRecord(item));
             }
           });
         } else {
@@ -4644,6 +4653,7 @@
       return String(o.assignedTech || '').trim() || '未指定';
     }
 
+    var techCompletedOrders = [];
     async function exportTechReconciliationExcel(sourceMode) {
       const { y, m, d } = getTodayParts();
       const defaultYM = y + '-' + m;
@@ -4694,9 +4704,15 @@
         return true;
       };
 
-      let targetOrders = orders.filter(o => matchMonthAndPeriod(o, periodMode));
+      // 師傅端：派工清單不含已完工的單，所以把登入時另外留下的完工單一起算（同一張單不重複）
+      let exportPool = orders;
+      if (sourceMode === 'tech') {
+        const seenIds = new Set(orders.map(o => o.id));
+        exportPool = orders.concat(techCompletedOrders.filter(o => !seenIds.has(o.id)));
+      }
+      let targetOrders = exportPool.filter(o => matchMonthAndPeriod(o, periodMode));
       if (sourceMode === 'tech' && targetOrders.length === 0 && periodMode !== 'ALL') {
-        targetOrders = orders.filter(o => matchMonthAndPeriod(o, 'ALL'));
+        targetOrders = exportPool.filter(o => matchMonthAndPeriod(o, 'ALL'));
         periodMode = 'ALL';
       }
 
