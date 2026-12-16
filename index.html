@@ -1200,11 +1200,11 @@
           </div>
         </details>
 
-        <!-- 1.5 Google 雲端硬碟自動存檔設定（含安全密鑰） -->
+        <!-- 1.5 Google 雲端硬碟自動存檔設定 -->
         <details class="bg-white rounded-2xl border-2 border-sky-300 shadow-sm overflow-hidden">
           <summary class="p-4 sm:px-6 cursor-pointer select-none flex flex-wrap items-center justify-between gap-2 list-none hover:bg-sky-50/40 transition">
             <div>
-              <h3 class="text-base sm:text-lg font-black text-[#0F2B5B]">☁️ Google 雲端硬碟自動存檔設定（含安全驗證密鑰）</h3>
+              <h3 class="text-base sm:text-lg font-black text-[#0F2B5B]">☁️ Google 雲端硬碟自動存檔設定</h3>
               <p class="text-xs text-slate-500 mt-0.5">每次儲存訂單自動依建檔月份歸類存進指定雲端資料夾</p>
             </div>
             <div class="flex items-center gap-2">
@@ -1229,9 +1229,7 @@
                 </select>
               </div>
               <div class="sm:col-span-3">
-                <label for="admin-gdrive-token" class="block text-xs font-black text-[#0F2B5B] mb-1">🔒 雲端安全驗證密鑰（本次登入有效，選填；一般以登入身分自動驗證，僅舊版精簡腳本需要）</label>
-                <input id="admin-gdrive-token" type="password" placeholder="選填，登出或重整後會清除"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs font-bold bg-white" />
+                <p class="text-xs font-bold text-slate-600">使用 Firebase 登入身分驗證。請填入 /exec 網址，勿加 LINE 群組驗證參數。主師傅改付款只更新待送單，店員仍須在綁定群組輸入「傳送填單」。</p>
               </div>
               <div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-2 pt-1">
                 <button type="button" onclick="saveGdriveSettings()"
@@ -1762,9 +1760,6 @@
     let announcementText = '';
     let gdriveWebhookUrl = '';
     let gdriveUploadMode = 'both';
-    // 已移除寫死的密鑰：改以登入者的 Firebase 身分憑證（idToken）向 Apps Script 驗證；此欄位僅供選填
-    const DEFAULT_GAS_SECRET_TOKEN = '';
-    let gdriveSecretToken = DEFAULT_GAS_SECRET_TOKEN;
     let tileClickTarget = 0;
 
     let currentStatusFilter = 'all';
@@ -2723,10 +2718,6 @@ function calcTechInstallFeeByAddress(address) {
         const userDoc = await firestoreDb.collection('mr_mahjong_users').doc(fbUser.uid).get(server);
         if (userDoc.exists) {
           profile = userDoc.data();
-        } else {
-          const snap=await firestoreDb.collection('mr_mahjong_users').where('uid','==',fbUser.uid).limit(2).get(server);
-          if(snap.size===1){profile=snap.docs[0].data();profileDocId=snap.docs[0].id}
-
         }
 
         if(session!==epoch)return;
@@ -2778,7 +2769,7 @@ function calcTechInstallFeeByAddress(address) {
       if (Array.isArray(d.stdAccessoriesList) && d.stdAccessoriesList.length > 0) { stdAccessoriesList = d.stdAccessoriesList; }
       if (d.catalog && Array.isArray(d.catalog.models)) { catalog = d.catalog; ensureRequiredAddonsInCatalog(); }
       if (Array.isArray(d.comboRules)) { comboRules = d.comboRules; }
-      if (d.techTilesMap && d.techTilesMap.ajie && d.techTilesMap.aqi) { techTilesMap = d.techTilesMap; }
+      if (d.techTilesMap) { techTilesMap = {...clone(defaultSettings.techTilesMap),...d.techTilesMap}; }
       if (typeof d.announcementText === 'string') { announcementText = d.announcementText; updateAnnouncementBanner(); }
       if (typeof d.gdriveWebhookUrl === 'string') { gdriveWebhookUrl = d.gdriveWebhookUrl; }
       if (typeof d.gdriveUploadMode === 'string') { gdriveUploadMode = d.gdriveUploadMode; }
@@ -2827,10 +2818,10 @@ function clearSession(){
   recordMap.clear();orders=[];reportRows=[];reportMonth='';authorizedUsersDirectory=[];currentTodayOrderIds=[];
   adminOriginal=techOriginal=pendingDraftOrder=editingOrderId=techEditingOrderId=null;
   currentStatusFilter='all';pageNo=1;activeTabName='create';techSubRegionFilter='ALL';
-  metaOriginal={};gdriveSecretToken='';gdriveWebhookUrl='';safeStorage.removeItem(KEYS.ORDERS);safeStorage.removeItem(KEYS.GDRIVE_TOKEN);
+  metaOriginal={};gdriveWebhookUrl='';safeStorage.removeItem(KEYS.ORDERS);safeStorage.removeItem(KEYS.GDRIVE_TOKEN);
   byId('app-shell').classList.add('hidden');byId('app-shell').classList.remove('flex');byId('login-screen').classList.remove('hidden');
   for(const dialog of document.querySelectorAll('[id$="-modal"]'))closeModal(dialog.id);
-  for(const id of ['order-search-input','tech-order-search-input','login-password','login-username','admin-gdrive-token','paste-template-input'])if(byId(id))byId(id).value='';
+  for(const id of ['order-search-input','tech-order-search-input','login-password','login-username','paste-template-input'])if(byId(id))byId(id).value='';
   for(const id of ['orders-grid','orders-pages','edit-order-body','tech-modify-body','preview-modal-canvas-holder','drilldown-orders-list','tech-today-orders-list','tech-regional-orders-container','missing-advance-reconciliation-tbody','daily-settlement-tbody','sales-performance-tbody','tech-cross-10days-list','paste-template-result'])if(byId(id))byId(id).replaceChildren();
   byId('confirm-modal-ok-btn').onclick=null;
   for(const id of ['preview-modal-img-btn','preview-modal-pdf-btn'])byId(id).onclick=null;
@@ -2858,12 +2849,15 @@ function scopedOrders(){
 async function startAuthorizedFirestoreListeners(restart=false){
   stopFirestoreListeners();
   const e=epoch;
-  const [meta,users]=await Promise.all([metaRef().get(server),currentUser.techLevel==='sub'&& !isAdmin()?[]:
-    (currentUser.role==='super_admin'?firestoreDb.collection('mr_mahjong_users'):firestoreDb.collection('mr_mahjong_users').where('role','==','tech')).get(server)]);
+  const staff = firestoreDb.collection('mr_mahjong_users');
+  let directory = currentUser.role === 'super_admin' ? staff : staff.where('role','==','tech');
+  if (!isAdmin()) directory = currentUser.techLevel === 'sub' ? null :
+    directory.where('techLevel','==','sub').where('techKey','==',currentUser.techKey);
+  const [meta,users] = await Promise.all([metaRef().get(server), directory ? directory.get(server) : []]);
   if(!currentSession(e))return;
   metaOriginal=meta.exists?meta.data():{};
   applyMetaSnapshotData(clone(metaOriginal));ensureProductIds();
-  authorizedUsersDirectory=[];users.forEach(doc=>{const d=doc.data();authorizedUsersDirectory.push({uid:d.uid||doc.id,lineUserId:d.lineUserId||"",name:d.name,role:d.role,techLevel:d.techLevel,techKey:d.techKey})});
+  authorizedUsersDirectory=[];users.forEach(doc=>{const d=doc.data();authorizedUsersDirectory.push({uid:doc.id,lineUserId:d.lineUserId||"",name:d.name,role:d.role,techLevel:d.techLevel,techKey:d.techKey})});
   if(!restart)resetOrderForm();
   const failure=err=>{if(currentSession(e)){liveReady=false;syncLabel('同步中斷',false);showFailure(err,'同步中斷，請重新整理')}};
   stops.push(metaRef().onSnapshot(s=>{
@@ -2998,9 +2992,11 @@ async function persistOrdersAndSync(change,original=recordMap.get(change.id),cre
     const saved=await firestoreDb.runTransaction(async tx=>{
       assertInput(currentSession(e),'登入狀態已變更。');
       const col=collection();
+      let raw;
       if(!creating){
         const prev=await tx.get(col.doc(original.id));
         assertInput(prev.exists&&sortedJSON(snapshotOrder(prev))===sortedJSON(original),'訂單已由其他裝置變更，請重新查詢再編輯。');
+        raw=prev.data();
       }
       let id=proposed.id;
       if(creating||id!==original.id){
@@ -3017,7 +3013,19 @@ async function persistOrdersAndSync(change,original=recordMap.get(change.id),cre
       }
       assertInput(currentSession(e),'登入狀態已變更。');
       const row={...proposed,id,revision:Number(original?.revision||0)+1,updatedAt:Date.now(),updatedBy:currentUser.id};
-      tx.set(col.doc(id),row);
+      if (isAdmin()) {
+        if (!creating && original.id!==id) {
+          row.previousOrderId=original.id;
+          row.previousOrderDate=original.date;
+        }
+        tx.set(col.doc(id),row);
+      } else {
+        // 以原始文件為底，只套用本次真實變更，避免把 UI 的預設欄位寫回舊單。
+        assertInput(!creating && original.id === id,'師傅不可更換單號。');
+        if (proposed.payment!==original.payment) row.paymentRevision=row.revision;
+        const changed = Object.entries(row).filter(([key,val]) => sortedJSON(val)!==sortedJSON(original[key]));
+        tx.set(col.doc(id),{...raw,...Object.fromEntries(changed)});
+      }
       if(!creating&&original.id!==id)tx.delete(col.doc(original.id));
       return row;
     });
@@ -3046,6 +3054,14 @@ async function syncMetaToFirebase(){
   try{
     ensureProductIds();
     const payload=clone(isAdmin()?{cardSurcharge,installmentSurcharge,stdAccessoriesList,catalog,comboRules,techTilesMap,announcementText,gdriveWebhookUrl,gdriveUploadMode}:{techTilesMap});
+    if (!isAdmin()) {
+      const key = currentUser.techKey;
+      assertInput(currentUser.techLevel === 'master' && key,'只有主師傅可改庫存。');
+      const own = {};
+      if (techTilesMap[key]) own[key] = techTilesMap[key];
+      if (techTilesMap.chairStock?.[key]) own.chairStock = {[key]:techTilesMap.chairStock[key]};
+      payload.techTilesMap = clone(own);
+    }
     await firestoreDb.runTransaction(async tx=>{
       const ref=metaRef(),snap=await tx.get(ref);
       assertInput(currentSession(e)&&sortedJSON(snap.exists?snap.data():{})===sortedJSON(prev),'設定已變更，請重新整理後再試。');
@@ -4492,136 +4508,116 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
     }
 
     // ===== notifications.js =====
-    // ==================== LINE 五角色與分區群組即時通知（串接最新 Apps Script） ====================
-    async function renderSlipBase64ForLine(order) {
+    // 單次傳輸，使用儲存成功的訂單版本。伺服器會再核對 Firebase 身分和訂單。
+    const SYNC_API = 'mr-sync-v3';
+    let deliveryChain = Promise.resolve();
+
+    function validHook(url) {
+      return /^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec$/.test(url);
+    }
+    function confirmPrice(a,b) {
+      return window.confirm('商品將依目前售價與優惠重算。\n原成交 NT$ '+Number(a.total).toLocaleString()+' → 新總額 NT$ '+Number(b.total).toLocaleString()+'\n確認套用？');
+    }
+    function syncError(code) {
+      const hints = {
+        AUTH:'請重新登入，並確認 Firebase 專案與員工 UID。',
+        DENIED:'沒有此單的同步權限。請門市重新查詢後核對。',
+        STALE:'訂單已更新，請重新查詢後同步最新版。',
+        ROUTE:'尚未綁定正確的 LINE 群組，請由管理員確認後重新暫存。',
+        FILE:'出貨單檔案不完整或超出大小限制，請重新產生。',
+        DRIVE:'雲端存檔未完成。請檢查資料夾權限後補傳。',
+        QUEUE:'LINE 暫存失敗，請管理員檢查容量後重新暫存。',
+        BUSY:'系統忙碌，請稍後核對並重試。',
+        PUSH:'師傅修改通知未確認，請檢查 LINE 群組。',
+        CONFIG:'請核對 Apps Script 指令碼屬性與部署版本。'
+      };
+      return hints[code] || '收件結果未確認，請先核對雲端紀錄，避免重複傳送。';
+    }
+    async function postWebhook(session,url,data) {
+      assertInput(!DEMO && validHook(url) && url===gdriveWebhookUrl,'請確認接收網址。');
+      const idToken=await getFirebaseIdTokenSafe();
+      assertInput(currentSession(session) && idToken,'登入已失效，請重新登入。');
+      const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),75000);
       try {
-        const a4Canvas = buildA4CanvasFromSrc(await renderSlipCanvas(order, 1.5, 200));
-        // LINE 規定：原圖 JPEG/PNG ≤ 10MB，預覽圖 ≤ 1MB。另外縮一張寬 480px 的預覽圖，確保不超過上限
-        const pw = 480;
-        const ph = Math.round(a4Canvas.height * pw / a4Canvas.width);
-        const pv = document.createElement('canvas');
-        pv.width = pw; pv.height = ph;
-        const pctx = pv.getContext('2d');
-        pctx.fillStyle = '#ffffff';
-        pctx.fillRect(0, 0, pw, ph);
-        pctx.drawImage(a4Canvas, 0, 0, pw, ph);
-        return {
-          image: a4Canvas.toDataURL('image/jpeg', 0.85).split(',')[1] || '',
-          preview: pv.toDataURL('image/jpeg', 0.7).split(',')[1] || ''
-        };
-      } catch (e) {
-        console.warn('renderSlipBase64ForLine failed:', e);
-        throw e;
+        const res=await fetch(url,{method:'POST',mode:'cors',credentials:'omit',redirect:'follow',
+          headers:{'Content-Type':'text/plain;charset=utf-8'},signal:controller.signal,
+          body:JSON.stringify({...data,api:SYNC_API,idToken})});
+        const receipt=await res.json();
+        assertInput(res.ok && receipt.api===SYNC_API,'請確認已部署配套的 Apps Script 版本。');
+        assertInput(receipt.ok===true,syncError(receipt.error));
+        assertInput(receipt.orderId===data.orderId && receipt.revision===data.revision,'回覆單號或版本不符，請先核對。');
+        return receipt;
+      } finally { clearTimeout(timer); }
+    }
+
+    async function deliveryPayload(o,event,mode) {
+      const files=[];
+      const data={event,orderId:o.id,revision:Number(o.revision||0),files};
+      const needLine=o.status==='pending' && event!=='drive_only';
+      if(!needLine && mode==='off') return data;
+      const src=await renderSlipCanvas(o,2,250);
+      const a4=buildA4CanvasFromSrc(src);
+      if(needLine) {
+        const small=document.createElement('canvas');
+        small.width=480;small.height=Math.round(a4.height*small.width/a4.width);
+        const ctx=small.getContext('2d');
+        ctx.fillStyle='#fff';ctx.fillRect(0,0,small.width,small.height);
+        ctx.drawImage(a4,0,0,small.width,small.height);
+        data.imageBase64=a4.toDataURL('image/jpeg',0.85).split(',')[1];
+        data.previewBase64=small.toDataURL('image/jpeg',0.7).split(',')[1];
       }
+      if(mode==='image'||mode==='both')files.push({mimeType:'image/png',base64:a4.toDataURL('image/png').split(',')[1]});
+      if(mode==='pdf'||mode==='both') {
+        const pdf=new window.jspdf.jsPDF('p','mm','a4');
+        const scale=Math.min(210/src.width,297/src.height);
+        const w=src.width*scale,h=src.height*scale;
+        pdf.addImage(src.toDataURL('image/jpeg',0.96),'JPEG',(210-w)/2,(297-h)/2,w,h);
+        files.push({mimeType:'application/pdf',base64:pdf.output('datauristring').split(',')[1]});
+      }
+      return data;
     }
 
-    async function sendLineFiveRoleNotify(eventType, orderObj, includeSlipImage = false) {
-      const session=epoch;
-      if (!gdriveWebhookUrl || !gdriveWebhookUrl.startsWith('https://')) return;
-      try {
-        let imageBase64 = '';
-        let previewBase64 = '';
-        if (includeSlipImage && orderObj) {
-          const rendered = await renderSlipBase64ForLine(orderObj);
-          imageBase64 = rendered.image;
-          previewBase64 = rendered.preview;
-        }
-        await postWebhook(session,{
-
-            action: 'line_five_role_notify',
-            eventType: eventType,
-            actorName: currentUser ? currentUser.name : '系統',
-            actorId: currentUser ? (currentUser.docId || currentUser.id) : '',
-            order: orderObj || {},
-            imageBase64: imageBase64,
-            previewBase64: previewBase64
-        });
-        showToast('LINE 接收端已確認收到 '+orderObj.id);
-      }catch(err){if(currentSession(session))showFailure(err,'LINE 暫存未確認，請先核對再重送')}
-
-    }
-
-    async function uploadOrderToGoogleDrive(orderId, silent = false, oldOrderId = '') {
-      const session=epoch;
-      const order = orders.find(x => x.id === orderId);
-      if (!order) return;
-      if(DEMO)return showToast('離線預覽不會上傳訂單。');
-      if (!gdriveWebhookUrl || !gdriveWebhookUrl.startsWith('https://')) {
-        if (!silent) showAlertModal('尚未設定 Google 雲端網址', '請先到「⚙️ 管理員後台 → ☁️ Google 雲端硬碟自動存檔設定」貼上 Google Apps Script 接收網址與安全密鑰並儲存。');
+    function queueDelivery(order,event) {
+      if(DEMO) { if(['restage','drive_only'].includes(event))showToast('離線預覽不會上傳或通知。'); return; }
+      const url=gdriveWebhookUrl;
+      if(!url) {
+        if(['restage','drive_only'].includes(event))showAlertModal('尚未設定接收網址','請先在設定頁填入 Apps Script /exec 網址。');
         return;
       }
-
-      if (!silent) showToast('☁️ 正在產生出貨單並安全上傳至 Google 雲端...');
-
-      try {
-        const srcCanvas = await renderSlipCanvas(order, 2, 250);
-        const safeName = (order.customerName || '顧客').replace(/[\/:*?"<>|]/g, '');
-        const mode = gdriveUploadMode === 'off' ? 'both' : gdriveUploadMode;
-        const filesPayload = [];
-
-        if (mode === 'image' || mode === 'both') {
-          const a4Canvas = buildA4CanvasFromSrc(srcCanvas);
-          filesPayload.push({
-            fileName: '麻將先生出貨單_' + order.id + '_' + safeName + '.png',
-            mimeType: 'image/png',
-            base64: a4Canvas.toDataURL('image/png').split(',')[1]
-          });
+      const session=epoch, o=clone(order);
+      const mode=event==='drive_only'&&gdriveUploadMode==='off'?'both':gdriveUploadMode;
+      const deliver=async()=>{
+        if(!currentSession(session))return;
+        try{
+          const data=await deliveryPayload(o,event,mode);
+          if(!currentSession(session))return;
+          const receipt=await postWebhook(session,url,data);
+          if(!currentSession(session))return;
+          const parts=[o.id];
+          if(receipt.driveCount)parts.push('Drive 已存 '+receipt.driveCount+' 個檔案');
+          if(receipt.stage==='queued')parts.push('已暫存，請至對應群組輸入「傳送填單」');
+          if(receipt.stage==='refreshed')parts.push('待送填單已更新');
+          if(receipt.pushed)parts.push('LINE 已接受修改通知');
+          if(receipt.warning)showAlertModal(parts.join(' · '),syncError(receipt.warning));
+          else if(parts.length>1)showToast(parts.join(' · '));
+        }catch(err){
+          if(currentSession(session))showAlertModal('訂單已儲存，外部同步未確認',o.id+' '+(err?.name==='Error'?err.message:syncError('')));
         }
-
-        if (mode === 'pdf' || mode === 'both') {
-          const { jsPDF } = window.jspdf;
-          const pdf = new jsPDF('p', 'mm', 'a4');
-          const pageW = 210, pageH = 297;
-          const scaleRatio = Math.min(pageW / srcCanvas.width, pageH / srcCanvas.height);
-          const renderW = srcCanvas.width * scaleRatio, renderH = srcCanvas.height * scaleRatio;
-          pdf.addImage(srcCanvas.toDataURL('image/jpeg', 0.96), 'JPEG', (pageW - renderW) / 2, (pageH - renderH) / 2, renderW, renderH);
-          filesPayload.push({
-            fileName: '麻將先生出貨單_' + order.id + '_' + safeName + '.pdf',
-            mimeType: 'application/pdf',
-            base64: pdf.output('datauristring').split(',')[1]
-          });
-        }
-
-        await postWebhook(session,{
-
-            orderId: order.id,
-            oldOrderId: oldOrderId || order.id,
-            deleteOldPrefix: '麻將先生出貨單_' + (oldOrderId || order.id) + '_',
-            customerName: order.customerName,
-            date: order.date,
-            monthFolderName: (parseInt(order.dateM || String(order.date || '').slice(5, 7), 10) || (new Date().getMonth() + 1)) + '月',
-            folderName: getDynamicFolderInfo(order).folderName,
-            files: filesPayload
-        });
-        showToast('Google Drive 已確認收件 '+order.id);
-      }catch(err){
-        if(currentSession(session))showFailure(err,'雲端存檔未確認，請先核對再重送');
-
-      }
+      };
+      deliveryChain=deliveryChain.then(deliver,deliver);
+      return deliveryChain;
+    }
+    function uploadOrderToGoogleDrive(id) {
+      const o=recordMap.get(id);
+      if(isAdmin() && o)return queueDelivery(o,'drive_only');
+    }
+    function restageOrder(id) {
+      const o=recordMap.get(id);
+      if(!isAdmin()||o?.status!=='pending')return;
+      openConfirmModal('重新暫存填單','將此單最新版交由你的 LINE 帳號待送，並依設定更新雲端檔案。不會主動推播。','重新暫存','bg-emerald-600 text-white',()=>queueDelivery(o,'restage'));
     }
 
-function confirmPrice(a,b){
-  return window.confirm('商品將依目前售價與優惠重算。\n原成交 NT$ '+Number(a.total).toLocaleString()+' → 新總額 NT$ '+b.total.toLocaleString()+'\n確認套用？');
-}
-function validHook(url){return /^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec$/.test(url)}
-async function postWebhook(session,data){
-  const url=gdriveWebhookUrl;
-  assertInput(!DEMO&&validHook(url),'請確認接收網址。');
-  const idToken=await getFirebaseIdTokenSafe();
-  assertInput(currentSession(session)&&idToken,'登入已失效，請重新登入。');
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
-  try{
-    const res=await fetch(url,{method:'POST',mode:'cors',headers:{'Content-Type':'text/plain;charset=utf-8'},signal:controller.signal,
-      body:JSON.stringify({...data,idToken,secretToken:gdriveSecretToken||''})});
-    const receipt=await res.json();
-    assertInput(currentSession(session)&&res.ok&&(receipt.ok===true||receipt.success===true),'接收端未確認，請檢查處理紀錄。');
-  }finally{clearTimeout(timer)}
-}
-function queueDelivery(o,event,oldId=''){
-  if(DEMO||!gdriveWebhookUrl)return;
-  sendLineFiveRoleNotify(event,o,true);
-  if(gdriveUploadMode!=='off')uploadOrderToGoogleDrive(o.id,true,oldId);
-}
+
 let workDate=todayISO();
 function rollDate(){
   const day=todayISO();
@@ -4639,12 +4635,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
     async function saveGdriveSettings() {
       const urlVal = (document.getElementById('admin-gdrive-url')?.value || '').trim();
       const modeVal = document.getElementById('admin-gdrive-mode')?.value || 'both';
-      const tokenVal = (document.getElementById('admin-gdrive-token')?.value || '').trim();
       if(urlVal&&!validHook(urlVal))return showAlertModal('網址格式錯誤','請提供完整的 Google Apps Script /exec 網址。');
 
       gdriveWebhookUrl = urlVal;
       gdriveUploadMode = modeVal;
-      gdriveSecretToken = tokenVal;
       if(!await syncMetaToFirebase())return;
       renderAdminControls();
       showToast(gdriveWebhookUrl ? '☁️ Google 雲端安全存檔設定已儲存！' : '已清除 Google 雲端自動存檔網址');
@@ -4875,6 +4869,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
                 '<button type="button" onclick="exportOrderAsPDF(\'' + escJs(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]">匯出 PDF</button>' +
                 '<button type="button" onclick="exportOrderAsImage(\'' + escJs(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white">🖼️ 匯出照片</button>' +
                 '<button type="button" onclick="uploadOrderToGoogleDrive(\'' + escJs(o.id) + '\', false)" class="px-3 py-1.5 rounded-xl text-xs font-black bg-sky-600 hover:bg-sky-700 text-white">☁️ 上傳雲端</button>' +
+                (o.status==='pending'?'<button type="button" onclick="restageOrder(\'' + escJs(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-600 text-white">LINE 重新暫存</button>':'') +
                 '<button type="button" onclick="openEditOrderModal(\'' + escJs(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-blue-50 hover:bg-blue-100 text-[#0F2B5B]">更改客人資料</button>' +
                 (isCompleted ? '<button type="button" onclick="revertCompletedOrder(\'' + escJs(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-amber-100 hover:bg-amber-200 text-amber-900">↩️ 退回待安裝</button>' : '') +
               '</div>' +
@@ -5251,7 +5246,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       if((specKey(adminOriginal)!==specKey(editDraft)||byId('ed-reprice').checked)&&!confirmPrice(adminOriginal,editDraft))return;
       if(!await persistOrdersAndSync(editDraft,adminOriginal))return;
       newId=editDraft.id;editingOrderId=null;adminOriginal=null;refreshAllViews();
-      queueDelivery(editDraft,'admin_edited_order',oldId);
+      queueDelivery(editDraft,'admin_edited_order');
 
       closeModal('edit-order-modal');
       showToast('✅ 已更新訂單 ' + newId + ' 的完整資料與規格！');
@@ -5366,8 +5361,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
 
       const matchMonthAndPeriod = (o, pMode) => {
         if (o.status !== 'completed') return false;
-        const compDate = String(o.completedDate || o.date || '');
-        if (!compDate.startsWith(targetMonth)) return false;
+        const compDate = String(o.completedDate || '');
+        if (!realDate(compDate) || !compDate.startsWith(targetMonth+'-')) return false;
 
         if (sourceMode === 'tech' && currentUser && currentUser.role === 'tech') {
           if (currentUser.techLevel === 'sub') {
@@ -5385,7 +5380,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         return true;
       };
 
-      const scope = scopedOrders();
+      const scope = sourceMode === 'tech' ? scopedOrders().where('status','==','completed') : scopedOrders();
       let exportPool;
       let daily = false;
       try {
@@ -5433,6 +5428,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       let chairFeeTotal = 0;
       let netRemitTotal = 0;
 
+      const invalid = targetOrders.find(o => [o.total, o.floorFee??0].some(v=>{
+        return v==null || String(v).trim()==='' || !Number.isSafeInteger(Number(v)) || Number(v)<0;
+      }));
+      if(invalid)return showAlertModal('請核對金額',invalid.id+' 的應收或樓層費格式不正確。');
       const rowsData = targetOrders.map(o => {
         const dateVal = o.completedDate || o.date || '';
         const isCash = String(o.payment || '').trim() === '現金';
@@ -6090,13 +6089,27 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       if (redraw) renderTechWorkspace();
     }
 
+    function canChangeTechPayment(o) {
+      return !!o && currentUser?.role === 'tech' && currentUser.techLevel === 'master'
+        && !!currentUser.techKey && currentUser.techKey === o.techKey && o.status === 'pending';
+    }
+
     async function techQuickSwitchPayment(orderId, newPay) {
       const orig=recordMap.get(orderId);
-      if(!orig||!newPay||orig.payment===newPay)return;
+      if(!canChangeTechPayment(orig)||!newPay||orig.payment===newPay)return;
+      if(!['現金','銀行轉帳','刷卡','分期'].includes(orig.payment)||
+          (['現金','銀行轉帳'].includes(orig.payment) && Number(orig.paySurcharge??0)!==0)){
+        renderTechWorkspace();
+        return showAlertModal('付款紀錄需核對','請門市先確認這張訂單的原付款方式及加價。');
+      }
       try{
         const o={...orig,payment:newPay};
-        Object.assign(o,calculateOrderTotal(o,orig).stored);
-        if(await persistOrdersAndSync(o,orig))showToast('已改為'+newPay+'，應收 NT$ '+o.total.toLocaleString());
+        const {total,paySurcharge,formulaStr}=calculateOrderTotal(o,orig).stored;
+        Object.assign(o,{total,paySurcharge,formulaStr});
+        if(await persistOrdersAndSync(o,orig)){
+          showToast('已改為'+newPay+'，應收 NT$ '+o.total.toLocaleString());
+          queueDelivery(o,'payment_changed');
+        }
       }catch(err){showFailure(err)}finally{renderTechWorkspace()}
     }
 
@@ -6109,6 +6122,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         target.dispatchedToTechId = '';
         target.dispatchedToTechName = '';
         target.isTodayInstall = false;
+        target.todayInstallDate = target.dispatchedByTechName = target.dispatchedDate = '';
         if(!await persistOrdersAndSync(target))return;
         renderTechWorkspace();
         showToast('↩️ 已退回派單：' + (target.customerName || orderId));
@@ -6174,7 +6188,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         a.role === 'tech' &&
         a.uid !== (currentUser && currentUser.id) &&
         a.techLevel === 'sub' &&
-        (!a.techKey || a.techKey === myTechKey)
+        a.techKey === myTechKey
       );
       const dispSelId = 'disp-sel-' + (inTodaySection ? 'today-' : 'reg-') + o.id.replace(/[^a-zA-Z0-9_-]/g, '_');
 
@@ -6229,7 +6243,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
             '<div><b class="text-slate-700">舊機回收</b> ' + (o.oldMachineRecycle === '有' ? '有' : '無') + '　<b class="text-slate-700">樓層費</b> NT$ ' + floorFeeVal.toLocaleString() + '</div>' +
             (o.notes ? '<div class="text-amber-900"><b>備註</b> ' + escapeHtml(o.notes) + '</div>' : '') +
             '<div class="flex flex-wrap items-center gap-1.5 pt-0.5"><b class="text-slate-700">付款</b> ' +
-              ((!isSubTech && myTechKey === 'ajie')
+              (canChangeTechPayment(o)
                 ? '<select aria-label="切換付款方式" onchange="techQuickSwitchPayment(\'' + escJs(o.id) + '\', this.value)" class="px-1.5 py-0.5 rounded-md border border-slate-300 bg-white text-[#0F2B5B] text-xs font-black">' +
                     ['現金', '銀行轉帳', '刷卡', '分期'].map(p => '<option value="' + p + '" ' + (o.payment === p ? 'selected' : '') + '>' + p + '</option>').join('') +
                   '</select>'
@@ -6414,12 +6428,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         price=calculateOrderTotal({...techOriginal,model:selModel,style:selStyle,leg:selLeg,chairModel:selChair,color:byId('tm-color').value,floorFee:floorPrice},techOriginal);
       }catch(err){showFailure(err,'請核對修改');return}
 
-      const fallbackRegionInfo = detectRegionAndTech(orig.address);
+
       const updatedOrder = {
         ...orig,
-        techKey: orig.techKey || fallbackRegionInfo.techKey,
-        assignedTech: orig.assignedTech || fallbackRegionInfo.assignedTech,
-        subRegion: orig.subRegion || fallbackRegionInfo.subRegion,
+
         customerName: orig.customerName,
         phone: orig.phone,
         address: orig.address,
@@ -6445,16 +6457,21 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
 
       };
 
+      // 不讓一般修改順便回填舊單的報價、加價或電話索引。
+      const preserve = ['paySurcharge','phoneNormalized'];
+      if (specKey(updatedOrder) === specKey(orig)) preserve.push('quote','comboDiscount','appliedCombos');
       try{validateOrder(updatedOrder)}catch(e){showFailure(e,'請核對修改');return}
+      for (const key of preserve) {
+        if (key in orig) updatedOrder[key] = orig[key];
+        else delete updatedOrder[key];
+      }
       if(specKey(orig)!==specKey(updatedOrder)&&!confirmPrice(orig,updatedOrder))return;
       if(!await persistOrdersAndSync(updatedOrder,orig))return;
       techOriginal=null;
 
       renderTechWorkspace();
       closeModal('tech-modify-modal');
-      if (gdriveWebhookUrl) {
-        sendLineFiveRoleNotify('tech_edited_order', updatedOrder, false);
-      }
+      queueDelivery(updatedOrder,'tech_edited_order');
       showToast('訂購資訊與缺件紀錄已儲存');
     }
 
@@ -6569,7 +6586,7 @@ async function loadAjieHistory(status = ajieHistory.status) {
   summary.textContent = '正在查詢 ' + month + ' 的訂單…';
   submit.disabled = true;
   try {
-    const scope = scopedOrders();
+    const scope = scopedOrders().where('status','==',status);
     let rows;
     try {
       rows = await getPages(monthQuery(scope,field,month),session,valid);
@@ -6694,11 +6711,9 @@ function ajieCard(o) {
       document.getElementById('admin-announcement-input').value = announcementText;
       const gdUrlEl = document.getElementById('admin-gdrive-url');
       const gdModeEl = document.getElementById('admin-gdrive-mode');
-      const gdTokenEl = document.getElementById('admin-gdrive-token');
       const gdBadgeEl = document.getElementById('gdrive-status-badge');
       if (gdUrlEl) gdUrlEl.value = gdriveWebhookUrl || '';
       if (gdModeEl) gdModeEl.value = gdriveUploadMode || 'both';
-      if (gdTokenEl) gdTokenEl.value = gdriveSecretToken || '';
       if (gdBadgeEl) {
         if (gdriveWebhookUrl) {
           gdBadgeEl.textContent=gdriveUploadMode==='off'?'已設定，僅手動上傳':'已設定自動存檔';
