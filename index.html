@@ -1139,7 +1139,7 @@
         <div class="bg-white rounded-2xl border-2 border-emerald-500 shadow-sm p-3.5 sm:px-6 flex flex-wrap items-center justify-between gap-2">
           <div>
             <div class="text-sm sm:text-base font-black text-[#0F2B5B]">📊 師傅對帳結算表匯出（含 1～15 號 / 16～月底區間）</div>
-            <div class="text-xs text-slate-500">列出款式、桌型、燈條、椅子和各付款方式小計，並計算師傅應匯金額。</div>
+            <div class="text-xs text-slate-500">燈條與椅子合併顯示，列出各付款方式小計，並計算師傅應匯金額。</div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="admin-recon-period-select"
@@ -5270,7 +5270,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       const lights = new Set(list.filter(name => /^(?:LED)?(?:邊框燈條?|燈條|燈帶)$/i.test(String(name).replace(/\s/g,''))));
       let n = 0;
       for (const name of lights) n += getAddonQty(name, list, o.addonQuantities);
-      return n > 1 ? '有 × ' + n : n ? '有' : '無';
+      return n > 1 ? '燈條 × ' + n : n ? '有燈條' : '無燈條';
     }
 
     function reconPayment(value) {
@@ -5284,7 +5284,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
     const reconMethods = ['現金','刷卡','分期','銀行轉帳'];
     const reconColumns = [
       ['date','完工日期',15], ['customer','姓名',15], ['phone','電話',17], ['address','地址',39],
-      ['model','款式',15], ['style','桌型',14], ['lights','燈條',11], ['seat','椅子',14],
+      ['lightsAndSeat','燈條／椅子',32],
       ['method','付款方式',15], ['gross','訂單金額',16], ['received','代收現金',16],
       ['install','裝機費',13], ['floor','樓層費',13], ['chair','椅子組裝費',16], ['afterFees','訂單扣費後',16], ['net','師傅實繳',16],
       ['tech','安裝師傅',15], ['id','訂單編號',23]
@@ -5306,10 +5306,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       const received = method === '現金' ? gross : 0;
       const install = calcTechInstallFeeByAddress(o.address), floor = Number(o.floorFee ?? 0);
       const chair = calcChairAssemblyFee(o.chairModel);
-      const seat = normalizeChairName(o.chairModel) || (o.addons?.includes('麻將椅') ? '有，未註明型號' : '無');
+      const seat = normalizeChairName(o.chairModel) || (o.addons?.includes('麻將椅') ? '椅子未註明型號' : '無椅子');
       return {
         date:o.completedDate, customer:o.customerName || '', phone:String(o.phone || ''), address:o.address || '',
-        model:o.model || '未填', style:o.style || '未填', lights:reconLighting(o), seat, method, gross,
+        lightsAndSeat:reconLighting(o) + '／' + seat, method, gross,
         received, install, floor, chair, afterFees:gross-install-floor-chair, net:received-install-floor-chair,
         tech:getCompletedInstallerName(o), id:o.id
       };
