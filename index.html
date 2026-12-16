@@ -259,6 +259,18 @@
 @media(max-width:370px){#aj-nav button{gap:3px;font-size:13px}#aj-nav svg{width:15px;height:15px}#aj-jobs-count{padding:0 4px}}
 
 
+#shipping-counties{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));margin:14px 0 18px}
+.shipping-city,.shipping-actions,.shipping-override{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px;color:#0f2b5b}
+.shipping-city{padding:6px;background:#f1f5f9;border-radius:10px;justify-content:space-between}
+.shipping-city input,.shipping-override :is(select,input),.shipping-actions input{width:5.4em;min-width:0;background:white;border:1px solid #cbd5e1;border-radius:8px;font-size:16px;padding:7px 4px;text-align:center}
+.shipping-override,.shipping-actions{margin-top:10px;flex-wrap:wrap}
+.shipping-override :is(select,input){flex:1 1 70px}
+.shipping-override button{color:#b42318;padding:8px 4px}
+.shipping-actions button{background:#0f2b5b;color:#fff;padding:9px 12px;border-radius:10px}
+.shipping-actions input{width:8em}
+.shipping-actions button:last-child{background:#047857}
+#parallel-leg-setup[hidden],#shipping-auto[hidden]{display:none}
+
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -542,8 +554,9 @@
                     <td id="cell-address" colspan="3">
                       <input id="in-address" type="text" placeholder="輸入縣市或行政區（如：北屯區...）自動判定師傅"
                         class="paper-input paper-input-lg" oninput="handleAddressInput()" />
+                      <div id="shipping-address-status" class="px-2 text-xs font-bold text-[#0F2B5B]" aria-live="polite"></div>
                       <div id="address-region-hint" class="px-2 pb-1.5 text-xs font-extrabold text-[#0F2B5B] flex flex-wrap items-center justify-between gap-2">
-                        <span>師傅：阿杰（本島全區＋新北全區，含三芝/石門/金山/萬里/汐止/深坑/石碇/烏來/坪林/平溪/瑞芳/雙溪/貢寮，無離島、花東）</span>
+                        <span>輸入地址後自動判定負責師傅與運費。</span>
                       </div>
                     </td>
                   </tr>
@@ -599,6 +612,13 @@
                     <td class="bg-slate-50 px-2 py-2.5 font-black text-xs sm:text-sm text-center">桌腳形式 <span class="text-rose-600">*</span></td>
                     <td id="cell-leg" class="p-2">
                       <div id="spec-leg-group" class="flex flex-wrap gap-1.5"></div>
+                      <div id="parallel-leg-setup" hidden class="mt-2 text-sm font-bold text-amber-900">
+                        已選平行腳，商品目錄尚無此項。請確認全店售價後新增，或改選其他桌腳。
+                        <div class="shipping-actions">
+                          <input id="parallel-leg-price" type="number" min="0" step="1" inputmode="numeric" placeholder="平行腳售價" aria-label="平行腳售價">
+                          <button type="button" onclick="registerParallelLeg()">新增至商品目錄</button>
+                        </div>
+                      </div>
                     </td>
                   </tr>
                 </tbody>
@@ -775,6 +795,8 @@
                   <option value="2000">加收運費（+2000元）</option>
                   <option value="3000">加收運費（+3000元）</option>
                 </select>
+                <div id="shipping-status" role="status" class="text-xs font-bold mt-1"></div>
+                <button id="shipping-auto" hidden type="button" class="text-xs underline font-bold text-[#0F2B5B]" onclick="handleShippingFeeChange('')">恢復地區運費</button>
               </div>
 
               <div>
@@ -1139,7 +1161,7 @@
         <div class="bg-white rounded-2xl border-2 border-emerald-500 shadow-sm p-3.5 sm:px-6 flex flex-wrap items-center justify-between gap-2">
           <div>
             <div class="text-sm sm:text-base font-black text-[#0F2B5B]">📊 師傅對帳結算表匯出（含 1～15 號 / 16～月底區間）</div>
-            <div class="text-xs text-slate-500">燈條與椅子合併顯示，列出各付款方式小計，並計算師傅應匯金額。</div>
+            <div class="text-xs text-slate-500">配件合併桌燈與椅子。刷卡、轉帳與分期扣除全額，另列各付款方式小計。</div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="admin-recon-period-select"
@@ -1171,6 +1193,20 @@
           </div>
         </details>
 
+        <details id="shipping-config" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <summary class="p-4 sm:px-6 cursor-pointer select-none font-black text-[#0F2B5B]">🚛 地區運費設定　<span id="shipping-config-summary" class="text-xs text-slate-500"></span></summary>
+          <div class="px-4 pb-4 sm:px-6 border-t border-slate-100 pt-4">
+            <p class="text-sm text-slate-600">填入向客戶收取的運費（元）。0 代表免運，留白時由門市手選。此處不影響師傅裝機費。</p>
+            <div id="shipping-counties"></div>
+            <h4 class="font-black text-sm text-[#0F2B5B]">行政區例外</h4>
+            <p class="text-xs text-slate-500">特定鄉鎮市區的運費優先於縣市設定。</p>
+            <div id="shipping-exceptions"></div>
+            <div class="shipping-actions">
+              <button type="button" onclick="addDeliveryException()">＋ 新增例外</button>
+              <button type="button" onclick="saveShippingSettings()">儲存地區運費</button>
+            </div>
+          </div>
+        </details>
         <!-- 1. 刷卡加價與分期加價設定 -->
         <details class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <summary class="p-4 sm:px-6 cursor-pointer select-none flex items-center justify-between gap-2 list-none hover:bg-slate-50 transition">
@@ -1492,7 +1528,7 @@
             <p id="aj-bill-hint"></p>
             <button type="button" id="aj-export" class="aj-primary" onclick="exportTechReconciliationExcel('tech')"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-download"/></svg>匯出對帳 Excel</button>
           </div>
-          <div class="aj-panel"><h3>應匯金額怎麼算？</h3><p>現金、刷卡、分期和銀行轉帳都按成交金額列入訂單總額。師傅應匯為代收現金扣除全部完工單的裝機費、樓層費和椅子組裝費。負數表示應付師傅。</p></div>
+          <div class="aj-panel"><h3>應匯金額怎麼算？</h3><p>實收金額減去裝機費用、樓層費、椅子組裝費及刷卡／轉帳金額，就是結帳金額。分期也扣除全額，負數表示應付師傅。</p></div>
         </section>
 
       </section>
@@ -1937,8 +1973,14 @@ function validateOrder(o){
   money(o.total,'總額');
   return o;
 }
+function isParallelLeg(name) {
+  return /^平行(?:式)?(?:[折摺]疊)?(?:桌)?腳$/.test(String(name||'').replace(/\s/g,''));
+}
+function isFoldingLeg(name) {
+  return /折疊|摺疊/.test(name) || isParallelLeg(name);
+}
 function validateSpec(s){
-  const folding=/折疊|摺疊/.test(s.style),foldLeg=/折疊|摺疊/.test(s.leg);
+  const folding=/折疊|摺疊/.test(s.style),foldLeg=isFoldingLeg(s.leg);
   if(folding)assertInput(foldLeg,'折疊款請搭配折疊腳。');
   if(/餐桌/.test(s.style))assertInput(!foldLeg&&!/升降茶几/.test(s.leg),'餐桌款與桌腳不相容。');
   if(/升降茶几/.test(s.style))assertInput(!foldLeg&&!/餐桌/.test(s.leg),'升降茶几與桌腳不相容。');
@@ -2020,7 +2062,8 @@ function transitionOrder(o,next){
   if(next==='completed'){
     let end=(Number(date.slice(0,4))+1)+date.slice(4);
     if(!realDate(end))end=end.slice(0,8)+'28';
-    Object.assign(o,{completedDate:date,warrantyStartDate:date,warrantyEndDate:end,warrantyYears:1,
+    Object.assign(o,{completedDate:date,warrantyStartDate:o.kinmenNoWarranty?'':date,
+      warrantyEndDate:o.kinmenNoWarranty?'':end,warrantyYears:o.kinmenNoWarranty?0:1,
       completedByTechId:currentUser.role==='tech'?currentUser.id:o.dispatchedToTechId||'',
       completedByTechName:currentUser.role==='tech'?currentUser.name:o.dispatchedToTechName||o.assignedTech||''});
   } else {
@@ -2575,7 +2618,12 @@ const districts = {
 };
 
 function detectRegionAndTech(address) {
-  const text=String(address||'').normalize('NFKC').replace(/\s/g,'').replace(/^(\d{3,6})?(台灣|臺灣)?(\d{3,6})?/,'').replace(/臺/g,'台');
+  let text=String(address||'').normalize('NFKC').replace(/\s/g,'').replace(/^(\d{3,6})?(台灣|臺灣)?(\d{3,6})?/,'').replace(/臺/g,'台');
+  // 僅補上明確的地區別名，不依路名或備註猜測配送區域。
+  text=text.replace(/^((?:屏東縣?)?)恒春/,'$1恆春');
+  if(/^(?:屏東縣?)?墾丁/.test(text))text='屏東縣恆春鎮'+text.replace(/^屏東縣?/,'');
+  if(/^(?:屏東縣?)?恆春(?!鎮|路|街|巷|段)/.test(text))text=text.replace('恆春','恆春鎮');
+  if(/^金門[路街巷段]/.test(text))return {city:'',county:'',district:'',cityLabel:'',unknown:true,isUnsupported:false,regionLabel:'請補上縣市'};
   const names=Object.keys(districts);
   let county=names.find(n=>text.startsWith(n));
   const prefix=county || names.map(n=>n.slice(0,-1)).find(n=>text.startsWith(n));
@@ -2586,13 +2634,13 @@ function detectRegionAndTech(address) {
   if(hits.length===1) county=hits[0][0];
   const city=county?.slice(0,-1)||prefix||'';
   const district=hits.length===1?hits[0][1]:'';
-  const excluded=/^(花蓮|台東|澎湖|金門|連江)$/.test(city)||/^(小?琉球|綠島|蘭嶼|馬祖|離島|東沙群島|南沙群島)/.test(rest)||/^(東沙群島|南沙群島)/.test(rest.slice(district.length));
+  const excluded=/^(花蓮|台東|澎湖|連江)$/.test(city)||/^(小?琉球|綠島|蘭嶼|馬祖|離島|釣魚台|東沙群島|南沙群島)/.test(rest)||/^(東沙群島|南沙群島)/.test(rest.slice(district.length));
   const central=['台中','宜蘭','雲林','苗栗','南投','彰化'].includes(city);
-  const south=['嘉義','台南','高雄','屏東'].includes(city);
+  const south=['嘉義','台南','高雄','屏東','金門'].includes(city);
   const label=(county||city)+district || text.slice(0,6);
   const subRegion=central?(city==='宜蘭'?'宜蘭':'台中'):south?'南區':'北區';
-  const fee=central||excluded?0:city==='屏東'?6000:city==='高雄'?5000:['桃園','台北','新北','基隆'].includes(city)?3000:4000;
-  return {city,cityLabel:label,subRegion,isUnsupported:excluded,unsupportedName:label,unknown:!city&&!excluded,
+  const fee=central||excluded||city==='金門'?0:city==='屏東'?6000:city==='高雄'?5000:['桃園','台北','新北','基隆'].includes(city)?3000:4000;
+  return {city,county:county||"",district,cityLabel:label,subRegion,isUnsupported:excluded,unsupportedName:label,unknown:!city&&!excluded,
     assignedTech:central?'阿齊':'阿杰',techKey:central?'aqi':'ajie',regionLabel:!city?'請補上縣市':subRegion+'（'+label+'）',fee};
 }
 function calcTechInstallFeeByAddress(address) {
@@ -2601,12 +2649,179 @@ function calcTechInstallFeeByAddress(address) {
   return x.fee;
 }
 
-    function getActiveTechKeyForForm() {
-      if (orderDraft.manualTech === 'ajie') return 'ajie';
-      if (orderDraft.manualTech === 'aqi') return 'aqi';
-      const addr = document.getElementById('in-address')?.value || '';
-      return detectRegionAndTech(addr).techKey;
+
+function hasLiftTable(o) {
+  return [o.model,o.style,o.leg,...(Array.isArray(o.addons)?o.addons:[])]
+    .some(name=>String(name||'').replace(/\s/g,'').includes('升降茶几'));
+}
+function deliveryRoute(address,o={},manual='auto') {
+  const area=detectRegionAndTech(address);
+  const kinmen=area.city==='金門' && !area.isUnsupported;
+  const forced=kinmen || hasLiftTable(o);
+  const selected=forced?'ajie':manual;
+  let {techKey,assignedTech,subRegion}=area;
+  if(selected==='ajie') {
+    techKey='ajie';assignedTech='阿杰';
+    if(subRegion!=='南區')subRegion='北區';
+  } else if(selected==='aqi'){
+    techKey='aqi';assignedTech='阿齊';
+    if(subRegion!=='宜蘭' && subRegion!=='新北')subRegion='台中';
+  } else if(selected==='boss'){
+    techKey='boss';assignedTech='老闆';
+  }
+  const reason=kinmen?'金門原價、不保固':forced?'升降茶几由阿杰配送':'';
+  const regionLabel=forced && !area.unknown && !area.isUnsupported
+    ? subRegion+'（'+area.cityLabel+'）':area.regionLabel;
+  return {...area,techKey,assignedTech,subRegion,regionLabel,forced,kinmen,reason};
+}
+function getActiveTechKeyForForm() {
+  const addr=byId('in-address')?.value||'';
+  return deliveryRoute(addr,orderDraft,orderDraft.manualTech).techKey||'ajie';
+}
+// 新單的客戶運費。只從運費設定讀取，絕不使用師傅裝機費。
+const shippingCounties = Object.keys(districts).filter(name=>!detectRegionAndTech(name).isUnsupported);
+const shippingAreas = new Set(shippingCounties.flatMap(c=>[c,...districts[c]
+  .filter(d=>!detectRegionAndTech(c+d).isUnsupported && !d.includes('釣魚台')).map(d=>c+d)]));
+const initialShippingRates = Object.entries({
+  '基隆市':0,'台北市':0,'新北市':0,'桃園市':0,'台中市':0,'金門縣':0,
+  '宜蘭縣':1000,'新竹市':1000,'新竹縣':1000,'苗栗縣':1000,'彰化縣':1000,
+  '雲林縣':1000,'南投縣':1000,'台南市':1000,'嘉義市':1000,'嘉義縣':1000,
+  '高雄市':1000,'屏東縣':2000,'屏東縣恆春鎮':3000
+}).map(([area,fee])=>({area,fee}));
+let customerShippingRates = initialShippingRates.slice();
+let shippingOverride = null;
+
+function validShippingFee(fee) {
+  return Number.isSafeInteger(fee) && fee>=0;
+}
+function availableShippingFees(fee) {
+  return [...new Set([0,1000,2000,3000,fee,...customerShippingRates.map(r=>r.fee)])]
+    .filter(validShippingFee).sort((a,b)=>a-b);
+}
+function resolveShipping(address) {
+  const info=detectRegionAndTech(address);
+  if(info.isUnsupported || info.unknown) return {info,area:'',fee:null};
+  if(info.city==='金門')return {info,area:'金門縣',source:'金門縣',fee:0};
+  const names=info.county?[info.county]:shippingCounties.filter(c=>c.startsWith(info.city));
+  const rates=new Map(customerShippingRates.map(r=>[r.area,r.fee]));
+  // 只在運費判斷補足「高雄楠梓」等簡寫，避開「中山路」等路名。
+  const normalized=String(address).normalize('NFKC').replace(/\s/g,'').replace(/臺/g,'台');
+  const keys=names.map(c=>{
+    if(info.district)return c+info.district;
+    const rest=normalized.slice(normalized.indexOf(info.city)+info.city.length).replace(/^[縣市]/,'');
+    const hits=districts[c].filter(d=>d.length>=3 && rest.startsWith(d.slice(0,-1))
+      && !/^[路街巷段]/.test(rest.slice(d.length-1)));
+    return c+(hits.length===1?hits[0]:'');
+  });
+  const values=names.map((c,i)=>rates.get(keys[i])??rates.get(c));
+  const fee=values.length && values.every(v=>validShippingFee(v)&&v===values[0])?values[0]:null;
+  const area=names.length===1?keys[0]:info.city;
+  const source=names.length===1 && !rates.has(area)?names[0]:area;
+  return {info,area,source,fee};
+}
+function refreshDraftShipping() {
+  const address=byId('in-address').value.trim();
+  const match=resolveShipping(address);
+  if(match.info.city==='金門' || !address || !match.area || shippingOverride?.area!==match.area) shippingOverride=null;
+  const fee=shippingOverride?.fee??match.fee;
+  const select=byId('sel-shipping-fee');
+  select.disabled=match.info.city==='金門';
+  const options=availableShippingFees(fee);
+  const key=options.join(',');
+  if(select.dataset.rates!==key) {
+    const placeholder=new Option('請選擇運費','');
+    placeholder.disabled=true;
+    select.replaceChildren(placeholder,...options.map(n=>new Option(n?'加收運費（+'+n.toLocaleString()+' 元）':'免運費（+$0）',String(n))));
+    select.dataset.rates=key;
+  }
+  select.value=fee===null?'':String(fee);
+  const hint=byId('shipping-status');
+  const label=fee===0?'免運':'NT$ '+Number(fee).toLocaleString();
+  const msg=!address?'輸入地址後自動帶入運費':match.info.isUnsupported?'此地區不提供配送':
+    !match.area?'請補上縣市或行政區':shippingOverride?'本單手動設定 · '+label:
+    fee===null?match.area+'尚未設定客戶運費，請手動選擇':match.source+'自動帶入 · '+label;
+  hint.textContent=msg;
+  hint.style.color=fee===null && address?'#b45309':'#047857';
+  byId('shipping-auto').hidden=!shippingOverride;
+  byId('shipping-address-status').textContent=address&&match.area?'運費　'+msg:'';
+  orderDraft.shippingFee=fee??0;
+  return {fee,match,msg};
+}
+function handleShippingFeeChange(value) {
+  const {area}=resolveShipping(byId('in-address').value);
+  if(area==='金門縣'){shippingOverride=null;refreshDraftShipping();return;}
+  if(!area) { refreshDraftShipping();showToast('請先輸入可配送的縣市或行政區。');return; }
+  shippingOverride=value!==''&&validShippingFee(Number(value))?{area,fee:Number(value)}:null;
+  refreshDraftShipping();
+  recalculateFormTotals();updateLiveNotesPreview();
+}
+function renderShippingSettings() {
+  const root=byId('shipping-counties');
+  if(!isAdmin() || !root)return;
+  const rates=new Map(customerShippingRates.map(r=>[r.area,r.fee]));
+  root.replaceChildren();
+  for(const name of shippingCounties) {
+    const label=document.createElement('label');
+    label.className='shipping-city';
+    label.append(name);
+    const input=rateInput(name,rates.get(name));
+    input.dataset.county=name;
+    if(name==='金門縣'){input.value='0';input.disabled=true;}
+    label.append(input);
+    root.append(label);
+  }
+  byId('shipping-exceptions').replaceChildren();
+  for (const {area,fee} of customerShippingRates) {
+    if (!shippingCounties.includes(area)) addDeliveryException(area,fee);
+  }
+  byId('shipping-config-summary').textContent=rates.size?'已設定 '+rates.size+' 筆':'尚未設定';
+  byId('shipping-config').dataset.base=sortedJSON(customerShippingRates);
+}
+function rateInput(name,fee) {
+  const input=document.createElement('input');
+  input.type='number'; input.min='0';input.step='1';input.inputMode='numeric';
+  input.setAttribute('aria-label',name+'客戶運費');
+  input.placeholder='未設定';input.value=fee??'';
+  return input;
+}
+function addDeliveryException(area='',fee=null) {
+  const row=document.createElement('div');
+  row.className='shipping-override';
+  const county=document.createElement('select'),district=document.createElement('select');
+  county.setAttribute('aria-label','例外縣市');district.setAttribute('aria-label','例外行政區');
+  for(const c of shippingCounties.filter(c=>c!=="金門縣"))county.add(new Option(c,c));
+  county.value=shippingCounties.find(c=>area.startsWith(c))||shippingCounties[0];
+  function loadDistricts() {
+    const c=county.value;
+    district.replaceChildren(...districts[c].filter(d=>shippingAreas.has(c+d)).map(d=>new Option(d,c+d)));
+  }
+  county.onchange=loadDistricts; loadDistricts();
+  if(area)district.value=area;
+  const remove=document.createElement('button');
+  remove.type='button';remove.textContent='移除';remove.onclick=()=>row.remove();
+  row.append(county,district,rateInput('例外地區',fee),remove);
+  byId('shipping-exceptions').append(row);
+}
+async function saveShippingSettings() {
+  if (!isAdmin() || metaBusy) return;
+  if (byId('shipping-config').dataset.base!==sortedJSON(customerShippingRates)) {
+    renderShippingSettings();
+    return showAlertModal('運費設定已更新','已載入其他裝置儲存的費率，請核對後再修改。');
+  }
+  const rules=[];
+  for (const input of byId('shipping-config').querySelectorAll('input')) {
+    const area=input.dataset.county||input.parentNode.querySelectorAll('select')[1].value;
+    if (input.value==='' && input.dataset.county && !input.validity.badInput) continue;
+    if(!input.checkValidity() || !validShippingFee(input.valueAsNumber) || !shippingAreas.has(area) || rules.some(r=>r.area===area)) {
+      input.focus();return showAlertModal('請核對地區運費',area+' 的費率空白、重複或不是非負整數。');
     }
+    rules.push({area,fee:input.valueAsNumber});
+  }
+  customerShippingRates=rules;
+  if(!await syncMetaToFirebase())return;
+  renderShippingSettings();refreshDraftShipping();recalculateFormTotals();updateLiveNotesPreview();
+  showToast('已儲存地區運費，既有訂單維持原價。');
+}
 
     // ===== catalog.js =====
     function calculateComboDiscount(legName, addonsList) {
@@ -2764,6 +2979,9 @@ function calcTechInstallFeeByAddress(address) {
 
     function applyMetaSnapshotData(d) {
       if (!d) return;
+      customerShippingRates = Array.isArray(d.customerShippingRates)
+        ? d.customerShippingRates.filter(r=>r && shippingAreas.has(r.area) && validShippingFee(r.fee))
+        : initialShippingRates.slice();
       if (typeof d.cardSurcharge === 'number') { cardSurcharge = d.cardSurcharge; }
       if (typeof d.installmentSurcharge === 'number') { installmentSurcharge = d.installmentSurcharge; }
       if (Array.isArray(d.stdAccessoriesList) && d.stdAccessoriesList.length > 0) { stdAccessoriesList = d.stdAccessoriesList; }
@@ -3053,7 +3271,7 @@ async function syncMetaToFirebase(){
   const busy=showBusyOverlay('正在儲存設定…');
   try{
     ensureProductIds();
-    const payload=clone(isAdmin()?{cardSurcharge,installmentSurcharge,stdAccessoriesList,catalog,comboRules,techTilesMap,announcementText,gdriveWebhookUrl,gdriveUploadMode}:{techTilesMap});
+    const payload=clone(isAdmin()?{customerShippingRates,cardSurcharge,installmentSurcharge,stdAccessoriesList,catalog,comboRules,techTilesMap,announcementText,gdriveWebhookUrl,gdriveUploadMode}:{techTilesMap});
     if (!isAdmin()) {
       const key = currentUser.techKey;
       assertInput(currentUser.techLevel === 'master' && key,'只有主師傅可改庫存。');
@@ -3078,7 +3296,7 @@ async function syncMetaToFirebase(){
     return false;
   }finally{metaBusy=false;busy.close()}
 }
-const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesList,catalog,comboRules,techTilesMap,announcementText,gdriveWebhookUrl,gdriveUploadMode});
+const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurcharge,stdAccessoriesList,catalog,comboRules,techTilesMap,announcementText,gdriveWebhookUrl,gdriveUploadMode});
 
     // ===== workspace.js =====
     function updateAnnouncementBanner() {
@@ -3214,6 +3432,11 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
     }
 
     function renderOrderFormControls() {
+      refreshDraftShipping();
+      if(isParallelLeg(orderDraft.leg) && !catalog.legs.some(x=>x.name===orderDraft.leg)){
+        const actual=matchCatalogName(catalog.legs,orderDraft.leg);
+        if(actual)orderDraft.leg=actual;
+      }
       document.getElementById('spec-model-group').innerHTML = catalog.models.map(item => {
         const active = orderDraft.model === item.name;
         return '<button type="button" onclick="selectSpec(\'model\', \'' + escJs(item.name) + '\')" class="opt-pill ' + (active ? 'active' : '') + '">' +
@@ -3236,7 +3459,7 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
 
       const isLegDisabled = (legName) => {
         const n = String(legName || '');
-        const isFoldLeg = n.includes('摺疊') || n.includes('折疊');
+        const isFoldLeg = isFoldingLeg(n);
         const isDiningLeg = n.includes('餐桌');
         const isLiftLeg = n.includes('升降茶几');
         if (isStyleFolding) return !isFoldLeg;
@@ -3283,6 +3506,8 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
         '</button>';
       }).join('');
 
+      byId('parallel-leg-setup').hidden = !isParallelLeg(orderDraft.leg) || catalog.legs.some(x=>x.name===orderDraft.leg);
+      renderRouteHint();
       const chairStock = getChairStock(getActiveTechKeyForForm());
       document.getElementById('spec-chair-group').innerHTML = catalog.chairs.map(item => {
         const active = orderDraft.chairModel === item.name;
@@ -3488,26 +3713,52 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
       ['name', /^(姓名|名字|聯絡人|收件人|客人)/],
       ['phone', /^(電話|手機|聯絡電話|行動電話)/],
       ['address', /^(安裝地址|地址|送貨地址)/],
-      ['payment', /^(付款|付費|付款方式)/],
+      ['payment', /^(付款方式|付款|付費)/],
       ['tiles', /^(麻將色|麻將顏色|牌色|麻將牌)/],
       ['color', /^(裝框色|框色|桌框色|外框色|桌子顏色|顏色)/],
-      ['options', /^(選配|加購|配件|升級)/],
+      ['options', /^(選配項目|選配|桌腳形式|桌腳|加購|配件|升級)/],
       ['model', /^(款式|機型|型號|機種)/],
       ['style', /^(桌型)/],
       ['chair', /^(麻將椅|椅子|椅)/],
       ['notes', /^(備註|其他|注意)/]
     ];
-    function templateValueOf(line) {
-      let v = line;
-      const colon = line.search(/[：:]/);
-      if (colon !== -1) v = line.slice(colon + 1);
-      else if (line.indexOf('選填') !== -1) v = line.slice(line.lastIndexOf('選填') + 2);
-      else v = line.replace(/^[^\s（(]+/, '');
-      return v.replace(/[（(][^）)]*[）)]/g, ' ').replace(/^\s*選填\s*/, '').trim();
+    function templateValueOf(line, field) {
+      const rest=line.replace(field[1],'').trim();
+      // 標題括號可能是選項提示，也可能就是客戶填入的答案。優先採用括號後的明確作答。
+      const afterHint=rest.match(/^[（(][^）)]*[）)]\s*(?:選填|[：:])\s*[：:]?\s*(.+)$/);
+      let value=(afterHint?afterHint[1]:rest).replace(/^(?:選填)?\s*[：:]?\s*(?:選填)?\s*/,'').trim();
+      const wrapped=value.match(/^[（(]([^）)]*)[）)]$/);
+      if(wrapped)value=wrapped[1].trim();
+      if(field[0]==='options')value=value.replace(/[（()）]/g,' ').trim();
+      return value;
+    }
+    function templatePayment(value) {
+      const tokens=value.replace(/信用卡分期|刷卡分期|分期付款/g,'分期')
+        .replace(/信用卡(?:刷卡)?/g,'刷卡').replace(/銀行轉帳|轉帳|匯款/g,'銀行轉帳')
+        .match(/現金|銀行轉帳|刷卡|分期/g)||[];
+      const unique=[...new Set(tokens)];
+      return unique.length===1 && !/不刷卡|不分期|不要|非現金/.test(value)?unique[0]:'';
+    }
+    async function registerParallelLeg() {
+      if(!isAdmin()||metaBusy||!isParallelLeg(orderDraft.leg))return;
+      const price=byId('parallel-leg-price').valueAsNumber;
+      if(!Number.isSafeInteger(price)||price<0)return showAlertModal('請輸入平行腳售價','請填入非負整數，若無加價請填 0。');
+      if(catalog.legs.some(p=>isParallelLeg(p.name)))return showAlertModal('請選擇桌腳','目錄已有平行腳，請從商品選項確認正確品項。');
+      catalog.legs.push({id:newRequestId(),name:'平行折疊腳',price});
+      if(!await syncMetaToFirebase())return;
+      renderOrderFormControls();
+      byId('parallel-leg-price').value='';
+      byId('paste-template-result').querySelector('[data-parallel-note]')?.remove();
+      showToast('已新增平行折疊腳，售價 NT$ '+price.toLocaleString());
     }
     function matchCatalogName(list, word) {
       // 「摺」「折」視為同一個字，避免設定裡寫法不同就對不到
       const norm = (x) => String(x || '').trim().replace(/摺/g, '折');
+      if ((list===catalog.legs || list===catalog.addons) && isParallelLeg(word)) {
+        const exact=list.find(x=>norm(x.name)===norm(word));
+        const matching=list.filter(x=>isParallelLeg(x.name));
+        return exact?.name || (matching.length===1 ? matching[0].name : '');
+      }
       const w = norm(TEMPLATE_SYNONYMS[word] || word);
       if (!w || !Array.isArray(list)) return '';
       const hit = list.find(x => norm(x.name) === w) || list.find(x => norm(x.name).replace(/色$/, '') === w.replace(/色$/, '')) ||
@@ -3520,7 +3771,7 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
         const label = line.replace(/^[\s・•\-\d.、]+/, '');
         const hit = TEMPLATE_FIELDS.find(f => f[1].test(label));
         if (!hit) { out.unknown.push(line); return; }
-        out[hit[0]] = templateValueOf(label);
+        out[hit[0]] = templateValueOf(label,hit);
       });
       return out;
     }
@@ -3530,16 +3781,29 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
       if (!raw.trim()) { showAlertModal('沒有內容', '請先把客人填好的資料貼進框裡。'); return; }
       const d = parseCustomerTemplate(raw);
       const done = [], warn = [];
+      const liftRequested=[d.model,d.style,d.options].some(value=>
+        String(value||'').split(/[、，,／/+＋]+/).some(token=>/^(?:加購|加裝|選配)?升降茶几/.test(token.replace(/\s/g,''))));
+      if(d.model || d.style || d.options) orderDraft.pendingLift=false;
       const setInput = (id, val, label) => { if (!val) return; const el = document.getElementById(id); if (el) { el.value = val; done.push(label); } };
       setInput('in-customer-name', d.name, '姓名');
-      setInput('in-phone', d.phone ? d.phone.replace(/[^\d\-#+ ]/g, '').trim() : '', '電話');
-      if (d.address) { setInput('in-address', d.address, '地址'); try { handleAddressInput(); } catch (e) {} }
+      if(d.phone) {
+        const phone=d.phone.normalize('NFKC').trim();
+        setInput('in-phone',phone,'電話');
+        if(!/^[+\d\s()#\-轉]+$/.test(phone)||phone.replace(/\D/g,'').length<7)
+          warn.push('電話含遮蔽字元或不完整，請核對後再儲存');
+      }
+      if(d.address) {
+        setInput('in-address',d.address,'地址');
+        shippingOverride=null;
+        handleAddressInput();
+        if(byId('sel-shipping-fee').value==='')warn.push(byId('shipping-status').textContent);
+        else done.push('運費 '+byId('shipping-status').textContent);
+      }
 
-      if (d.payment) {
-        const pays = ['現金', '銀行轉帳', '刷卡', '分期'];
-        const word = d.payment.split(/\s+/).pop();
-        const pay = pays.find(p => p === (TEMPLATE_SYNONYMS[word] || word)) || pays.find(p => d.payment.indexOf(p) !== -1) || (d.payment.indexOf('轉帳') !== -1 ? '銀行轉帳' : '');
-        if (pay) { orderDraft.payment = pay; done.push('付款方式'); } else warn.push('付款方式「' + d.payment + '」對不到');
+      if ('payment' in d) {
+        const pay=templatePayment(d.payment);
+        if(pay){orderDraft.payment=pay;done.push('付款方式 '+pay);}
+        else warn.push('請確認付款方式，無法從「'+d.payment+'」判斷唯一選項');
       }
       if (d.color) { const c = matchCatalogName(catalog.colors, d.color); if (c) { orderDraft.color = c; done.push('框色'); } else warn.push('框色「' + d.color + '」對不到'); }
       if (d.model) { const m = matchCatalogName(catalog.models, d.model); if (m) { orderDraft.model = m; done.push('款式'); } else warn.push('款式「' + d.model + '」對不到'); }
@@ -3549,6 +3813,11 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
       if (d.options) {
         d.options.split(/[\s、，,／/+＋]+/).map(x => x.trim()).filter(x => x && !/^(無|沒有|不用)$/.test(x)).forEach(tok => {
           const leg = matchCatalogName(catalog.legs, tok);
+          if(!leg && isParallelLeg(tok) && !catalog.addons.some(p=>isParallelLeg(p.name))) {
+            orderDraft.leg='平行折疊腳';
+            // 價格尚未確定，填單下方會顯示核價操作。
+            return;
+          }
           const addon = !leg && matchCatalogName(catalog.addons, tok);
           const st = !leg && !addon && matchCatalogName(catalog.styles, tok);
           if (leg) { orderDraft.leg = leg; done.push(leg); }
@@ -3560,19 +3829,40 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
 
       // 餐桌輪這類腳只能配餐桌款（表單本身的規則），選了就順便把桌型換成餐桌款
       const wantedLeg = orderDraft.leg;
+      if(d.options && isParallelLeg(wantedLeg) && !d.style && !/[折摺]疊/.test(orderDraft.style)){
+        const folding=catalog.styles.find(x=>/[折摺]疊/.test(x.name));
+        if(folding){orderDraft.style=folding.name;done.push('桌型 '+folding.name);}
+      }
       if (/餐桌/.test(wantedLeg) && /折疊|摺疊/.test(orderDraft.style)) {
         const dining = (catalog.styles || []).find(x => x.name.indexOf('餐桌') !== -1);
         if (dining) { orderDraft.style = dining.name; done.push('桌型改為' + dining.name + '（配' + wantedLeg + '）'); }
       }
 
+      // 客人可能把桌型寫在款式或選配。只接受目錄中唯一相符的品項。
+      if(liftRequested && !hasLiftTable(orderDraft)) {
+        const alternatives=['model','style'].flatMap(k=>catalog[k+'s']
+          .filter(item=>item.name==='升降茶几' && (!d[k] || d[k]==='升降茶几')).map(item=>[k,item.name]));
+        if(alternatives.length===1){
+          const [key,name]=alternatives[0];
+          orderDraft[key]=name;
+          done.push(name);
+          const idx=warn.findIndex(msg=>msg.includes('「升降茶几」'));
+          if(idx>=0)warn.splice(idx,1);
+        }
+      }
+      if((orderDraft.addons.some(a=>a.includes('升降茶几')) || String(orderDraft.leg).includes('升降茶几'))&&/[折摺]疊|餐桌/.test(orderDraft.style)){
+        const suitable=catalog.styles.find(p=>p.name.includes('升降茶几'));
+        if(suitable && !d.style)orderDraft.style=suitable.name;
+        else warn.push('升降茶几與目前桌型不相容，請選擇正確桌型。');
+      }
       if (d.tiles) {
         const list = techTilesMap[getActiveTechKeyForForm()] || DEFAULT_TILES_23;
-        const body = d.tiles.replace(/^\s*\d+\s*色/, ' ');
+        const body = d.tiles.normalize("NFKC").replace(/^\s*\d+\s*色/, ' ');
         const picks = [];
         (body.match(/\d+|[^\s\d、，,／/號]+/g) || []).forEach(tok => {
           const t = /^\d+$/.test(tok) ? list.find(x => x.num === Number(tok)) : list.find(x => x.name === tok || x.name.indexOf(tok) !== -1);
           if (!t) { warn.push('麻將色「' + tok + '」對不到'); return; }
-          if (!t.inStock) { warn.push('麻將色 ' + t.num + '號 ' + t.name + ' 目前缺貨，沒有帶入'); return; }
+          if (!t.inStock) { picks.push(""); warn.push('麻將色 ' + t.num + '號 ' + t.name + ' 目前缺貨，沒有帶入'); return; }
           picks.push(t.num + '號 ' + t.name);
         });
         if(picks.length>22){warn.push('最多可選 22 副，請核對加購數量');picks.length=22}
@@ -3581,8 +3871,8 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
           if (extraName) { if (!orderDraft.addons.includes(extraName)) orderDraft.addons.push(extraName); orderDraft.addonQuantities[extraName] = Math.min(20,picks.length - 2); }
         }
         syncTileSlotsLength();
-        picks.slice(0, orderDraft.tiles.length).forEach((v, i) => { orderDraft.tiles[i] = v; });
-        if (picks.length) done.push('麻將色 ' + picks.join('、'));
+        orderDraft.tiles=orderDraft.tiles.map((_,i)=>picks[i]||"");
+        if (picks.some(Boolean)) done.push('麻將色 ' + picks.filter(Boolean).join('、'));
       }
 
       if (d.notes) {
@@ -3592,9 +3882,15 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
       if (d.unknown.length) warn.push('看不懂的行（請自己確認）：' + d.unknown.join('／'));
 
       renderOrderFormControls();
+      if(liftRequested && !hasLiftTable(orderDraft)) {
+        orderDraft.pendingLift=true;
+        warn.push('尚未帶入升降茶几，請確認商品目錄與桌型後再儲存。');
+      }
       if (orderDraft.leg !== wantedLeg) warn.push('「' + wantedLeg + '」跟目前的桌型不能一起選，已改回「' + orderDraft.leg + '」，請手動確認');
       try { updateLiveNotesPreview(); } catch (e) {}
+      const pendingLeg=!byId('parallel-leg-setup').hidden;
       box.innerHTML = (done.length ? '<div class="text-emerald-700">✅ 已帶入：' + escapeHtml(done.join('、')) + '</div>' : '') +
+        (pendingLeg?'<div data-parallel-note class="text-rose-700 mt-1">已辨識平行腳，請在桌腳欄位確認售價。</div>':'') +
         (warn.length ? '<div class="text-rose-700 mt-1">⚠️ ' + warn.map(escapeHtml).join('<br>⚠️ ') + '</div>' : '') +
         '<div class="text-slate-500 mt-1">請檢查下面的出貨單，確認無誤再儲存。</div>';
       showToast(done.length ? '⚡ 已自動帶入 ' + done.length + ' 項，請檢查後再儲存' : '沒有讀到可以帶入的資料');
@@ -3614,7 +3910,7 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
       else orderDraft.timeSlots.splice(idx, 1);
       renderOrderFormControls();
     }
-    function handleShippingFeeChange(val) { orderDraft.shippingFee = Number(val || 0); recalculateFormTotals(); updateLiveNotesPreview(); }
+
     function getFloorSelectionInfo() {
       const sel = document.getElementById('sel-floor-fee');
       const hasElev = !!document.getElementById('chk-has-elevator')?.checked;
@@ -3687,25 +3983,32 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
       orderDraft.oldMachineRecycle = (val === '有') ? '有' : '無';
       updateLiveNotesPreview();
     }
-    function handleManualTechSelect(val) { orderDraft.manualTech = val; renderTileSelectors();refreshChairStock(); }
+    function handleManualTechSelect(val) { orderDraft.manualTech=val; handleAddressInput(); }
 
     function handleAddressInput() {
       clearFieldError('cell-address');
       const addr = document.getElementById('in-address').value.trim();
-      const hint = document.getElementById('address-region-hint');
+      refreshDraftShipping();recalculateFormTotals();updateLiveNotesPreview();
+      renderRouteHint();
+      renderTileSelectors();refreshChairStock();
+    }
+    function renderRouteHint() {
+      const addr=byId('in-address').value.trim();
+      const hint=byId('address-region-hint');
+      const info=deliveryRoute(addr,orderDraft,orderDraft.manualTech);
+      const selector=byId('sel-assigned-tech');
+      selector.disabled=info.forced;
+      selector.value=info.forced?'ajie':orderDraft.manualTech;
       if (!addr) {
         hint.textContent='請輸入縣市及行政區，以便判斷服務地區。';
-        renderTileSelectors();
-        refreshChairStock();
+        if(info.forced)hint.textContent+=' '+info.reason;
         return;
       }
-      const info = detectRegionAndTech(addr);
       if(info.unknown&&!info.isUnsupported){hint.textContent='請在地址前填寫縣市，以便確認師傅和裝機費。'}else if(info.isUnsupported){
-        hint.innerHTML = '<span class="text-rose-600 font-black">🚫 警示：無提供「離島、花蓮、台東（' + escapeHtml(info.unsupportedName) + '）」配送與安裝服務！</span>';
+        hint.innerHTML = '<span class="text-rose-600 font-black">🚫 警示：無提供「金門以外離島、花蓮、台東（' + escapeHtml(info.unsupportedName) + '）」配送與安裝服務！</span>';
       } else {
-        hint.innerHTML = '<span>📍 判定地區：<strong>' + escapeHtml(info.regionLabel) + '</strong> → 自動指派師傅：<strong>' + escapeHtml(info.assignedTech) + '</strong></span>';
+        hint.innerHTML = '<span>📍 判定地區：<strong>' + escapeHtml(info.regionLabel) + '</strong> → 師傅：<strong>' + escapeHtml(info.assignedTech) + '</strong> ' + escapeHtml(info.reason) + '</span>';
       }
-      renderTileSelectors();refreshChairStock();
     }
     function refreshChairStock(){
       const stock=getChairStock(getActiveTechKeyForForm());
@@ -3742,7 +4045,9 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
       if (comboRes.totalDiscount > 0) { comboRow.classList.remove('hidden'); document.getElementById('sum-combo-discount-val').textContent = '-NT$ ' + comboRes.totalDiscount.toLocaleString(); }
       else comboRow.classList.add('hidden');
 
-      document.getElementById('sum-ship-floor-price').textContent = 'NT$ ' + shipAndFloor.toLocaleString();
+      const unpricedShipping=byId('in-address').value.trim() && byId('sel-shipping-fee').value==='';
+      document.getElementById('sum-ship-floor-price').textContent = unpricedShipping
+        ? '運費待確認 · 樓層 NT$ '+floorPrice.toLocaleString() : 'NT$ ' + shipAndFloor.toLocaleString();
 
       const surRow = document.getElementById('sum-surcharge-row');
       if (paySurcharge > 0) { surRow.classList.remove('hidden'); document.getElementById('sum-surcharge-label').textContent = orderDraft.payment + '加價'; document.getElementById('sum-surcharge-val').textContent = '+NT$ ' + paySurcharge.toLocaleString(); }
@@ -3756,6 +4061,10 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
       document.getElementById('sum-grand-total').textContent = 'NT$ ' + grandTotal.toLocaleString();
       document.getElementById('live-total-display').textContent = grandTotal.toLocaleString();
       document.getElementById('live-formula-display').textContent = formulaStr;
+      if(unpricedShipping) {
+        for(const id of ['sum-formula-detail','live-formula-display'])byId(id).textContent='暫計，尚未含運費 · '+formulaStr;
+        for(const id of ['sum-grand-total','live-total-display'])byId(id).textContent='暫計 '+byId(id).textContent;
+      }
 
       return result;
     }
@@ -3863,7 +4172,7 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
       document.getElementById('in-install-end-time').value = '';
       document.getElementById('in-notes').value = '';
       if (document.getElementById('in-order-source')) document.getElementById('in-order-source').value = '網路單';
-      document.getElementById('sel-shipping-fee').value = '0';
+      shippingOverride=null;byId('parallel-leg-price').value='';
       document.getElementById('sel-floor-fee').value = '0';
       if (document.getElementById('chk-has-elevator')) document.getElementById('chk-has-elevator').checked = false;
       if (document.getElementById('in-custom-floor-label')) document.getElementById('in-custom-floor-label').value = '';
@@ -3917,8 +4226,18 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
       if (!address) { document.getElementById('cell-address').classList.add('field-error'); missing.push('• 安裝地址'); }
       if (missing.length > 0) { showAlertModal('請填寫必填欄位', '以下欄位尚未填寫，請補齊後再預覽／儲存：\n\n' + missing.join('\n')); return null; }
 
-      const autoInfo = detectRegionAndTech(address);
-      if (autoInfo.isUnsupported) { showAlertModal('無服務地區提醒', '地址包含「' + autoInfo.unsupportedName + '」，本公司目前無提供離島、花蓮、台東配送與安裝服務，請確認地址！'); return null; }
+      const {fee} = refreshDraftShipping();
+      const autoInfo=deliveryRoute(address,orderDraft,orderDraft.manualTech);
+      if(!autoInfo.isUnsupported && !autoInfo.unknown && fee===null) {
+        showAlertModal('請確認客戶運費','此區尚未設定運費。請手動選擇本單運費，免運請選 0 元。');return null;
+      }
+      if(orderDraft.pendingLift && !hasLiftTable(orderDraft)){
+        showAlertModal('請確認升降茶几','客戶填寫了升降茶几，請選擇對應商品。若客人已更改需求，請修正後重新貼上或重填。');return null;
+      }
+      if(isParallelLeg(orderDraft.leg) && !catalog.legs.some(x=>x.name===orderDraft.leg)) {
+        showAlertModal('請確認平行腳售價','請在桌腳欄位設定平行腳售價，或重新選擇正確的桌腳。');return null;
+      }
+      if (autoInfo.isUnsupported) { showAlertModal('無服務地區提醒', '地址包含「' + autoInfo.unsupportedName + '」，本公司目前無提供金門以外離島、花蓮、台東配送與安裝服務，請確認地址！'); return null; }
 
       const y=byId('in-date-y').value.trim(),m=byId('in-date-m').value.trim().padStart(2,'0'),d=byId('in-date-d').value.trim().padStart(2,'0');
 
@@ -3927,18 +4246,7 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
       const installDateVal = document.getElementById('in-install-date').value || '';
       const folderInfo = classifyOrderMonth(y, m, installDateVal, orderDraft.isSpecificTime);
 
-      let finalTechKey = autoInfo.techKey;
-      let finalTechName = autoInfo.assignedTech;
-      let finalSubRegion = autoInfo.subRegion;
-      if (orderDraft.manualTech === 'ajie') {
-        finalTechKey = 'ajie'; finalTechName = '阿杰';
-        if (finalSubRegion === '台中' || finalSubRegion === '宜蘭') finalSubRegion = '北區';
-      } else if (orderDraft.manualTech === 'aqi') {
-        finalTechKey = 'aqi'; finalTechName = '阿齊';
-        if (finalSubRegion !== '宜蘭' && finalSubRegion !== '新北') finalSubRegion = '台中';
-      } else if (orderDraft.manualTech === 'boss') {
-        finalTechKey = 'boss'; finalTechName = '老闆';   // 分區沿用地址判定
-      }
+      const {techKey:finalTechKey,assignedTech:finalTechName,subRegion:finalSubRegion}=autoInfo;
 
       try { checkFields('view-create');if(byId('sel-floor-fee').value==='custom')money(byId('in-custom-floor-fee').value); calculateOrderTotal(orderDraft); }
       catch(err){showFailure(err,'請核對填單資料');return null}
@@ -3966,7 +4274,7 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
         customerName: customerName,
         phone: phone,
         address: address,
-        regionLabel: autoInfo.regionLabel,
+        regionLabel: autoInfo.regionLabel,kinmenNoWarranty:autoInfo.kinmen,
         subRegion: finalSubRegion,
         assignedTech: finalTechName,
         techKey: finalTechKey,
@@ -4075,7 +4383,7 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
     function buildPrintablePaperHTML(o) {
       const viewCatalog=orderCatalog(o);
       const { tilePartsList, sf, ff, oldMachineRecycle, floorSuffix, extraNote, comboNotes, discAmt, discReason, redScheduleLine } = buildStructuredNotes(o);
-      const extraNoteHtml = extraNote ? '<div style="font-size:17px; font-weight:800; color:#111111; margin-bottom:6px; line-height:1.35;">' + escapeHtml(extraNote) + '</div>' : '';
+      const extraNoteHtml = (o.kinmenNoWarranty?'<div style="font-size:18px;color:#b42318;font-weight:900;">金門配送・不保固</div>':'') + (extraNote ? '<div style="font-size:17px; font-weight:800; color:#111111; margin-bottom:6px; line-height:1.35;">' + escapeHtml(extraNote) + '</div>' : '');
 
       const pdfTileChips = tilePartsList.map(p =>
         '<div style="text-align:center; line-height:1.2;">' +
@@ -4821,7 +5129,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
                   '<span class="text-xs font-black text-[#0F2B5B]">' + escapeHtml(o.id) + '</span>' +
                   '<span class="px-2 py-0.5 rounded border text-[11px] font-black bg-sky-50 text-sky-800 border-sky-200">' + escapeHtml(o.orderSource || '網路單') + '</span>' +
                   '<span class="px-2 py-0.5 rounded border text-[11px] font-black ' + folderBadgeCls + '">' + escapeHtml(dynInfo.folderName) + '</span>' +
-                  (isCancelled
+                  (o.kinmenNoWarranty?'<span class="text-xs font-black text-rose-700">金門・不保固</span>':'') +
+                (isCancelled
                     ? '<span class="px-2 py-0.5 rounded text-[11px] font-black bg-slate-600 text-white">❌ 已取消 (' + escapeHtml(o.cancelledDate || '') + ')</span>'
                     : (isCompleted
                         ? '<span class="px-2 py-0.5 rounded text-[11px] font-black bg-emerald-600 text-white">✅ 已完工 (' + escapeHtml(o.completedDate || '') + ')</span>' + (o.warrantyEndDate ? '<span class="px-2 py-0.5 rounded border text-[11px] font-black bg-teal-50 text-teal-800 border-teal-300">🛡️ 1年保固至 ' + escapeHtml(o.warrantyEndDate) + '</span>' : '')
@@ -5032,7 +5341,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       }).join('');
 
       const payOpts = ['現金', '銀行轉帳', '刷卡', '分期'].map(p => '<option value="' + p + '" ' + (o.payment === p ? 'selected' : '') + '>' + p + '</option>').join('');
-      const shipOpts = [0, 1000, 2000, 3000].map(v => '<option value="' + v + '" ' + (Number(o.shippingFee || 0) === v ? 'selected' : '') + '>' + (v === 0 ? '免運費 (+$0)' : '+' + v + '元') + '</option>').join('');
+      const shipOpts = availableShippingFees(Number(o.shippingFee||0)).map(v => '<option value="' + v + '" ' + (Number(o.shippingFee || 0) === v ? 'selected' : '') + '>' + (v === 0 ? '免運費 (+$0)' : '+' + v + '元') + '</option>').join('');
 
       document.getElementById('edit-order-body').innerHTML =
         '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
@@ -5082,6 +5391,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         '</div>';
 
       window.__editModalTiles = [...getOrderTilesArray(o)];
+      byId('ed-ship').dataset.area=resolveShipping(o.address).area;
+      if(deliveryRoute(o.address,o).forced)byId('ed-tech').value='auto';
       renderEditModalTileSlots();
       updateEditModalPreview();
       const m = document.getElementById('edit-order-modal');
@@ -5100,6 +5411,31 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       return { selAddons, qtyMap };
     }
 
+    function editDeliveryRoute() {
+      const fields={model:byId('ed-model').value,style:byId('ed-style').value,
+        leg:byId('ed-leg').value,addons:readEditModalAddons().selAddons};
+      return deliveryRoute(byId('ed-address').value,fields,byId('ed-tech').value);
+    }
+    function refreshEditShipping() {
+      const address=byId('ed-address').value;
+      const rate=resolveShipping(address);
+      const select=byId('ed-ship');
+      select.disabled=rate.info.city==='金門';
+      if(!rate.area)return;
+      if(rate.area!==select.dataset.area || select.disabled) {
+        const originalArea=resolveShipping(adminOriginal.address).area;
+        const value=rate.area===originalArea&&!select.disabled ? Number(adminOriginal.shippingFee||0) : rate.fee;
+        if(value===null) {
+          if(![...select.options].some(o=>o.value===''))select.add(new Option('請確認運費',''));
+          select.value='';
+        } else {
+          if(![...select.options].some(o=>o.value===String(value)))select.add(new Option(value+'元',String(value)));
+          select.value=String(value);
+        }
+        select.dataset.area=rate.area;
+      }
+    }
+
     function renderEditModalTileSlots() {
       const container = document.getElementById('ed-tiles-container');
       if (!container) return;
@@ -5114,7 +5450,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
 
       const addr = document.getElementById('ed-address')?.value.trim() || '';
       const techChoice = document.getElementById('ed-tech')?.value || 'auto';
-      const activeTechKey = (techChoice === 'ajie' || techChoice === 'aqi') ? techChoice : detectRegionAndTech(addr).techKey;
+      const activeTechKey = editDeliveryRoute().techKey;
       const activeTiles = techTilesMap[activeTechKey] || DEFAULT_TILES_23;
 
       container.innerHTML = window.__editModalTiles.map((curVal, idx) => {
@@ -5151,9 +5487,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       const addr = document.getElementById('ed-address')?.value.trim() || '';
       const hintEl = document.getElementById('ed-address-hint');
       if (hintEl) {
-        const info = detectRegionAndTech(addr);
+        const info=editDeliveryRoute();
+        byId('ed-tech').disabled=info.forced;
+        if(info.forced)byId('ed-tech').value='auto';
+        refreshEditShipping();
+        if(hintEl.dataset.key!==info.techKey){hintEl.dataset.key=info.techKey;renderEditModalTileSlots();}
         if (info.isUnsupported) hintEl.innerHTML = '<span class="text-rose-600">🚫 無服務地區（' + escapeHtml(info.unsupportedName) + '）</span>';
-        else hintEl.textContent = '📍 判定分區：' + info.regionLabel + ' → 師傅：' + info.assignedTech + '（' + info.subRegion + '）';
+        else hintEl.textContent = '📍 判定分區：' + info.regionLabel + ' → 師傅：' + info.assignedTech + '（' + info.subRegion + '） '+info.reason;
       }
       let res;
       try {res=computeEditModalTotals()}catch(err){byId('ed-live-total').textContent='請核對';byId('ed-live-formula').textContent=err.message;return}
@@ -5169,14 +5509,16 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       if(idx===-1||!adminOriginal)return showAlertModal('無法編輯','訂單已移出清單，請重新查詢。');
 
       const updatedAddr = document.getElementById('ed-address').value.trim();
-      const autoRegion = detectRegionAndTech(updatedAddr);
-      if (autoRegion.isUnsupported) { showAlertModal('無服務地區提醒', '地址包含「' + autoRegion.unsupportedName + '」，無提供離島、花蓮、台東服務！'); return; }
+      const autoRegion=editDeliveryRoute();
+      refreshEditShipping();
+      if(byId('ed-ship').value==='')return showAlertModal('請確認運費','請選擇此單的客戶運費。');
+      if (autoRegion.isUnsupported) { showAlertModal('無服務地區提醒', '地址包含「' + autoRegion.unsupportedName + '」，無提供金門以外離島、花蓮、台東服務！'); return; }
 
-      const techChoice = document.getElementById('ed-tech').value;
-      let finalTechKey = autoRegion.techKey, finalTechName = autoRegion.assignedTech, finalSubRegion = autoRegion.subRegion;
-      if (techChoice === 'ajie') { finalTechKey = 'ajie'; finalTechName = '阿杰'; if (finalSubRegion !== '南區') finalSubRegion = '北區'; }
-      else if (techChoice === 'aqi') { finalTechKey = 'aqi'; finalTechName = '阿齊'; if (finalSubRegion !== '宜蘭' && finalSubRegion !== '新北') finalSubRegion = '台中'; }
-      else if (techChoice === 'boss') { finalTechKey = 'boss'; finalTechName = '老闆'; }
+      const {techKey:finalTechKey,assignedTech:finalTechName,subRegion:finalSubRegion}=autoRegion;
+      if(adminOriginal.status==='completed' && byId('ed-status').value==='completed'
+        && !!adminOriginal.kinmenNoWarranty!==autoRegion.kinmen) {
+        return showAlertModal('請核對完工保固','跨金門與本島改址會改變保固，請先轉回待安裝再確認完工。');
+      }
 
       let res;
       try{checkFields('edit-order-body');res=computeEditModalTotals()}catch(e){showFailure(e,'請核對修改');return}
@@ -5206,7 +5548,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         customerName: document.getElementById('ed-name').value.trim(),
         phone: document.getElementById('ed-phone').value.trim(),
         address: updatedAddr,
-        regionLabel: autoRegion.regionLabel,
+        regionLabel: autoRegion.regionLabel,kinmenNoWarranty:autoRegion.kinmen,
         subRegion: finalSubRegion,
         assignedTech: finalTechName,
         techKey: finalTechKey,
@@ -5267,10 +5609,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
     // 對帳只讀成交時的配件及付款方式，避免用現行商品目錄回推舊訂單。
     function reconLighting(o) {
       const list = Array.isArray(o.addons) ? o.addons : [];
-      const lights = new Set(list.filter(name => /^(?:LED)?(?:邊框燈條?|燈條|燈帶)$/i.test(String(name).replace(/\s/g,''))));
+      const lights = new Set(list.filter(name => /^(?:LED)?(?:邊框燈條?|燈條|燈帶|桌燈)$/i.test(String(name).replace(/\s/g,''))));
       let n = 0;
       for (const name of lights) n += getAddonQty(name, list, o.addonQuantities);
-      return n > 1 ? '燈條 × ' + n : n ? '有燈條' : '無燈條';
+      return n > 1 ? '桌燈 × ' + n : n ? '桌燈' : '';
     }
 
     function reconPayment(value) {
@@ -5283,38 +5625,36 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
 
     const reconMethods = ['現金','刷卡','分期','銀行轉帳'];
     const reconColumns = [
-      ['date','完工日期',15], ['customer','姓名',15], ['phone','電話',17], ['address','地址',39],
-      ['lightsAndSeat','燈條／椅子',32],
-      ['method','付款方式',15], ['gross','訂單金額',16], ['received','代收現金',16],
-      ['install','裝機費',13], ['floor','樓層費',13], ['chair','椅子組裝費',16], ['afterFees','訂單扣費後',16], ['net','師傅實繳',16],
-      ['tech','安裝師傅',15], ['id','訂單編號',23]
+      ['seq','編號',12],['date','日期',13],['customer','客戶名稱',14],['phone','電話',16],['address','地址',44],
+      ['gross','實收金額',13],['install','裝機費用',13],['floor','樓層',10],['chair','椅子組裝費',14],
+      ['noncash','刷卡/轉帳',14],['net','結帳',13],['tech','裝機人員',12],['accessories','配件',20],['notes','備註',28]
     ];
-    const reconMoney = ['gross','received','install','floor','chair','afterFees','net'];
+    const reconMoney = ['gross','install','floor','chair','noncash','net'];
     function reconSums() {
-      return {count:0, gross:0, received:0, install:0, floor:0, chair:0, afterFees:0, net:0};
+      return {count:0,gross:0,install:0,floor:0,chair:0,noncash:0,net:0};
     }
     function addReconRow(sum, row) {
       sum.count++;
-      for (const key of reconMoney) {
-        sum[key] += row[key];
-        assertInput(Number.isSafeInteger(sum[key]), '對帳金額超過可計算範圍。');
+      for(const key of reconMoney) {
+        sum[key]+=row[key];
+        assertInput(Number.isSafeInteger(sum[key]),'對帳金額超過可計算範圍。');
       }
     }
-    function reconDetails(o) {
-      const method = reconPayment(o.payment);
-      const gross = Number(o.total);
-      const received = method === '現金' ? gross : 0;
-      const install = calcTechInstallFeeByAddress(o.address), floor = Number(o.floorFee ?? 0);
-      const chair = calcChairAssemblyFee(o.chairModel);
-      const seat = normalizeChairName(o.chairModel) || (o.addons?.includes('麻將椅') ? '椅子未註明型號' : '無椅子');
-      return {
-        date:o.completedDate, customer:o.customerName || '', phone:String(o.phone || ''), address:o.address || '',
-        lightsAndSeat:reconLighting(o) + '／' + seat, method, gross,
-        received, install, floor, chair, afterFees:gross-install-floor-chair, net:received-install-floor-chair,
-        tech:getCompletedInstallerName(o), id:o.id
-      };
+    function reconDetails(o,index) {
+      const method=reconPayment(o.payment);
+      const gross=Number(o.total);
+      const noncash=method==='現金'?0:gross;
+      const install=calcTechInstallFeeByAddress(o.address);
+      const floor=Number(o.floorFee??0);
+      const chair=calcChairAssemblyFee(o.chairModel);
+      const seat=normalizeChairName(o.chairModel)||(o.addons?.includes('麻將椅')?'麻將椅':'');
+      const accessories=[reconLighting(o),seat].filter(Boolean).join('/');
+      const address=appendFloorSuffixToAddress(o.address,o.floorAddressSuffix);
+      const notes=[o.notes,o.kinmenNoWarranty?'金門不保固':''].filter(Boolean).join(' / ');
+      return {seq:index+1,date:o.completedDate,customer:o.customerName||'',phone:String(o.phone||''),
+        address,gross,install,floor,chair,method,noncash,net:gross-install-floor-chair-noncash,
+        tech:getCompletedInstallerName(o),accessories,notes};
     }
-
 
     function getCompletedInstallerName(o) {
       if (o.completedByTechName && String(o.completedByTechName).trim()) return String(o.completedByTechName).trim();
@@ -5533,8 +5873,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
     function reconTable(orders, label) {
       const totals = reconSums();
       const byMethod = new Map(reconMethods.map(name=>[name,reconSums()]));
-      const rows = orders.map(o=>{
-        const row = reconDetails(o);
+      const rows = orders.map((o,index)=>{
+        const row = reconDetails(o,index);
         addReconRow(totals, row);
         addReconRow(byMethod.get(row.method), row);
         return row;
@@ -5543,13 +5883,17 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       const groupHeadings = ['付款方式','完工單數',...reconMoney.map(key=>reconColumns.find(c=>c[0]===key)[1])];
       const summary = [...byMethod].map(([name,s])=>[name,s.count,...reconMoney.map(key=>s[key])]);
       const subtotal = '全部完工單　' + label + '　共 ' + totals.count + ' 單';
-      const finalLabel = '師傅應匯 ＝ 代收現金 − 全部完工單的裝機費、樓層費及椅子組裝費（負數為應付師傅）';
+      const finalLabel = '結帳 ＝ 實收金額 − 裝機費用 − 樓層 − 椅子組裝費 − 刷卡/轉帳（含分期）';
       return {rows, totals, headings, groupHeadings, summary, subtotal, finalLabel};
     }
 
     function reconCsv(table) {
       const {rows, totals, headings, groupHeadings, summary, subtotal, finalLabel} = table;
-      const lines = [headings, ...rows.map(row=>reconColumns.map(([k])=>row[k])),
+      const lines = [headings, ...rows.map(row=>reconColumns.map(([k])=>{
+          if(k==='date')return row.date.slice(5,7)+'/'+row.date.slice(8)+'/'+row.date.slice(2,4);
+          if(['install','floor','chair','noncash'].includes(k) && row[k]===0)return '';
+          return row[k];
+        })),
         reconColumns.map(([k],i)=>i===0 ? subtotal : reconMoney.includes(k) ? totals[k] : ''),
         reconColumns.map(([k],i)=>i===0 ? finalLabel : k==='net' ? totals.net : ''),
         [], groupHeadings, ...summary, ['合計', totals.count, ...reconMoney.map(k=>totals[k])]];
@@ -5562,59 +5906,78 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       return '\uFEFF'+lines.map(line=>line.map(csvCell).join(',')).join('\r\n');
     }
 
-    function buildReconXlsxBlob(JSZip, table) {
-      const {rows, totals, headings, groupHeadings, summary, subtotal, finalLabel} = table;
-      const esc = v=>String(v ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'')
+    // 客戶名稱黃底。O 欄隱藏付款方式，讓排序、修正實收額後也能依付款方式重算。
+    function reconStyles() {
+      const font=b=>'<font>'+(b?'<b/>':'')+'<sz val="11"/><name val="Microsoft JhengHei"/></font>';
+      const fill=c=>'<fill><patternFill patternType="solid"><fgColor rgb="'+c+'"/><bgColor indexed="64"/></patternFill></fill>';
+      const side=['left','right','top','bottom'].map(k=>'<'+k+' style="thin"><color rgb="FFD0D0D0"/></'+k+'>').join('');
+      const style=(fmt=0,bold=0,bg=0,align='center')=>
+        '<xf numFmtId="'+fmt+'" fontId="'+bold+'" fillId="'+bg+'" borderId="1" xfId="0" applyAlignment="1" applyBorder="1" applyFill="1" applyFont="1" applyNumberFormat="1"><alignment horizontal="'+align+'" vertical="center" wrapText="1"/></xf>';
+      const formats=['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>',
+        style(0,1),style(49),style(49,0,2),style(164),style(165),style(1),style(1,1,3),style(0,1,3),style(49,0,0,'left')];
+      return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+        '<numFmts count="2"><numFmt numFmtId="164" formatCode="m/d/yy"/><numFmt numFmtId="165" formatCode="0;-0;;@"/></numFmts>'+
+        '<fonts count="2">'+font(false)+font(true)+'</fonts>'+
+        '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+fill('FFFFFF00')+fill('FFEAF1F8')+'</fills>'+
+        '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>'+side+'<diagonal/></border></borders>'+
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+        '<cellXfs count="'+formats.length+'">'+formats.join('')+'</cellXfs>'+
+        '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+    }
+    function buildReconXlsxBlob(JSZip,table) {
+      const {rows,totals,headings,groupHeadings,summary,subtotal,finalLabel}=table;
+      const esc=v=>String(v??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'')
         .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-      const letter = i=>String.fromCharCode(65+i);
-      const column = key=>letter(reconColumns.findIndex(([k])=>k===key));
-      const last = rows.length+1, sum = last+1, final = sum+1, group = final+2;
-      const range = k=>'$'+column(k)+'$2:$'+column(k)+'$'+last;
-      const amount = (ref,style,value,formula='')=>'<c r="'+ref+'" s="'+style+'">'+
-        (formula?'<f>'+esc(formula)+'</f>':'')+'<v>'+value+'</v></c>';
-      const text = (ref,style,v)=>'<c r="'+ref+'" s="'+style+'" t="inlineStr"><is><t xml:space="preserve">'+esc(v)+'</t></is></c>';
-      const line = (n,cells,h=22)=>'<row r="'+n+'" ht="'+h+'" customHeight="1">'+cells.join('')+'</row>';
-      const header = (n,labels)=>line(n,labels.map((v,i)=>text(letter(i)+n,1,v)),26);
-      const content = [header(1,headings)];
-      rows.forEach((row,i)=>{
-        const n = i+2;
-        content.push(line(n,reconColumns.map(([key],j)=>{
-          const ref = letter(j)+n;
-          if (key==='received') return amount(ref,3,row[key],'IF('+column('method')+n+'="現金",'+column('gross')+n+',0)');
-          if (key==='net'||key==='afterFees') return amount(ref,key==='net'?4:3,row[key],[key==='net'?'received':'gross','install','floor','chair'].map(k=>column(k)+n).join('-'));
-          return reconMoney.includes(key) ? amount(ref,3,row[key]) : text(ref,2,row[key]);
-        })));
+      const letter=i=>String.fromCharCode(65+i);
+      const last=rows.length+1,sum=last+1,final=sum+1,group=final+2,end=group+summary.length+1;
+      const range=c=>'$'+c+'$2:$'+c+'$'+last;
+      const num=(r,s,v,f='')=>'<c r="'+r+'" s="'+s+'">'+(f?'<f>'+esc(f)+'</f>':'')+'<v>'+v+'</v></c>';
+      const text=(r,s,v)=>'<c r="'+r+'" s="'+s+'" t="inlineStr"><is><t xml:space="preserve">'+esc(v)+'</t></is></c>';
+      const line=(n,cells,h=21)=>'<row r="'+n+'" ht="'+h+'" customHeight="1">'+cells.join('')+'</row>';
+      const header=(n,labels)=>line(n,labels.map((v,i)=>text(letter(i)+n,1,v)),24);
+      const content=[header(1,[...headings,'付款方式'])];
+      const lines=(s,w)=>String(s).split(/\r?\n/).reduce((t,l)=>t+Math.max(1,Math.ceil(l.replace(/[^\x00-\x7f]/g,'xx').length/w)),0);
+      rows.forEach((o,i)=>{
+        const n=i+2;
+        const cells=reconColumns.map(([key,,width],j)=>{
+          const r=letter(j)+n,v=o[key];
+          if(key==='seq')return num(r,6,v);
+          if(key==='date')return num(r,4,Math.round(Date.parse(v+'T00:00:00Z')/86400000)+25569);
+          if(key==='noncash')return num(r,5,v,'IF(O'+n+'="現金",0,F'+n+')');
+          if(key==='net')return num(r,6,v,'F'+n+'-SUM(G'+n+':J'+n+')');
+          if(reconMoney.includes(key))return num(r,key==='gross'?6:5,v);
+          return text(r,key==='customer'?3:key==='notes'?9:2,v);
+        });
+        const height=Math.min(400,Math.max(...reconColumns.map(([k,,w])=>lines(o[k],w-2)))*19+2);
+        content.push(line(n,[...cells,text('O'+n,2,o.method)],height));
       });
-      content.push(line(sum,[text('A'+sum,5,subtotal),...reconMoney.map(k=>
-        amount(column(k)+sum,6,totals[k],'SUM('+range(k)+')'))],26));
-      content.push(line(final,[text('A'+final,7,finalLabel),
-        amount(column('net')+final,8,totals.net,column('net')+sum)],28));
+      content.push(line(sum,[text('A'+sum,8,subtotal),...reconMoney.map((k,i)=>
+        num(letter(i+5)+sum,7,totals[k],'SUM('+range(letter(i+5))+')'))],26));
+      content.push(line(final,[text('A'+final,1,finalLabel),num('K'+final,7,totals.net,'K'+sum)],25));
       content.push(header(group,groupHeadings));
       summary.forEach(([name,count,...values],i)=>{
-        const n=group+i+1;
-        const criterion=range('method')+',$A'+n;
-        content.push(line(n,[text('A'+n,2,name),amount('B'+n,3,count,'COUNTIF('+criterion+')'),
-          ...reconMoney.map((k,j)=>amount(letter(j+2)+n,k==='net'?4:3,values[j],
-            'SUMIF('+criterion+','+range(k)+')'))]));
+        const n=group+1+i,criteria=range('O')+',$A'+n;
+        content.push(line(n,[text('A'+n,2,name),num('B'+n,6,count,'COUNTIF('+criteria+')'),
+          ...values.map((v,j)=>num(letter(j+2)+n,6,v,'SUMIF('+criteria+','+range(letter(j+5))+')'))],i===3?35:22));
       });
-      const end=group+summary.length+1;
-      content.push(line(end,[text('A'+end,5,'合計'),...[totals.count,...reconMoney.map(k=>totals[k])].map((v,j)=>{
-        const col=letter(j+1);
-        return amount(col+end,6,v,'SUM('+col+(group+1)+':'+col+(end-1)+')');
-      })],26));
-      const sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-        '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
-        '<sheetViews><sheetView workbookViewId="0"><pane xSplit="2" ySplit="1" topLeftCell="C2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>' +
-        '<sheetFormatPr defaultRowHeight="18"/><cols>' + reconColumns.map((c,i)=>
-          '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+c[2]+'" customWidth="1"/>').join('') + '</cols>' +
-        '<sheetData>'+content.join('')+'</sheetData><autoFilter ref="A1:'+column('id')+last+'"/>' +
-        '<mergeCells count="2"><mergeCell ref="A'+sum+':'+column('method')+sum+'"/><mergeCell ref="A'+final+':'+column('afterFees')+final+'"/></mergeCells>' +
-        '<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>' +
+      content.push(line(end,[text('A'+end,8,'合計'),...[totals.count,...reconMoney.map(k=>totals[k])].map((v,j)=>{
+        const c=letter(j+1);
+        return num(c+end,7,v,'SUM('+c+(group+1)+':'+c+(end-1)+')');
+      })],25));
+      const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+        '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'+
+        '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" xSplit="3" topLeftCell="D2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>'+
+        '<sheetFormatPr defaultRowHeight="20"/><cols>'+reconColumns.map((c,i)=>
+          '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+c[2]+'" customWidth="1"/>').join('')+
+        '<col min="15" max="15" width="15" hidden="1" customWidth="1"/></cols>'+
+        '<sheetData>'+content.join('')+'</sheetData><autoFilter ref="A1:O'+last+'"/>'+
+        '<mergeCells count="2"><mergeCell ref="A'+sum+':E'+sum+'"/><mergeCell ref="A'+final+':J'+final+'"/></mergeCells>'+
+        '<pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>'+
         '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
-      return xlsxPackBlob(JSZip, sheet, '師傅對帳表', xlsxStylesXml());
+      return xlsxPackBlob(JSZip,sheet,'師傅對帳表',reconStyles());
     }
-
 
     function xlsxStylesXml() {
       const fn = 'name val="Microsoft JhengHei"';
@@ -6275,7 +6638,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         : '建單 ' + escapeHtml(o.date || '');
       const tilesText = (Array.isArray(o.tiles) ? o.tiles : []).filter(Boolean).join('／') || '未選';
       const specText = [o.model, o.color, o.style, o.leg].filter(Boolean).join('／');
-      const tagText = [o.subRegion, (!isSubTech && o.dispatchedToTechName) ? '派給 ' + o.dispatchedToTechName : ''].filter(Boolean).join('・');
+      const tagText = [o.subRegion, o.kinmenNoWarranty?'金門不保固':'', (!isSubTech && o.dispatchedToTechName) ? '派給 ' + o.dispatchedToTechName : ''].filter(Boolean).join('・');
       const telDigits = String(o.phone || '').replace(/[^\d+]/g, '');
 
       return (
@@ -6512,6 +6875,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
 
       };
 
+      if(hasLiftTable(updatedOrder) && orig.techKey!=='ajie')
+        return showAlertModal('請由門市改派','升降茶几由阿杰配送，請門市修改規格及派工。');
       // 不讓一般修改順便回填舊單的報價、加價或電話索引。
       const preserve = ['paySurcharge','phoneNormalized'];
       if (specKey(updatedOrder) === specKey(orig)) preserve.push('quote','comboDiscount','appliedCombos');
@@ -6711,7 +7076,7 @@ function ajieCard(o) {
     ['訂單編號',o.id],['建單日期',o.date],['商品規格',[o.model,o.color,o.style,o.leg].filter(Boolean).join(' / ')],
     ['麻將顏色',getOrderTilesArray(o).filter(Boolean).join('、')],['麻將椅',o.chairModel],
     ['加購配件',formatOrderAddonsDisplay(o)],['付款方式',o.payment],
-    ['安裝師傅',done ? getCompletedInstallerName(o) : ''],['保固到期',done ? o.warrantyEndDate : ''],['備註',o.notes]
+    ['安裝師傅',done ? getCompletedInstallerName(o) : ''],['保固到期',o.kinmenNoWarranty?'金門不保固':done ? o.warrantyEndDate : ''],['備註',o.notes]
   ].filter(([,v])=>v).map(([k,v])=>'<dt>'+k+'</dt><dd>'+e(v)+'</dd>').join('');
   return '<article class="aj-panel aj-card"><div class="aj-line"><span class="aj-state '+(done?'':'aj-cancel')+'">'+(done?'已完工':'已取消')+'</span><time>'+e(date)+'</time></div>'+
     '<div class="aj-line"><h3>'+e(o.customerName||'未填姓名')+'</h3><strong>'+e(amount)+'</strong></div>'+
@@ -6761,6 +7126,7 @@ function ajieCard(o) {
     }
 
     function renderAdminControls() {
+      renderShippingSettings();
       document.getElementById('admin-card-surcharge').value = cardSurcharge;
       document.getElementById('admin-installment-surcharge').value = installmentSurcharge;
       document.getElementById('admin-announcement-input').value = announcementText;
