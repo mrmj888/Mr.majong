@@ -1003,7 +1003,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
             <div>
               <h2 class="text-lg sm:text-xl font-black text-[#0F2B5B]">💰 師傅現金結算與業務員業績報表（本月單／跨月單分開計算）</h2>
-              <p class="text-xs text-slate-500 mt-0.5">僅統計師傅已點擊「安裝完成」之訂單；【現金單】由師傅代收需於月底繳回老闆</p>
+              <p class="text-xs text-slate-500 mt-0.5">已完工訂單依現金、刷卡、分期和銀行轉帳分別加總。師傅代收現金另列。</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <label class="text-xs sm:text-sm font-black text-slate-700">查詢月份：</label>
@@ -1139,7 +1139,7 @@
         <div class="bg-white rounded-2xl border-2 border-emerald-500 shadow-sm p-3.5 sm:px-6 flex flex-wrap items-center justify-between gap-2">
           <div>
             <div class="text-sm sm:text-base font-black text-[#0F2B5B]">📊 師傅對帳結算表匯出（含 1～15 號 / 16～月底區間）</div>
-            <div class="text-xs text-slate-500">自動計算現金代收扣除裝機費、樓層費與椅子組裝費後應匯給老闆金額</div>
+            <div class="text-xs text-slate-500">列出款式、桌型、燈條、椅子和各付款方式小計，並計算師傅應匯金額。</div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="admin-recon-period-select"
@@ -1492,7 +1492,7 @@
             <p id="aj-bill-hint"></p>
             <button type="button" id="aj-export" class="aj-primary" onclick="exportTechReconciliationExcel('tech')"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-download"/></svg>匯出對帳 Excel</button>
           </div>
-          <div class="aj-panel"><h3>應匯金額怎麼算？</h3><p>代收現金扣除裝機費、樓層費和椅子組裝費。轉帳、刷卡和分期訂單不計入代收現金，相關費用仍列入扣抵。</p></div>
+          <div class="aj-panel"><h3>應匯金額怎麼算？</h3><p>現金、刷卡、分期和銀行轉帳都按成交金額列入訂單總額。師傅應匯為代收現金扣除全部完工單的裝機費、樓層費和椅子組裝費。負數表示應付師傅。</p></div>
         </section>
 
       </section>
@@ -5264,6 +5264,58 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       return 0;
     }
 
+    // 對帳只讀成交時的配件及付款方式，避免用現行商品目錄回推舊訂單。
+    function reconLighting(o) {
+      const list = Array.isArray(o.addons) ? o.addons : [];
+      const lights = new Set(list.filter(name => /^(?:LED)?(?:邊框燈條?|燈條|燈帶)$/i.test(String(name).replace(/\s/g,''))));
+      let n = 0;
+      for (const name of lights) n += getAddonQty(name, list, o.addonQuantities);
+      return n > 1 ? '有 × ' + n : n ? '有' : '無';
+    }
+
+    function reconPayment(value) {
+      const pay = String(value || '').trim();
+      if (['信用卡', '信用卡刷卡'].includes(pay)) return '刷卡';
+      if (['轉帳', '匯款'].includes(pay)) return '銀行轉帳';
+      if (['信用卡分期', '刷卡分期', '分期付款'].includes(pay)) return '分期';
+      return pay;
+    }
+
+    const reconMethods = ['現金','刷卡','分期','銀行轉帳'];
+    const reconColumns = [
+      ['date','完工日期',15], ['customer','姓名',15], ['phone','電話',17], ['address','地址',39],
+      ['model','款式',15], ['style','桌型',14], ['lights','燈條',11], ['seat','椅子',14],
+      ['method','付款方式',15], ['gross','訂單金額',16], ['received','代收現金',16],
+      ['install','裝機費',13], ['floor','樓層費',13], ['chair','椅子組裝費',16], ['afterFees','訂單扣費後',16], ['net','師傅實繳',16],
+      ['tech','安裝師傅',15], ['id','訂單編號',23]
+    ];
+    const reconMoney = ['gross','received','install','floor','chair','afterFees','net'];
+    function reconSums() {
+      return {count:0, gross:0, received:0, install:0, floor:0, chair:0, afterFees:0, net:0};
+    }
+    function addReconRow(sum, row) {
+      sum.count++;
+      for (const key of reconMoney) {
+        sum[key] += row[key];
+        assertInput(Number.isSafeInteger(sum[key]), '對帳金額超過可計算範圍。');
+      }
+    }
+    function reconDetails(o) {
+      const method = reconPayment(o.payment);
+      const gross = Number(o.total);
+      const received = method === '現金' ? gross : 0;
+      const install = calcTechInstallFeeByAddress(o.address), floor = Number(o.floorFee ?? 0);
+      const chair = calcChairAssemblyFee(o.chairModel);
+      const seat = normalizeChairName(o.chairModel) || (o.addons?.includes('麻將椅') ? '有，未註明型號' : '無');
+      return {
+        date:o.completedDate, customer:o.customerName || '', phone:String(o.phone || ''), address:o.address || '',
+        model:o.model || '未填', style:o.style || '未填', lights:reconLighting(o), seat, method, gross,
+        received, install, floor, chair, afterFees:gross-install-floor-chair, net:received-install-floor-chair,
+        tech:getCompletedInstallerName(o), id:o.id
+      };
+    }
+
+
     function getCompletedInstallerName(o) {
       if (o.completedByTechName && String(o.completedByTechName).trim()) return String(o.completedByTechName).trim();
       if (o.dispatchedToTechName && String(o.dispatchedToTechName).trim()) return String(o.dispatchedToTechName).trim();
@@ -5422,46 +5474,17 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         return;
       }
 
-      let cashReceivableTotal = 0;
-      let installFeeTotal = 0;
-      let floorFeeTotal = 0;
-      let chairFeeTotal = 0;
-      let netRemitTotal = 0;
-
       const invalid = targetOrders.find(o => [o.total, o.floorFee??0].some(v=>{
         return v==null || String(v).trim()==='' || !Number.isSafeInteger(Number(v)) || Number(v)<0;
       }));
       if(invalid)return showAlertModal('請核對金額',invalid.id+' 的應收或樓層費格式不正確。');
-      const rowsData = targetOrders.map(o => {
-        const dateVal = o.completedDate || o.date || '';
-        const isCash = String(o.payment || '').trim() === '現金';
-        const orderTotal = Number(o.total || 0);
-        // 應收金額：僅現金訂單計入師傅代收應收金額，非現金（轉帳/刷卡/分期）為 0（但仍列入計算扣抵抽成）
-        const cashReceivable = isCash ? orderTotal : 0;
-        const installFee = calcTechInstallFeeByAddress(o.address);
-        const floorFee = Number(o.floorFee || 0);
-        const chairFee = calcChairAssemblyFee(o.chairModel);
-        // 實繳金額 = 應收金額(現金) - 裝機費 - 樓層費 - 椅子組裝費
-        const netRemit = cashReceivable - installFee - floorFee - chairFee;
-
-        cashReceivableTotal += cashReceivable;
-        installFeeTotal += installFee;
-        floorFeeTotal += floorFee;
-        chairFeeTotal += chairFee;
-        netRemitTotal += netRemit;
-
-        return [String(dateVal), String(o.customerName || ''), String(o.phone || ''), String(o.address || ''),
-          cashReceivable, installFee, floorFee, chairFee, netRemit, String(getCompletedInstallerName(o) || '')];
-      });
-
-      // 結帳總金額公式：應收金額(現金訂單總金額) - 裝機費 - 樓層費 - 椅子組裝費
-      const finalSettlementAmount = cashReceivableTotal - installFeeTotal - floorFeeTotal - chairFeeTotal;
+      const unknown = targetOrders.find(o=>!reconMethods.includes(reconPayment(o.payment)));
+      if (unknown) return showAlertModal('請核對付款方式',unknown.id+' 的付款方式空白或無法辨識，請確認後重新匯出。');
       const periodLabel = periodMode === 'H1' ? '1號至15號' : (periodMode === 'H2' ? '16號至月底' : '整月(1日至月底)');
       const rowCount = targetOrders.length;
-      const headers = ['日期', '名字', '電話', '地址', '應收金額', '裝機費', '樓層費', '椅子組裝費', '實繳金額', '安裝師傅'];
-      const subtotalLabel = '小計（' + targetMonth + ' ' + periodLabel + '，共 ' + rowCount + ' 單）';
-      const finalLabel = '應匯給老闆結帳總金額（應收現金總額 - 裝機費 - 樓層費 - 椅子組裝費）：';
-      const totals = { cash: cashReceivableTotal, install: installFeeTotal, floor: floorFeeTotal, chair: chairFeeTotal, net: netRemitTotal, final: finalSettlementAmount };
+      const table = reconTable(targetOrders,targetMonth+' '+periodLabel);
+      const finalSettlementAmount = table.totals.net;
+      const result = (finalSettlementAmount<0?'應付師傅':'師傅應匯')+' NT$ '+Math.abs(finalSettlementAmount).toLocaleString();
       const whoTag = (sourceMode === 'tech' && currentUser) ? ('_' + currentUser.name) : '';
       const baseName = 'Mr麻將_師傅對帳表_' + targetMonth + '_' + periodLabel + (whoTag || '_阿杰');
 
@@ -5470,26 +5493,18 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       try {
         const JSZip = await loadJsZipLib();
         if (!currentSession(session)) return;
-        blob = await buildReconXlsxBlob(JSZip, headers, rowsData, subtotalLabel, finalLabel, totals);
+        blob = await buildReconXlsxBlob(JSZip, table);
       } catch (err) {
         if (!currentSession(session)) return;
           // 備援：Excel 檔案產生失敗（例如沒網路）時，改下載 CSV（UTF-8 含 BOM，Excel 可直接開啟）
-          const lines = [headers].concat(rowsData);
-          lines.push([subtotalLabel, '', '', '', totals.cash, totals.install, totals.floor, totals.chair, totals.net, '']);
-          lines.push([finalLabel, '', '', '', '', '', '', '', totals.final, 'NT$ ' + totals.final.toLocaleString()]);
-          const csv = '﻿' + lines.map(r => r.map(v => {
-            if (typeof v === 'number') return String(v);   // 數字不加引號，Excel 才會當數字（負數也正確）
-            let t = String(v ?? '');
-            if (/^[=+\-@]/.test(t)) t = "'" + t;
-            return '"' + t.replace(/"/g, '""') + '"';
-          }).join(',')).join('\r\n');
+          const csv = reconCsv(table);
           saveBlobToDevice(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), baseName + '.csv');
-          showToast('⚠️ Excel 檔案產生失敗，已改匯出 CSV（可用 Excel 開啟）。結帳應匯金額：NT$ ' + finalSettlementAmount.toLocaleString());
+          showToast('⚠️ Excel 檔案產生失敗，已改匯出 CSV（可用 Excel 開啟）。' + result);
           return;
       }
       if (!currentSession(session)) return;
       saveBlobToDevice(blob, baseName + '.xlsx');
-      showToast('已匯出 ' + periodLabel + ' 對帳 Excel，共 ' + rowCount + ' 單，應匯 NT$ ' + finalSettlementAmount.toLocaleString());
+      showToast('已匯出 ' + periodLabel + ' 對帳 Excel，共 ' + rowCount + ' 單，' + result);
     }
     // ===== excel.js =====
     let jsZipLibPromise = null;
@@ -5514,52 +5529,92 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
     }
 
     // 以 JSZip 直接組出標準 .xlsx（Office Open XML）。不依賴會用到 eval 的大型套件，符合網站 CSP。
-    function buildReconXlsxBlob(JSZip, headers, rowsData, subtotalLabel, finalLabel, totals) {
-      const esc = (v) => String(v == null ? '' : v)
-        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-      const colL = (i) => String.fromCharCode(65 + i);               // 0→A … 9→J
-      const sCell = (ref, style, text) => '<c r="' + ref + '" s="' + style + '" t="inlineStr"><is><t xml:space="preserve">' + esc(text) + '</t></is></c>';
-      const nCell = (ref, style, num) => '<c r="' + ref + '" s="' + style + '"><v>' + (Number(num) || 0) + '</v></c>';
-      const fCell = (ref, style, formula, val) => '<c r="' + ref + '" s="' + style + '"><f>' + esc(formula) + '</f><v>' + (Number(val) || 0) + '</v></c>';
-      const eCell = (ref, style) => '<c r="' + ref + '" s="' + style + '"/>';
-
-      const n = rowsData.length;
-      const last = n + 1, sumNo = n + 2, finNo = n + 3;
-      let rows = '<row r="1" ht="24" customHeight="1">' + headers.map((h, i) => sCell(colL(i) + '1', 1, h)).join('') + '</row>';
-      rowsData.forEach((r, idx) => {
-        const no = idx + 2;
-        rows += '<row r="' + no + '">' + r.map((v, i) => {
-          const ref = colL(i) + no;
-          if (i >= 4 && i <= 8) return nCell(ref, i === 8 ? 4 : 3, v);
-          return sCell(ref, 2, v);
-        }).join('') + '</row>';
+    // 同一組明細、分組和總計供 XLSX 與 CSV 共用。Excel 公式另存快取結果，手機預覽也能看。
+    function reconTable(orders, label) {
+      const totals = reconSums();
+      const byMethod = new Map(reconMethods.map(name=>[name,reconSums()]));
+      const rows = orders.map(o=>{
+        const row = reconDetails(o);
+        addReconRow(totals, row);
+        addReconRow(byMethod.get(row.method), row);
+        return row;
       });
-      rows += '<row r="' + sumNo + '">' + sCell('A' + sumNo, 5, subtotalLabel) + eCell('B' + sumNo, 5) + eCell('C' + sumNo, 5) + eCell('D' + sumNo, 5) +
-        [['E', totals.cash], ['F', totals.install], ['G', totals.floor], ['H', totals.chair], ['I', totals.net]]
-          .map(([c, v]) => fCell(c + sumNo, 6, 'SUM(' + c + '2:' + c + last + ')', v)).join('') + eCell('J' + sumNo, 6) + '</row>';
-      rows += '<row r="' + finNo + '" ht="22" customHeight="1">' + sCell('A' + finNo, 7, finalLabel) +
-        ['B', 'C', 'D', 'E', 'F', 'G', 'H'].map(c => eCell(c + finNo, 7)).join('') +
-        fCell('I' + finNo, 8, 'E' + sumNo + '-F' + sumNo + '-G' + sumNo + '-H' + sumNo, totals.final) +
-        sCell('J' + finNo, 9, 'NT$ ' + totals.final.toLocaleString()) + '</row>';
+      const headings = reconColumns.map(c=>c[1]);
+      const groupHeadings = ['付款方式','完工單數',...reconMoney.map(key=>reconColumns.find(c=>c[0]===key)[1])];
+      const summary = [...byMethod].map(([name,s])=>[name,s.count,...reconMoney.map(key=>s[key])]);
+      const subtotal = '全部完工單　' + label + '　共 ' + totals.count + ' 單';
+      const finalLabel = '師傅應匯 ＝ 代收現金 − 全部完工單的裝機費、樓層費及椅子組裝費（負數為應付師傅）';
+      return {rows, totals, headings, groupHeadings, summary, subtotal, finalLabel};
+    }
 
-      const widths = [13, 14, 14, 42, 13, 10, 10, 13, 13, 13];
+    function reconCsv(table) {
+      const {rows, totals, headings, groupHeadings, summary, subtotal, finalLabel} = table;
+      const lines = [headings, ...rows.map(row=>reconColumns.map(([k])=>row[k])),
+        reconColumns.map(([k],i)=>i===0 ? subtotal : reconMoney.includes(k) ? totals[k] : ''),
+        reconColumns.map(([k],i)=>i===0 ? finalLabel : k==='net' ? totals.net : ''),
+        [], groupHeadings, ...summary, ['合計', totals.count, ...reconMoney.map(k=>totals[k])]];
+      const csvCell = value=>{
+        if (typeof value==='number') return String(value);
+        let t=String(value ?? '');
+        if (/^\s*[=+\-@]/.test(t)) t="'"+t;
+        return '"' + t.replace(/"/g, '""') + '"';
+      };
+      return '\uFEFF'+lines.map(line=>line.map(csvCell).join(',')).join('\r\n');
+    }
+
+    function buildReconXlsxBlob(JSZip, table) {
+      const {rows, totals, headings, groupHeadings, summary, subtotal, finalLabel} = table;
+      const esc = v=>String(v ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'')
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      const letter = i=>String.fromCharCode(65+i);
+      const column = key=>letter(reconColumns.findIndex(([k])=>k===key));
+      const last = rows.length+1, sum = last+1, final = sum+1, group = final+2;
+      const range = k=>'$'+column(k)+'$2:$'+column(k)+'$'+last;
+      const amount = (ref,style,value,formula='')=>'<c r="'+ref+'" s="'+style+'">'+
+        (formula?'<f>'+esc(formula)+'</f>':'')+'<v>'+value+'</v></c>';
+      const text = (ref,style,v)=>'<c r="'+ref+'" s="'+style+'" t="inlineStr"><is><t xml:space="preserve">'+esc(v)+'</t></is></c>';
+      const line = (n,cells,h=22)=>'<row r="'+n+'" ht="'+h+'" customHeight="1">'+cells.join('')+'</row>';
+      const header = (n,labels)=>line(n,labels.map((v,i)=>text(letter(i)+n,1,v)),26);
+      const content = [header(1,headings)];
+      rows.forEach((row,i)=>{
+        const n = i+2;
+        content.push(line(n,reconColumns.map(([key],j)=>{
+          const ref = letter(j)+n;
+          if (key==='received') return amount(ref,3,row[key],'IF('+column('method')+n+'="現金",'+column('gross')+n+',0)');
+          if (key==='net'||key==='afterFees') return amount(ref,key==='net'?4:3,row[key],[key==='net'?'received':'gross','install','floor','chair'].map(k=>column(k)+n).join('-'));
+          return reconMoney.includes(key) ? amount(ref,3,row[key]) : text(ref,2,row[key]);
+        })));
+      });
+      content.push(line(sum,[text('A'+sum,5,subtotal),...reconMoney.map(k=>
+        amount(column(k)+sum,6,totals[k],'SUM('+range(k)+')'))],26));
+      content.push(line(final,[text('A'+final,7,finalLabel),
+        amount(column('net')+final,8,totals.net,column('net')+sum)],28));
+      content.push(header(group,groupHeadings));
+      summary.forEach(([name,count,...values],i)=>{
+        const n=group+i+1;
+        const criterion=range('method')+',$A'+n;
+        content.push(line(n,[text('A'+n,2,name),amount('B'+n,3,count,'COUNTIF('+criterion+')'),
+          ...reconMoney.map((k,j)=>amount(letter(j+2)+n,k==='net'?4:3,values[j],
+            'SUMIF('+criterion+','+range(k)+')'))]));
+      });
+      const end=group+summary.length+1;
+      content.push(line(end,[text('A'+end,5,'合計'),...[totals.count,...reconMoney.map(k=>totals[k])].map((v,j)=>{
+        const col=letter(j+1);
+        return amount(col+end,6,v,'SUM('+col+(group+1)+':'+col+(end-1)+')');
+      })],26));
       const sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
         '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
         '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
-        '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
-        '<sheetFormatPr defaultRowHeight="18"/>' +
-        '<cols>' + widths.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols>' +
-        '<sheetData>' + rows + '</sheetData>' +
-        '<mergeCells count="2"><mergeCell ref="A' + sumNo + ':D' + sumNo + '"/><mergeCell ref="A' + finNo + ':H' + finNo + '"/></mergeCells>' +
-        '<pageMargins left="0.4" right="0.4" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>' +
-        '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' +
-        '</worksheet>';
-
-      const styles = xlsxStylesXml();
-
-      return xlsxPackBlob(JSZip, sheet, '師傅對帳表', styles);
+        '<sheetViews><sheetView workbookViewId="0"><pane xSplit="2" ySplit="1" topLeftCell="C2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>' +
+        '<sheetFormatPr defaultRowHeight="18"/><cols>' + reconColumns.map((c,i)=>
+          '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+c[2]+'" customWidth="1"/>').join('') + '</cols>' +
+        '<sheetData>'+content.join('')+'</sheetData><autoFilter ref="A1:'+column('id')+last+'"/>' +
+        '<mergeCells count="2"><mergeCell ref="A'+sum+':'+column('method')+sum+'"/><mergeCell ref="A'+final+':'+column('afterFees')+final+'"/></mergeCells>' +
+        '<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>' +
+        '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+      return xlsxPackBlob(JSZip, sheet, '師傅對帳表', xlsxStylesXml());
     }
+
 
     function xlsxStylesXml() {
       const fn = 'name val="Microsoft JhengHei"';
