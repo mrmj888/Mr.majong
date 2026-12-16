@@ -178,6 +178,86 @@
       #live-formula-display{word-break:normal!important}
       #app-header>div:first-child>div:first-child{min-width:0}
     }
+/* 阿杰師傅專區 */
+#aj-nav[hidden],#view-tech [hidden]{display:none!important}
+#aj-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;width:100%;max-width:660px;margin:auto}
+.aj-ico{display:inline-block;width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#aj-nav button,#aj-shortcut,.aj-primary,.aj-search,.aj-line,.aj-card p,.aj-month-row button,#aj-pages{display:flex;align-items:center;gap:7px}
+#aj-nav button{justify-content:center;min-height:43px;font-weight:800;color:#e2ebfc;font-size:15px;border-radius:12px}
+#aj-nav button[aria-current=page]{background:#ffc800;color:#0f2b5b}
+#aj-jobs-count{font:700 11px/19px system-ui;color:#fff;background:#34527c;padding:0 6px;border-radius:18px}
+#aj-nav button[aria-current=page] #aj-jobs-count{background:#0f2b5b;color:#ffc800}
+#aj-shortcut{width:100%;padding:13px 16px;gap:10px;border-radius:13px;background:#eaf1fc;border:1px solid #b9ccea;font-size:15px;font-weight:800;color:#123e7d}
+#aj-shortcut svg:last-child{margin-left:auto}
+#view-tech:has(#aj-shortcut[hidden]) #aj-jobs{display:contents}
+#view-tech>.aj-section{max-width:900px;margin:0 auto;color:#112d58}
+#view-tech>#aj-bill{max-width:600px}
+.aj-panel,#aj-stock-host>div,.aj-empty{background:white;border:1px solid #dbe3ef;border-radius:18px;box-shadow:0 2px 5px #102b5907;padding:18px;min-width:0}
+.aj-section h2,.aj-section h3{font-weight:850;line-height:1.4;font-size:20px;letter-spacing:.015em}
+.aj-section h3{font-size:17px}
+.aj-section p{font-size:14px;line-height:1.6;color:#4e627c;margin-top:8px}
+.aj-line{justify-content:space-between;gap:10px}
+.aj-read,#aj-summary,.aj-card time{font-size:13px;color:#546b89;font-weight:650}
+.aj-month-row,.aj-options,#aj-history form{display:grid;gap:9px;margin-top:14px}
+.aj-month-row{grid-template-columns:44px minmax(0,1fr) 44px}
+.aj-month-row button,.aj-month-row input,.aj-search,.aj-field input,.aj-field select,#aj-pages button{justify-content:center;min-height:44px;border:1px solid #cbd6e6;border-radius:11px;font-weight:700;font-size:16px;background:#fff;width:100%;text-align:center;min-width:0}
+.aj-month-row input,.aj-field input,.aj-field select{padding:6px 12px;color:#102c58}
+.aj-month-row button,#aj-pages button{background:#f7f9fd}
+.aj-month-row input::-webkit-date-and-time-value{width:100%;text-align:center}
+.aj-options{background:#eef2f8;border-radius:12px;padding:4px;grid-template-columns:1fr 1fr;gap:5px}
+.aj-options button{color:#536780;font-size:14px;font-weight:750;min-height:38px;border-radius:9px}
+.aj-options [aria-pressed=true]{background:#102e5e;color:white;box-shadow:0 2px 4px #19365720}
+.aj-search{padding:0 12px;color:#59718e;text-align:left}
+.aj-search:focus-within{border-color:#225491}
+.aj-search input{flex:1;min-width:0;color:#102e5e;font-weight:500;font-size:16px;background:transparent;height:42px}
+.aj-search input::placeholder{font-size:14px;color:#72849d}
+.aj-primary{border-radius:11px;min-height:46px;justify-content:center;width:100%;background:#ffc800;color:#0f2b5b;font-weight:850;font-size:16px}
+.aj-section button:disabled{opacity:.56}
+#aj-summary{margin:16px 2px 10px}
+#aj-summary.aj-error{color:#ac2639}
+#aj-list{display:grid;gap:13px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.aj-empty{grid-column:1/-1;text-align:center;padding:36px 10px}
+.aj-card{padding:16px 17px 0;overflow-wrap:anywhere}
+.aj-state{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;color:#007558;background:#dcf7ed;border-radius:24px;font-size:12px;font-weight:800}
+.aj-state:before{content:"";border-radius:100%;width:6px;height:6px;background:currentColor}
+.aj-state.aj-cancel{background:#ffe6e7;color:#b22e43}
+.aj-card .aj-line+.aj-line{margin-top:10px}
+.aj-card h3{font-size:19px}
+.aj-card strong{font-size:17px;white-space:nowrap}
+.aj-card p{font-size:14px;font-weight:550;line-height:1.5;color:#334b68;margin-top:7px}
+.aj-card p svg{width:16px;height:16px;color:#65809e}
+.aj-card details{border-top:1px solid #e1e8f1;margin-top:13px}
+.aj-card summary{list-style:none;font-size:13px;font-weight:750;color:#164a88;display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.aj-card summary::-webkit-details-marker{display:none}
+.aj-card summary:after{content:"";width:8px;height:8px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin:0 5px 4px}
+.aj-card details[open] summary:after{transform:rotate(225deg);margin:5px 5px 0}
+.aj-card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;padding-bottom:16px;font-size:13px}
+.aj-card dt{color:#667993}.aj-card dd{white-space:pre-line;font-weight:600}
+#aj-pages{justify-content:center;margin:16px 0;font-size:14px;gap:15px}
+#aj-pages button{width:auto;padding:0 15px;font-size:14px}
+#aj-stock-host>div,#aj-bill>.aj-panel+.aj-panel{margin-top:14px}
+#aj-stock-host #tech-tiles-stock-grid button{min-height:43px}
+#aj-stock-host #tech-chairs-stock-grid button{min-height:46px}
+.aj-field{display:block;font-size:14px;font-weight:750;margin-top:16px}
+.aj-field input,.aj-field select{display:block;text-align:left;margin-top:6px}
+#aj-export{margin-top:16px;background:#008564;color:white}
+@media(min-width:700px){
+ #aj-history>.aj-panel{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:14px 18px}
+ #aj-history .aj-line,#aj-history form{grid-column:1/-1}
+ #aj-history form{grid-template-columns:1fr 180px}
+ .aj-month-row,.aj-options,#aj-history form{margin:0}
+}
+@media(max-width:699px){
+ #aj-list{grid-template-columns:minmax(0,1fr)}
+ #aj-nav{gap:3px;grid-template-columns:1.23fr 1fr 1fr 1fr}
+ #aj-nav button{font-size:14px;gap:5px}
+ #aj-nav svg{width:17px;height:17px}
+ .aj-panel{padding:15px}
+ .aj-card{padding:14px 16px 0}
+ #aj-stock-host>div{padding:12px}
+}
+@media(max-width:370px){#aj-nav button{gap:3px;font-size:13px}#aj-nav svg{width:15px;height:15px}#aj-jobs-count{padding:0 4px}}
+
 
   </style>
 </head>
@@ -313,6 +393,7 @@
   <!-- ==================== 2. 主系統操作介面 ==================== -->
   <div id="app-shell" data-html2canvas-ignore="true" class="hidden min-h-screen flex-col">
 
+<svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs><symbol id="aji-jobs" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><rect x="9" y="2" width="6" height="5" rx="1" fill="none"/><path d="m8 14 2.5 2.5 5-6"/></symbol><symbol id="aji-history" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5.5 5.5"/></symbol><symbol id="aji-stock" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></symbol><symbol id="aji-bill" viewBox="0 0 24 24"><path d="M6 3h12a2 2 0 0 1 2 2v16l-4-2-4 2-4-2-4 2V5a2 2 0 0 1 2-2zm2 5h8m-8 4h8m-8 4h4"/></symbol><symbol id="aji-clock" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.5 7.2M3 5v6h6M12 7v5l3 2"/></symbol><symbol id="aji-back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol><symbol id="aji-forward" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol><symbol id="aji-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol><symbol id="aji-pin" viewBox="0 0 24 24"><path d="M12 22s8-8 8-13a8 8 0 0 0-16 0c0 5 8 13 8 13z"/><circle cx="12" cy="9" r="2.5"/></symbol><symbol id="aji-phone" viewBox="0 0 24 24"><path d="m9 8-2 2a16 16 0 0 0 7 7l2-2a2 2 0 0 1 2-.4l3 1.4a1 1 0 0 1 .6 1l-.5 3Q21 22 18 22C10 21 3 14 2 6q0-3 2-3l3-.5a1 1 0 0 1 1 .6l1.4 3a2 2 0 0 1-.4 2z"/></symbol></defs></svg>
     <!-- 頂部導覽列 -->
     <header id="app-header" class="sticky top-0 z-40 bg-[#0F2B5B] text-white shadow-lg border-b-4 border-[#FFC800]">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
@@ -358,6 +439,7 @@
             class="tab-nav-btn admin-nav flex-1 min-w-0 sm:flex-none px-1 sm:px-5 py-2.5 sm:py-2 rounded-xl text-center text-[13px] sm:text-sm font-black whitespace-nowrap transition text-slate-200 hover:bg-white/10">
             ⚙️ <span>設定</span>
           </button>
+<div id="aj-nav" aria-label="阿杰工作頁面" hidden><button id="aj-tab-jobs" type="button" aria-controls="aj-jobs" onclick="openAjiePage('jobs')"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-jobs"/></svg>派工<span id="aj-jobs-count">0</span></button><button id="aj-tab-history" type="button" aria-controls="aj-history" onclick="openAjiePage('history')"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-history"/></svg>查詢</button><button id="aj-tab-stock" type="button" aria-controls="aj-stock" onclick="openAjiePage('stock')"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-stock"/></svg>庫存</button><button id="aj-tab-bill" type="button" aria-controls="aj-bill" onclick="openAjiePage('bill')"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-bill"/></svg>對帳</button></div>
           <button type="button" id="tab-btn-tech" onclick="switchTab('tech')"
             class="tab-nav-btn tech-nav hidden flex-1 min-w-0 sm:flex-none px-1 sm:px-5 py-2.5 sm:py-2 rounded-xl text-center text-[13px] sm:text-sm font-black whitespace-nowrap transition bg-[#FFC800] text-[#0F2B5B]">
             🔧 我的派工單與隨車庫存 <span id="nav-tech-count" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-[#0F2B5B] text-[#FFC800]">0</span>
@@ -1268,7 +1350,9 @@
       <!-- ==================== TAB 5：師傅專屬作業區 ==================== -->
       <section id="view-tech" class="hidden space-y-5">
 
-        <div id="tech-south-5-alert" class="hidden bg-gradient-to-r from-rose-600 via-red-600 to-rose-600 text-white rounded-2xl p-4 sm:p-5 shadow-xl border-2 border-[#FFC800] animate-pulse">
+        <div id="aj-jobs" class="space-y-5">
+          <button id="aj-shortcut" type="button" hidden onclick="openAjiePage('history')"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-clock"/></svg>查詢以前訂單<svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-forward"/></svg></button>
+        <div id="tech-south-5-alert"  class="hidden bg-gradient-to-r from-rose-600 via-red-600 to-rose-600 text-white rounded-2xl p-4 sm:p-5 shadow-xl border-2 border-[#FFC800] animate-pulse">
           <div class="flex items-center gap-3">
             <span class="text-3xl">🎉</span>
             <div>
@@ -1312,11 +1396,12 @@
               <option value="刷卡">刷卡</option>
               <option value="分期">分期</option>
             </select>
-              <button type="button" onclick="exportTechReconciliationExcel('tech')"
+              <button type="button" id="tech-export-original" onclick="exportTechReconciliationExcel('tech')"
                 class="ml-auto px-3.5 py-2 rounded-xl font-black text-xs bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
                 📥 匯出對帳 Excel
               </button>
             </div>
+            <div id="tech-original-stock" class="space-y-3">
             <div id="tech-tiles-stock-section" class="bg-slate-50 rounded-xl border border-slate-200 p-3">
           <button type="button" id="tech-tiles-stock-toggle" onclick="toggleTechTilesStockPanel()" aria-expanded="false" aria-controls="tech-tiles-stock-body"
             class="w-full flex items-center justify-between gap-3 text-left">
@@ -1341,6 +1426,7 @@
           </div>
           <p class="text-xs font-bold text-slate-500 mt-2">點擊椅子切換有貨／沒貨，會同步到門市填單頁</p>
           <div id="tech-chairs-stock-grid" class="grid grid-cols-3 gap-2 mt-2"></div>
+          </div>
         </div>
 
           </div>
@@ -1371,6 +1457,45 @@
         </div>
 
         <div id="tech-regional-orders-container" class="space-y-5"></div>
+        </div>
+        <section id="aj-history" class="aj-section" aria-labelledby="aj-tab-history" hidden>
+          <div class="aj-panel">
+            <div class="aj-line"><h2>歷史訂單</h2><span class="aj-read">阿杰負責區域・唯讀</span></div>
+            <div class="aj-month-row">
+              <button type="button" aria-label="上個月" onclick="stepAjieMonth(-1)"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-back"/></svg></button>
+              <input aria-label="查詢月份" name="historyMonth" id="aj-month" type="month" min="1900-01" max="9999-12" onchange="loadAjieHistory()">
+              <button type="button" aria-label="下個月" onclick="stepAjieMonth(1)"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-forward"/></svg></button>
+            </div>
+            <div class="aj-options">
+              <button type="button" aria-pressed="true" id="aj-finished" onclick="loadAjieHistory('completed')">已完工</button>
+              <button type="button" aria-pressed="false" id="aj-cancelled" onclick="loadAjieHistory('cancelled')">已取消</button>
+            </div>
+            <form onsubmit="event.preventDefault();loadAjieHistory()">
+              <label class="aj-search"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-history"/></svg><input id="aj-key" type="search" placeholder="姓名、電話、地址或單號" aria-label="篩選歷史訂單" oninput="filterAjieHistory()" autocomplete="off"></label>
+              <button type="submit" class="aj-primary" id="aj-submit">查詢以前訂單</button>
+            </form>
+          </div>
+          <div id="aj-summary" role="status" aria-live="polite"></div>
+          <div id="aj-list"></div><div id="aj-pages"></div>
+        </section>
+        <section id="aj-stock" class="aj-section" aria-labelledby="aj-tab-stock" hidden>
+          <div class="aj-panel"><div class="aj-line"><h2>隨車庫存</h2><span class="aj-read">阿杰</span></div>
+          <p>點選品項切換有貨或缺貨，門市填單頁會同步更新。</p></div>
+          <div id="aj-stock-host"></div>
+        </section>
+        <section id="aj-bill" class="aj-section" aria-labelledby="aj-tab-bill" hidden>
+          <div class="aj-panel">
+            <div class="aj-line"><h2>師傅對帳</h2><span class="aj-read">阿杰・北區及南區</span></div>
+            <label class="aj-field">完工月份<input type="month" id="aj-bill-month" min="1900-01" max="9999-12" onchange="updateAjiePeriod()"></label>
+            <label class="aj-field">對帳期間<select id="aj-period" onchange="setAjiePeriodHint()">
+              <option value="AUTO">自動選擇本期</option><option value="H1">上半月（1 至 15 日）</option>
+              <option value="H2">下半月（16 日至月底）</option><option value="ALL">整月</option>
+            </select></label>
+            <p id="aj-bill-hint"></p>
+            <button type="button" id="aj-export" class="aj-primary" onclick="exportTechReconciliationExcel('tech')"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-download"/></svg>匯出對帳 Excel</button>
+          </div>
+          <div class="aj-panel"><h3>應匯金額怎麼算？</h3><p>代收現金扣除裝機費、樓層費和椅子組裝費。轉帳、刷卡和分期訂單不計入代收現金，相關費用仍列入扣抵。</p></div>
+        </section>
 
       </section>
 
@@ -2698,7 +2823,7 @@ function stopFirestoreListeners(){
   clearTimeout(window.__custSearchTimer);clearTimeout(window.__gridTimer);clearTimeout(window.__techTimer);
 }
 function clearSession(){
-  epoch++;searchSeq++;reportSeq++;stopFirestoreListeners();currentUser=null;liveReady=false;
+  epoch++;searchSeq++;reportSeq++;stopFirestoreListeners();currentUser=null;resetAjieWorkspace();liveReady=false;
   recordMap.clear();orders=[];reportRows=[];reportMonth='';authorizedUsersDirectory=[];currentTodayOrderIds=[];
   adminOriginal=techOriginal=pendingDraftOrder=editingOrderId=techEditingOrderId=null;
   currentStatusFilter='all';pageNo=1;activeTabName='create';techSubRegionFilter='ALL';
@@ -2787,12 +2912,13 @@ function refreshOrderViews(){
     if(activeTabName==='settlement')syncAdminOrdersForTab({month:byId('settlement-month-picker').value});
   },90);
 }
-async function getPages(query,e=epoch){
+async function getPages(query,e=epoch,stillNeeded=null){
   const rows=[];
   let last=null;
   do{
     const page=await (last?query.startAfter(last):query).limit(250).get(server);
     assertInput(currentSession(e),'登入狀態已變更。');
+    if(stillNeeded && !stillNeeded())return [];
     rows.push(...page.docs.map(snapshotOrder));
     last=page.size===250?page.docs.at(-1):null;
   }while(last);
@@ -2960,10 +3086,11 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
       const adminNavs = document.querySelectorAll('.admin-nav');
       const techNavs = document.querySelectorAll('.tech-nav');
 
+      mountAjieWorkspace();
       if (currentUser.role === 'tech') {
         badge.textContent = '🔧 師傅：' + currentUser.name;
         adminNavs.forEach(el => el.classList.add('hidden'));
-        techNavs.forEach(el => el.classList.remove('hidden'));
+        techNavs.forEach(el => el.classList.toggle('hidden', isAjieMaster()));
         switchTab('tech');
       } else {
         const roleTag = currentUser.role === 'super_admin' ? '👑 最高權限：' : '📋 管理員：';
@@ -2987,6 +3114,7 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
     }
 
     function applyTechTilesStockPanelState() {
+      if (isAjieMaster()) return setTechTilesStockPanel(ajieStockOpen, false);
       let open = false;
       try { open = localStorage.getItem('mr_tiles_panel_open') === '1'; } catch (e) {}
       setTechTilesStockPanel(open, false);
@@ -2999,6 +3127,7 @@ const defaultSettings=clone({cardSurcharge,installmentSurcharge,stdAccessoriesLi
       body.classList.toggle('hidden', !open);
       chev.textContent = open ? '收合 ▴' : '展開 ▾';
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (save && isAjieMaster()) { ajieStockOpen = open; return; }
       if (save) { try { localStorage.setItem('mr_tiles_panel_open', open ? '1' : '0'); } catch (e) {} }
     }
     function toggleTechTilesStockPanel() {
@@ -5159,26 +5288,77 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       if (badge) badge.classList.toggle('hidden', v === 'ALL');
     }
 
+    // 月份範圍查詢需要的複合索引可能尚未啟用。改用相同師傅範圍加單日等值查詢。
+    async function readReconciliationDays(scope, ym, half, session, busy, field = 'completedDate', stillNeeded = null) {
+      const [year, month] = ym.split('-').map(Number);
+      const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+      const from = half === 'H1' ? 1 : 16;
+      const to = half === 'H1' ? 15 : last;
+      const byOrder = new Map();
+      for (let start = from; start <= to; start += 4) {
+        if (!currentSession(session) || (stillNeeded && !stillNeeded())) return [];
+        const end = Math.min(start + 3, to);
+        busy.update('正在逐日核對 ' + ym + '（' + start + ' 至 ' + end + ' 日）…');
+        const batch = [];
+        for (let day = start; day <= end; day++) {
+          const date = ym + '-' + String(day).padStart(2, '0');
+          batch.push(getPages(scope.where(field, '==', date), session, stillNeeded));
+        }
+        // 任一天失敗就中止整次匯出，避免只拿到部分帳款。
+        for (const rows of await Promise.all(batch)) {
+          for (const row of rows) byOrder.set(row.id, row);
+        }
+      }
+      return [...byOrder.values()];
+    }
+
+    let reconciliationSession = null;
     async function exportTechReconciliationExcel(sourceMode) {
+      const session = epoch;
+      if (!currentUser || reconciliationSession === session) return;
+      if (sourceMode === 'tech' ? currentUser.role !== 'tech' : !isAdmin()) return;
+      reconciliationSession = session;
+      hideNotice();
+      const busy = showBusyOverlay('正在核對完工訂單…');
+      try {
+        await runReconciliationExport(sourceMode, session, busy);
+      } catch (err) {
+        if (!currentSession(session)) return;
+        console.warn('對帳未完成', err);
+        const code = String(err?.code || '').split('/').pop();
+        const hints = {
+          'failed-precondition': '對帳查詢未就緒，請管理員核對 Firestore 的師傅與完工日期索引。',
+          'permission-denied': '此帳號無法讀取對帳所需的完工單，請管理員確認權限。',
+          'unavailable': '暫時無法連線至資料庫，請確認網路後重試。',
+          'deadline-exceeded': '讀取逾時，請稍後重試。'
+        };
+        showAlertModal('對帳未完成，未匯出檔案', (hints[code] || '請稍後重試或聯絡管理員。') + (code ? '（' + code + '）' : ''));
+      } finally {
+        busy.close();
+        if (reconciliationSession === session) reconciliationSession = null;
+      }
+    }
+
+    async function runReconciliationExport(sourceMode, session, busy) {
       const { y, m, d } = getTodayParts();
       const defaultYM = y + '-' + m;
-      const targetMonth = (sourceMode === 'admin' && document.getElementById('settlement-month-picker')?.value)
+      let targetMonth = (sourceMode === 'admin' && document.getElementById('settlement-month-picker')?.value)
         ? document.getElementById('settlement-month-picker').value
         : defaultYM;
 
-      let exportPool;
-      try {
-        exportPool=await getPages(monthQuery(scopedOrders(),'completedDate',targetMonth));
-      }catch(err){showFailure(err,'對帳資料讀取失敗');return}
-
       let periodMode = 'ALL';
+      const manual = sourceMode === 'tech' && isAjieMaster() && byId('aj-period').value !== 'AUTO';
+      if (manual) {
+        targetMonth = byId('aj-bill-month').value;
+        if (!realDate(targetMonth + '-01') || targetMonth < '1900-01') return showAlertModal('請選擇完工月份','月份格式不正確。');
+      }
       if (sourceMode === 'admin') {
         periodMode = document.getElementById('settlement-period-select')?.value || 'ALL';
       } else if (sourceMode === 'admin_backend') {
         periodMode = document.getElementById('admin-recon-period-select')?.value || 'ALL';
       } else if (sourceMode === 'tech') {
         // 師傅端自動依今日日期判斷上半月（1～15號）或下半月（16號～月底），若無單則自動帶出當月全部完工單
-        periodMode = Number(d) <= 15 ? 'H1' : 'H2';
+        periodMode = manual ? byId('aj-period').value : (Number(d) <= 15 ? 'H1' : 'H2');
       }
 
       // 管理端匯出的師傅對帳表只算阿杰（北區＋南區）的單，不算阿齊
@@ -5191,11 +5371,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
 
         if (sourceMode === 'tech' && currentUser && currentUser.role === 'tech') {
           if (currentUser.techLevel === 'sub') {
-            const myName = (currentUser.name || '').trim();
-            const isMine = o.completedByTechId === currentUser.id ||
-              o.dispatchedToTechId === currentUser.id ||
-              (myName && getCompletedInstallerName(o) === myName);
-            if (!isMine) return false;
+            if (o.dispatchedToTechId !== currentUser.id) return false;
           } else {
             if (o.techKey !== (currentUser.techKey || 'ajie')) return false;
           }
@@ -5209,13 +5385,40 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         return true;
       };
 
-      let targetOrders = exportPool.filter(o => matchMonthAndPeriod(o, periodMode));
-      const uncertain=targetOrders.find(o=>{const x=detectRegionAndTech(o.address);return x.unknown||x.isUnsupported});
-      if(uncertain)return showAlertModal('請先核對裝機費',uncertain.id+' 的縣市或服務範圍無法確認，已停止匯出。');
-      if (sourceMode === 'tech' && targetOrders.length === 0 && periodMode !== 'ALL') {
-        targetOrders = exportPool.filter(o => matchMonthAndPeriod(o, 'ALL'));
-        periodMode = 'ALL';
+      const scope = scopedOrders();
+      let exportPool;
+      let daily = false;
+      try {
+        exportPool = await getPages(monthQuery(scope, 'completedDate', targetMonth), session);
+      } catch (err) {
+        if (!currentSession(session)) return;
+        const code = String(err?.code || '').split('/').pop();
+        if (sourceMode !== 'tech' || code !== 'failed-precondition') throw err;
+        console.warn('對帳月份查詢未就緒，改按完工日讀取。', err);
+        daily = true;
+        exportPool = [];
+        for (const half of periodMode === 'ALL' ? ['H1','H2'] : [periodMode]) {
+          const days = await readReconciliationDays(scope, targetMonth, half, session, busy);
+          exportPool = exportPool.concat(days);
+        }
       }
+      if (!currentSession(session)) return;
+      let targetOrders = exportPool.filter(o => matchMonthAndPeriod(o, periodMode));
+      if (sourceMode === 'tech' && !manual && targetOrders.length === 0) {
+        // 延用原本的空期規則，當期無完工單才讀另一個半月。
+        if (daily) {
+          const other = periodMode === 'H1' ? 'H2' : 'H1';
+          exportPool = await readReconciliationDays(scope, targetMonth, other, session, busy);
+          if (!currentSession(session)) return;
+        }
+        periodMode = 'ALL';
+        targetOrders = exportPool.filter(o => matchMonthAndPeriod(o, periodMode));
+      }
+      const uncertain = targetOrders.find(o => {
+        const region = detectRegionAndTech(o.address);
+        return region.unknown || region.isUnsupported;
+      });
+      if (uncertain) return showAlertModal('請先核對裝機費', uncertain.id + ' 的縣市或服務範圍無法確認，已停止匯出。');
 
       targetOrders.sort((a, b) => String(a.completedDate || a.date || '').localeCompare(String(b.completedDate || b.date || '')));
 
@@ -5263,15 +5466,14 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       const whoTag = (sourceMode === 'tech' && currentUser) ? ('_' + currentUser.name) : '';
       const baseName = 'Mr麻將_師傅對帳表_' + targetMonth + '_' + periodLabel + (whoTag || '_阿杰');
 
-      const busy = showBusyOverlay('正在產生 Excel 檔…');
-      loadJsZipLib()
-        .then(JSZip => buildReconXlsxBlob(JSZip, headers, rowsData, subtotalLabel, finalLabel, totals))
-        .then(blob => {
-          saveBlobToDevice(blob, baseName + '.xlsx');
-          busy.close();
-          showToast('📊 已匯出對帳 Excel 表（結帳應匯金額：NT$ ' + finalSettlementAmount.toLocaleString() + '）');
-        })
-        .catch(() => {
+      busy.update('正在產生 Excel 檔…');
+      let blob;
+      try {
+        const JSZip = await loadJsZipLib();
+        if (!currentSession(session)) return;
+        blob = await buildReconXlsxBlob(JSZip, headers, rowsData, subtotalLabel, finalLabel, totals);
+      } catch (err) {
+        if (!currentSession(session)) return;
           // 備援：Excel 檔案產生失敗（例如沒網路）時，改下載 CSV（UTF-8 含 BOM，Excel 可直接開啟）
           const lines = [headers].concat(rowsData);
           lines.push([subtotalLabel, '', '', '', totals.cash, totals.install, totals.floor, totals.chair, totals.net, '']);
@@ -5283,11 +5485,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
             return '"' + t.replace(/"/g, '""') + '"';
           }).join(',')).join('\r\n');
           saveBlobToDevice(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), baseName + '.csv');
-          busy.close();
           showToast('⚠️ Excel 檔案產生失敗，已改匯出 CSV（可用 Excel 開啟）。結帳應匯金額：NT$ ' + finalSettlementAmount.toLocaleString());
-        });
+          return;
+      }
+      if (!currentSession(session)) return;
+      saveBlobToDevice(blob, baseName + '.xlsx');
+      showToast('已匯出 ' + periodLabel + ' 對帳 Excel，共 ' + rowCount + ' 單，應匯 NT$ ' + finalSettlementAmount.toLocaleString());
     }
-
     // ===== excel.js =====
     let jsZipLibPromise = null;
     function loadJsZipLib() {
@@ -5729,6 +5933,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         ? orders.filter(o => isOrderDispatchedToCurrentTech(o, currentUser))
         : orders.filter(o => o.status !== 'completed' && o.status !== 'cancelled' && o.techKey === myTechKey);
       document.getElementById('nav-tech-count').textContent = myPending.length;
+      if (isAjieMaster()) byId('aj-jobs-count').textContent = myPending.length;
 
       const southAlert = document.getElementById('tech-south-5-alert');
       if (!isSubTech && myTechKey === 'ajie') {
@@ -5873,7 +6078,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
     }
 
     let techSubRegionFilter = 'ALL';
-    function setTechSubRegionFilter(subReg) {
+    function setTechSubRegionFilter(subReg, redraw = true) {
       techSubRegionFilter = subReg || 'ALL';
       ['ALL', '北區', '南區'].forEach(k => {
         const btn = document.getElementById('tech-subreg-btn-' + k);
@@ -5882,7 +6087,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
           ? 'px-3 py-1.5 rounded-xl text-xs font-black bg-[#0F2B5B] text-[#FFC800]'
           : 'px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700 hover:bg-amber-50';
       });
-      renderTechWorkspace();
+      if (redraw) renderTechWorkspace();
     }
 
     async function techQuickSwitchPayment(orderId, newPay) {
@@ -6266,6 +6471,182 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         showToast('🎉 已確認安裝完成，管理系統「歷史訂單」會即時同步！');
       });
     }
+
+    // ===== ajie.js — 只供阿杰主師傅使用，歷史資料不放進派工清單 =====
+const isAjieMaster = () => currentUser?.role === 'tech' &&
+  currentUser.techLevel === 'master' && currentUser.techKey === 'ajie';
+const ajieTabs = ['jobs', 'history', 'stock', 'bill'];
+let ajiePage = 'jobs', ajieStockOpen = true;
+const ajieHistory = { request:0, status:'completed', rows:[], page:1, ready:false, month:'' };
+
+function resetAjieWorkspace() {
+  ajiePage = 'jobs';
+  ajieStockOpen = true;
+  Object.assign(ajieHistory, { request:ajieHistory.request+1, status:'completed', rows:[], page:1, ready:false, month:'' });
+  for (const id of ['aj-list','aj-pages','aj-summary']) byId(id).replaceChildren();
+  for (const id of ['aj-month','aj-key','aj-bill-month']) byId(id).value = '';
+  byId('aj-submit').disabled = false;
+  byId('aj-period').value = 'AUTO';
+  byId('tech-tools-panel').classList.add('hidden');
+  byId('tech-tools-toggle').setAttribute('aria-expanded','false');
+  byId('tech-tools-badge').classList.add('hidden');
+  setTechSubRegionFilter('ALL', false);
+  mountAjieWorkspace();
+}
+function mountAjieWorkspace() {
+  const ajie = isAjieMaster();
+  byId('aj-nav').hidden = byId('aj-shortcut').hidden = !ajie;
+  byId('tech-export-original').hidden = ajie;
+  // 保留單一組庫存按鈕，讓其他角色沿用原本的篩選工具。
+  const host = byId(ajie ? 'aj-stock-host' : 'tech-original-stock');
+  host.append(byId('tech-tiles-stock-section'), byId('tech-chairs-stock-section'));
+  byId('tech-original-stock').hidden = ajie;
+  if (ajie) {
+    byId('aj-month').value = byId('aj-bill-month').value = todayISO().slice(0,7);
+    updateAjiePeriod();
+  }
+  paintAjieTabs();
+}
+function paintAjieTabs() {
+  for (const name of ajieTabs) {
+    const active = name === ajiePage;
+    byId('aj-' + name).hidden = !active;
+    byId('aj-tab-' + name).setAttribute('aria-current', active ? 'page' : 'false');
+  }
+}
+function openAjiePage(name) {
+  if (!isAjieMaster() || !ajieTabs.includes(name)) return;
+  if (ajiePage === 'history' && name !== 'history') ++ajieHistory.request;
+  ajiePage = name;
+  paintAjieTabs();
+  if (name === 'history') loadAjieHistory();
+  if (name === 'bill') {
+    if (byId('aj-period').value === 'AUTO') byId('aj-bill-month').value = todayISO().slice(0,7);
+    updateAjiePeriod();
+  }
+  syncStickyHeaderOffset();
+  window.scrollTo(0,0);
+}
+function updateAjiePeriod() {
+  const isCurrent = byId('aj-bill-month').value === todayISO().slice(0,7);
+  const period = byId('aj-period');
+  period.options[0].disabled = !isCurrent;
+  if (!isCurrent && period.value === 'AUTO') period.value = 'ALL';
+  setAjiePeriodHint();
+}
+function setAjiePeriodHint() {
+  const half = Number(getTodayParts().d) <= 15 ? '上半月' : '下半月';
+  byId('aj-bill-hint').textContent = byId('aj-period').value === 'AUTO'
+    ? '本期為' + half + '，若沒有完工單會自動改查整月。'
+    : '僅匯出所選期間的完工單。';
+}
+function stepAjieMonth(offset) {
+  const el = byId('aj-month');
+  const base = realDate(el.value+'-01') ? el.value : todayISO().slice(0,7);
+  const [year, month] = base.split('-').map(Number);
+  const date = new Date(Date.UTC(year,month-1+offset,1));
+  if (date.getUTCFullYear()<1900 || date.getUTCFullYear()>9999) return;
+  el.value = date.toISOString().slice(0,7);
+  loadAjieHistory();
+}
+async function loadAjieHistory(status = ajieHistory.status) {
+  if (!isAjieMaster() || ajiePage !== 'history' || !['completed','cancelled'].includes(status)) return;
+  const request = ++ajieHistory.request, session = epoch;
+  const valid = () => request === ajieHistory.request && currentSession(session) && isAjieMaster() && ajiePage === 'history';
+  const month = byId('aj-month').value, field = status === 'completed' ? 'completedDate' : 'cancelledDate';
+  Object.assign(ajieHistory, {status,rows:[],page:1,ready:false,month});
+  byId('aj-finished').setAttribute('aria-pressed',String(status==='completed'));
+  byId('aj-cancelled').setAttribute('aria-pressed',String(status==='cancelled'));
+  byId('aj-list').replaceChildren();
+  byId('aj-pages').replaceChildren();
+  const summary = byId('aj-summary'), submit = byId('aj-submit');
+  summary.classList.remove('aj-error');
+  if (!realDate(month+'-01') || month<'1900-01') {
+    submit.disabled = false;
+    summary.textContent = '請選擇有效月份。';
+    return;
+  }
+  summary.textContent = '正在查詢 ' + month + ' 的訂單…';
+  submit.disabled = true;
+  try {
+    const scope = scopedOrders();
+    let rows;
+    try {
+      rows = await getPages(monthQuery(scope,field,month),session,valid);
+    } catch(err) {
+      if (!valid()) return;
+      if (String(err?.code).split('/').pop() !== 'failed-precondition') throw err;
+      // 沿用對帳的單日查詢，仍然限定阿杰的訂單。
+      rows = [];
+      for (const half of ['H1','H2']) {
+        if (!valid()) return;
+        const progress = {update(text){if (valid()) summary.textContent = text;}};
+        const days = await readReconciliationDays(scope,month,half,session,progress,field,valid);
+        rows = rows.concat(days);
+      }
+    }
+    if (!valid()) return;
+    const unique = new Map();
+    for (const row of rows) {
+      if (row.techKey === 'ajie' && row.status === status && String(row[field] || '').startsWith(month+'-')) unique.set(row.id,row);
+    }
+    ajieHistory.rows = [...unique.values()].sort((a,b) => String(b[field]).localeCompare(a[field]) || b.id.localeCompare(a.id));
+    ajieHistory.ready = true;
+    filterAjieHistory();
+  } catch(err) {
+    if (!valid()) return;
+    console.warn('歷史訂單查詢失敗',err);
+    summary.classList.add('aj-error');
+    const code = String(err?.code || '').split('/').pop();
+    summary.textContent = code === 'permission-denied' ? '目前沒有讀取這類訂單的權限，請聯絡管理員。'
+      : code === 'failed-precondition' ? '查詢索引尚未就緒，請管理員確認師傅與日期索引。'
+      : '查詢未完成，請確認網路後按「查詢以前訂單」重試。';
+  } finally {
+    if (valid()) submit.disabled = false;
+  }
+}
+function filterAjieHistory(page = 1) {
+  if (!isAjieMaster() || !ajieHistory.ready || ajiePage !== 'history') return;
+  const clean = v => String(v || '').normalize('NFKC').toLowerCase().replace(/\s/g,'').replace(/臺/g,'台');
+  const kw = clean(byId('aj-key').value);
+  const digits = /^[+()0-9-]+$/.test(kw) ? kw.replace(/\D/g,'') : '';
+  const found = ajieHistory.rows.filter(o => !kw ||
+    [o.id,o.customerName,o.address,o.phone].some(v=>clean(v).includes(kw)) ||
+    (digits && String(o.phone||'').replace(/\D/g,'').includes(digits)));
+  const size = 12, pages = Math.max(1,Math.ceil(found.length / size));
+  page = ajieHistory.page = Math.min(pages,Math.max(1,page));
+  const status = ajieHistory.status === 'completed' ? '完工' : '取消';
+  byId('aj-summary').textContent = '依' + status + '日排序　·　共 ' + found.length + ' 筆' + (kw ? '符合搜尋' : '');
+  byId('aj-list').innerHTML = found.length ? found.slice((page-1)*size,page*size).map(ajieCard).join('') :
+    '<p class="aj-empty">' + (kw ? '查無符合的訂單，請換個關鍵字。' : '這個月沒有已' + status + '的訂單。') + '</p>';
+  const pager = byId('aj-pages');
+  pager.replaceChildren();
+  if (pages > 1) {
+    const turn = (text,delta,disabled) => {
+      const button = document.createElement('button');
+      button.textContent = text; button.disabled = disabled;
+      button.onclick = () => {filterAjieHistory(page+delta);window.scrollTo(0,0);};
+      return button;
+    };
+    pager.append(turn('上一頁',-1,page===1), page+' / '+pages, turn('下一頁',1,page===pages));
+  }
+}
+function ajieCard(o) {
+  const e = escapeHtml, done = o.status === 'completed';
+  const amount = o.total != null && o.total !== '' && Number.isFinite(+o.total) ? 'NT$ '+Number(o.total).toLocaleString('zh-TW') : '金額未填';
+  const date = done ? o.completedDate : o.cancelledDate;
+  const info = [
+    ['訂單編號',o.id],['建單日期',o.date],['商品規格',[o.model,o.color,o.style,o.leg].filter(Boolean).join(' / ')],
+    ['麻將顏色',getOrderTilesArray(o).filter(Boolean).join('、')],['麻將椅',o.chairModel],
+    ['加購配件',formatOrderAddonsDisplay(o)],['付款方式',o.payment],
+    ['安裝師傅',done ? getCompletedInstallerName(o) : ''],['保固到期',done ? o.warrantyEndDate : ''],['備註',o.notes]
+  ].filter(([,v])=>v).map(([k,v])=>'<dt>'+k+'</dt><dd>'+e(v)+'</dd>').join('');
+  return '<article class="aj-panel aj-card"><div class="aj-line"><span class="aj-state '+(done?'':'aj-cancel')+'">'+(done?'已完工':'已取消')+'</span><time>'+e(date)+'</time></div>'+
+    '<div class="aj-line"><h3>'+e(o.customerName||'未填姓名')+'</h3><strong>'+e(amount)+'</strong></div>'+
+    '<p><svg class="aj-ico" aria-hidden="true"><use href="#aji-phone"/></svg>'+e(o.phone||'未填電話')+'</p>'+
+    '<p><svg class="aj-ico" aria-hidden="true"><use href="#aji-pin"/></svg>'+e(o.address||'未填地址')+'</p>'+
+    '<details><summary>查看訂單明細</summary><dl>'+info+'</dl></details></article>';
+}
 
     // ===== admin.js =====
     // ==================== 管理員後台渲染與儲存 ====================
