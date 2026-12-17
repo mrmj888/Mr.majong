@@ -1283,11 +1283,25 @@
             <div>
               <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-[#FFC800] text-[#0F2B5B]">👑 最高權限專屬檢視</span>
               <h3 class="text-base sm:text-lg font-black text-[#0F2B5B] mt-1">🔐 已授權人員權限一覽（密碼由 Firebase Auth 加密保護）</h3>
-              <p class="text-xs text-slate-500">如需新增人員或重設密碼，請至 Firebase Console > Authentication 與 mr_mahjong_users 操作</p>
+              <p class="text-xs text-slate-500">可在下方新增阿倫為阿杰的小師傅。其他帳號與密碼重設由 Firebase 管理。</p>
             </div>
             <span class="text-xs font-black px-2.5 py-1 rounded-lg bg-amber-100 text-[#0F2B5B] shrink-0">點擊展開 / 收折</span>
           </summary>
           <div class="px-4 pb-4 sm:px-6 sm:pb-6 space-y-3 border-t border-amber-200/70 pt-4">
+            <section id="alun-panel" class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2">
+              <h4 class="font-black text-[#0F2B5B]">裝機人員　阿杰（大師傅）／ 阿倫（小師傅）</h4>
+              <p id="alun-status" role="status" class="text-sm font-bold text-slate-600"></p>
+              <div id="alun-fields" class="space-y-2">
+                <label class="block text-sm font-bold">建立新帳號 alun，請設定登入密碼
+                <input type="password" id="alun-pass" autocomplete="new-password" class="w-full border rounded-xl p-3" placeholder="至少 12 個字元"></label>
+                <button type="button" onclick="addAlun(false)" class="rounded-xl bg-emerald-600 text-white px-4 py-2 font-black">建立阿倫帳號並加入阿杰組</button>
+                <details><summary class="cursor-pointer font-bold">阿倫已有 Firebase 登入帳號</summary>
+                  <p class="text-sm">請核對 Authentication 內阿倫的 UID。填錯將授權其他帳號。</p>
+                  <input id="alun-uid" aria-label="阿倫的 Firebase UID" class="w-full border rounded-xl p-3" placeholder="貼上已核對的 UID">
+                  <button type="button" onclick="addAlun(true)" class="mt-2 rounded-xl bg-[#0F2B5B] text-white px-4 py-2 font-black">用現有 UID 加入阿杰組</button>
+                </details>
+              </div>
+            </section>
             <div class="overflow-x-auto border border-slate-200 rounded-xl">
               <table class="w-full text-left border-collapse text-xs">
                 <thead>
@@ -2064,8 +2078,8 @@ function transitionOrder(o,next){
     if(!realDate(end))end=end.slice(0,8)+'28';
     Object.assign(o,{completedDate:date,warrantyStartDate:o.kinmenNoWarranty?'':date,
       warrantyEndDate:o.kinmenNoWarranty?'':end,warrantyYears:o.kinmenNoWarranty?0:1,
-      completedByTechId:currentUser.role==='tech'?currentUser.id:o.dispatchedToTechId||'',
-      completedByTechName:currentUser.role==='tech'?currentUser.name:o.dispatchedToTechName||o.assignedTech||''});
+      completedByTechId:currentUser.role==='tech'?currentUser.id:'',
+      completedByTechName:currentUser.role==='tech'?currentUser.name:''});
   } else {
     Object.assign(o,{dispatchedToTechId:'',dispatchedToTechName:'',dispatchedByTechName:'',dispatchedDate:''});
     if(next==='cancelled')o.cancelledDate=date;
@@ -3039,7 +3053,7 @@ function clearSession(){
   metaOriginal={};gdriveWebhookUrl='';safeStorage.removeItem(KEYS.ORDERS);safeStorage.removeItem(KEYS.GDRIVE_TOKEN);
   byId('app-shell').classList.add('hidden');byId('app-shell').classList.remove('flex');byId('login-screen').classList.remove('hidden');
   for(const dialog of document.querySelectorAll('[id$="-modal"]'))closeModal(dialog.id);
-  for(const id of ['order-search-input','tech-order-search-input','login-password','login-username','paste-template-input'])if(byId(id))byId(id).value='';
+  for(const id of ['order-search-input','tech-order-search-input','login-password','alun-pass','alun-uid','login-username','paste-template-input'])if(byId(id))byId(id).value='';
   for(const id of ['orders-grid','orders-pages','edit-order-body','tech-modify-body','preview-modal-canvas-holder','drilldown-orders-list','tech-today-orders-list','tech-regional-orders-container','missing-advance-reconciliation-tbody','daily-settlement-tbody','sales-performance-tbody','tech-cross-10days-list','paste-template-result'])if(byId(id))byId(id).replaceChildren();
   byId('confirm-modal-ok-btn').onclick=null;
   for(const id of ['preview-modal-img-btn','preview-modal-pdf-btn'])byId(id).onclick=null;
@@ -5133,7 +5147,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
                 (isCancelled
                     ? '<span class="px-2 py-0.5 rounded text-[11px] font-black bg-slate-600 text-white">❌ 已取消 (' + escapeHtml(o.cancelledDate || '') + ')</span>'
                     : (isCompleted
-                        ? '<span class="px-2 py-0.5 rounded text-[11px] font-black bg-emerald-600 text-white">✅ 已完工 (' + escapeHtml(o.completedDate || '') + ')</span>' + (o.warrantyEndDate ? '<span class="px-2 py-0.5 rounded border text-[11px] font-black bg-teal-50 text-teal-800 border-teal-300">🛡️ 1年保固至 ' + escapeHtml(o.warrantyEndDate) + '</span>' : '')
+                        ? '<span class="px-2 py-0.5 rounded text-[11px] font-black bg-emerald-600 text-white">✅ 已完工 (' + escapeHtml(o.completedDate || '') + ')・裝機人員 ' + escapeHtml(getCompletedInstallerName(o)) + '</span>' + (o.warrantyEndDate ? '<span class="px-2 py-0.5 rounded border text-[11px] font-black bg-teal-50 text-teal-800 border-teal-300">🛡️ 1年保固至 ' + escapeHtml(o.warrantyEndDate) + '</span>' : '')
                         : '<span class="px-2 py-0.5 rounded text-[11px] font-black bg-amber-100 text-amber-800">⏳ 待安裝</span>')) +
                 '</div>' +
                 (hasMissing
@@ -5658,8 +5672,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
 
     function getCompletedInstallerName(o) {
       if (o.completedByTechName && String(o.completedByTechName).trim()) return String(o.completedByTechName).trim();
-      if (o.dispatchedToTechName && String(o.dispatchedToTechName).trim()) return String(o.dispatchedToTechName).trim();
-      return String(o.assignedTech || '').trim() || '未指定';
+      // 派工資料不代表實際裝機人員。管理員代結案與缺少完工紀錄的舊單不猜測姓名。
+      return '待確認';
     }
 
     function toggleTechToolsPanel() {
@@ -6610,6 +6624,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       );
       const dispSelId = 'disp-sel-' + (inTodaySection ? 'today-' : 'reg-') + o.id.replace(/[^a-zA-Z0-9_-]/g, '_');
 
+      const finishButton = '<button type="button" onclick="techMarkCompleted(\'' + escJs(o.id) + '\')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow">✅ 確認安裝完成</button>';
       let dispatchBlockHtml = '';
       if (!isSubTech) {
         if (o.dispatchedToTechId && o.dispatchedToTechName) {
@@ -6620,7 +6635,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
             '</div>';
         } else {
           const opts = subTechCandidates.length > 0
-            ? ('<option value="">-- 選擇其他師傅派單 --</option>' + subTechCandidates.map(st => '<option value="' + escapeHtml(st.uid) + '">' + escapeHtml(st.name) + '</option>').join(''))
+            ? ('<option value="">-- 選擇小師傅派單 --</option>' + subTechCandidates.map(st => '<option value="' + escapeHtml(st.uid) + '">' + escapeHtml(st.name) + '</option>').join(''))
             : '<option value="">（尚未在 mr_mahjong_users 設定其他師傅）</option>';
           dispatchBlockHtml =
             '<div class="flex items-center gap-1.5">' +
@@ -6673,7 +6688,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
           '<div class="px-3.5 pb-3.5 space-y-2">' +
           (Array.isArray(o.missingAccessories) && o.missingAccessories.length > 0 ? '<div class="text-xs font-black text-rose-700 bg-rose-50 border border-rose-300 px-2.5 py-1.5 rounded-xl">⚠️ 已登記缺件（待管理員補寄）：' + escapeHtml(o.missingAccessories.join('、')) + '</div>' : '') +
           (isSubTech
-            ? ('<div class="space-y-2">' +
+            ? ('<div class="space-y-2">' + finishButton +
                 '<details class="bg-white rounded-xl p-2.5 border border-rose-200" open>' +
                   '<summary class="text-xs font-black text-rose-800 cursor-pointer select-none">📦 缺件選擇</summary>' +
                   '<div class="flex flex-wrap gap-1.5 mt-2">' +
@@ -6694,7 +6709,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
                   (inTodaySection
                     ? '<button type="button" onclick="openOrderPreviewModal(\'' + escJs(o.id) + '\')" class="py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black text-sm">📄 出貨單</button>'
                     : '<button type="button" onclick="toggleTechTodayInstall(\'' + escJs(o.id) + '\', ' + (!isToday) + ')" class="py-2.5 rounded-xl font-black text-sm transition ' + (isToday ? 'bg-sky-100 text-[#0F2B5B] border border-sky-400' : 'bg-[#0F2B5B] text-[#FFC800]') + '">' + (isToday ? '✅ 已在當日' : '📅 加入當日') + '</button>') +
-                  '<button type="button" onclick="techMarkCompleted(\'' + escJs(o.id) + '\')" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow">✅ 確認安裝完成</button>' +
+                  finishButton +
                 '</div>' +
                 '<details class="rounded-xl border border-slate-200 bg-slate-50">' +
                   '<summary class="px-3 py-2 text-xs font-black text-slate-600 cursor-pointer select-none">⋯ 更多（派單、修改、出貨單）</summary>' +
@@ -6897,15 +6912,21 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
 
     function techMarkCompleted(orderId) {
       const target = orders.find(x => x.id === orderId);
-      if (!target) return;
-      openConfirmModal('✅ 確認安裝完成', '確定將「' + (target.customerName || '顧客') + '（' + orderId + '）」標記為安裝完成嗎？', '確認完工', 'bg-emerald-600 text-white hover:bg-emerald-700', async () => {
+      const actor=currentUser, session=epoch;
+      const allowed=x=>x?.status==='pending'&&actor?.role==='tech'&&
+        (actor.techLevel==='master'?x.techKey===actor.techKey:actor.techLevel==='sub'&&x.dispatchedToTechId===actor.id);
+      if(!allowed(target))return showToast('已完工或派單已變更，請重新整理');
+      if(!actor.name?.trim()||actor.name==='未命名人員')return showToast('請先由管理員設定師傅姓名');
+      const original=sortedJSON(target);
+      openConfirmModal('✅ 確認安裝完成', '裝機人員　'+actor.name+'（目前登入）\n對帳 Excel 將登記為「'+actor.name+'」。\n\n確定將「' + (target.customerName || '顧客') + '（' + orderId + '）」標記為安裝完成嗎？', '確認完工', 'bg-emerald-600 text-white hover:bg-emerald-700', async () => {
         const o = draftOf(orderId);
-        if (!o) return;
+        if(!currentSession(session)||currentUser!==actor)return;
+        if(!allowed(o)||sortedJSON(o)!==original)return showToast('訂單已變更，請重新確認');
         transitionOrder(o,'completed');
 
         if(!await persistOrdersAndSync(o))return;
         renderTechWorkspace();
-        showToast('🎉 已確認安裝完成，管理系統「歷史訂單」會即時同步！');
+        showToast('安裝完成，裝機人員已登記為「'+actor.name+'」');
       });
     }
 
@@ -7147,13 +7168,14 @@ function ajieCard(o) {
       renderAdminTileStockGrid();
 
       if (currentUser && currentUser.role === 'super_admin') {
+        renderAlunSetup();
         const tbody = document.getElementById('accounts-table-tbody');
         if (tbody) {
           tbody.innerHTML = authorizedUsersDirectory.length === 0
             ? '<tr><td colspan="4" class="py-4 text-center text-slate-400 font-bold">載入人員名冊中...</td></tr>'
             : authorizedUsersDirectory.map(acc => {
                 const roleLabel = acc.role === 'super_admin' ? '👑 最高權限' : (acc.role === 'admin' ? '📋 管理員' : '🔧 師傅權限');
-                const routeLabel = acc.role === 'tech' ? (({ajie:'阿杰線',aqi:'阿齊線',boss:'老闆'}[acc.techKey]||'未設定') + ' / ' + (acc.techLevel === 'sub' ? '其他師傅' : '大師傅')) : '全店管理';
+                const routeLabel = acc.role === 'tech' ? (({ajie:'阿杰線',aqi:'阿齊線',boss:'老闆'}[acc.techKey]||'未設定') + ' / ' + (acc.techLevel === 'sub' ? '小師傅' : '大師傅')) : '全店管理';
                 return (
                   '<tr>' +
                     '<td class="py-2 px-3 font-mono text-[11px] text-slate-500">' + escapeHtml(acc.uid) + '</td>' +
@@ -7329,6 +7351,64 @@ function ajieCard(o) {
       renderOrderFormControls();
     }
 
+
+function renderAlunSetup(){
+  const same=authorizedUsersDirectory.filter(u=>u.name==='阿倫');
+  const valid=same.length===1&&same[0].role==='tech'&&same[0].techLevel==='sub'&&same[0].techKey==='ajie';
+  byId('alun-status').textContent=valid?'阿倫已加入阿杰組，可接收派單並確認完工。':same.length?'名冊已有同名帳號，請先核對，系統不會覆蓋。':'阿倫尚未加入。建立後請阿杰重新登入以更新名冊。';
+  byId('alun-fields').hidden=DEMO||!!same.length;
+}
+let addingAlun=false;
+function addAlun(existing){
+  if(DEMO||currentUser?.role!=='super_admin'||addingAlun)return;
+  const session=epoch;
+  const uid=byId('alun-uid').value.trim();
+  if(existing&&!/^[a-zA-Z0-9_-]{1,128}$/.test(uid))return showToast('請核對阿倫的 Firebase UID');
+  if(!existing&&byId('alun-pass').value.length<12)return showToast('請輸入至少 12 個字元的登入密碼');
+  openConfirmModal('新增小師傅阿倫', (existing?'請確認這是阿倫的 UID\n'+uid:'新登入帳號　alun')+'\n加入阿杰組，只能處理派給自己的訂單。','確認新增','bg-emerald-600 text-white',async()=>{
+    if(addingAlun||!currentSession(session)||currentUser.role!=='super_admin')return;
+    addingAlun=true;
+    let temp,id=existing?uid:'';
+    const password=byId('alun-pass').value;
+    byId('alun-pass').value='';
+    const release=showBusyOverlay('正在設定阿倫的權限…');
+    try{
+      const staff=firestoreDb.collection('mr_mahjong_users');
+      const matches=await staff.where('name','==','阿倫').limit(1).get(server);
+      if(!currentSession(session))return;
+      if(matches.size)throw Error('duplicate');
+      if(!existing){
+        if(password.length<12)throw Error('short');
+        temp=window.firebase.initializeApp(CORE_FIREBASE_CONFIG,'add-alun-'+Date.now());
+        const auth=temp.auth();
+        await auth.setPersistence(window.firebase.auth.Auth.Persistence.NONE);
+        if(!currentSession(session))return;
+        id=(await auth.createUserWithEmailAndPassword('alun'+AUTH_EMAIL_DOMAIN,password)).user.uid;
+      }
+      const profile={name:'阿倫',role:'tech',techKey:'ajie',techLevel:'sub'};
+      await firestoreDb.runTransaction(async tx=>{
+        const ref=staff.doc(id), snap=await tx.get(ref);
+        if(!currentSession(session)||currentUser.role!=='super_admin')throw Error('session');
+        if(snap.exists)throw Error('exists');
+        tx.set(ref,profile);
+      });
+      if(!currentSession(session))return;
+      authorizedUsersDirectory.push({...profile,uid:id});
+      byId('alun-uid').value='';
+      renderAdminControls();
+      showAlertModal('阿倫已加入阿杰組','請阿杰重新登入，再從派單選單選擇阿倫。');
+    }catch(err){
+      if(!currentSession(session))return;
+      const reason=err.message==='duplicate'?'已有同名員工，請核對名冊。':err.message==='exists'?'該 UID 已有員工權限，未覆蓋。':
+        err.code==='auth/email-already-in-use'?'alun 已有登入帳號。請核對 Authentication 的 UID 後使用「已有帳號」。':
+        '請檢查登入權限、網路和密碼設定。'+(err.code||'');
+      showAlertModal('請核對阿倫的帳號',reason+(!existing&&id?'\n登入帳號已建立，請核對名冊後使用現有 UID 補登權限。\n'+id:''));
+    }finally{
+      if(temp){try{await temp.auth().signOut()}catch(_){}try{await temp.delete()}catch(_){}}
+      addingAlun=false;release.close();
+    }
+  });
+}
     // ===== startup.js =====
     // ==================== 啟動初始化 ====================
     function syncStickyHeaderOffset() {
