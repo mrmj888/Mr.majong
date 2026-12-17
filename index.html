@@ -1292,8 +1292,8 @@
               <h4 class="font-black text-[#0F2B5B]">裝機人員　阿杰（大師傅）／ 阿倫（小師傅）</h4>
               <p id="alun-status" role="status" class="text-sm font-bold text-slate-600"></p>
               <div id="alun-fields" class="space-y-2">
-                <label class="block text-sm font-bold">建立新帳號 alun，請設定登入密碼
-                <input type="password" id="alun-pass" autocomplete="new-password" class="w-full border rounded-xl p-3" placeholder="至少 12 個字元"></label>
+                <label class="block text-sm font-bold">建立新帳號 alun，請設定 6 碼登入密碼
+                <input type="password" id="alun-pass" autocomplete="new-password" class="w-full border rounded-xl p-3" placeholder="6 碼，可用數字"></label>
                 <button type="button" onclick="addAlun(false)" class="rounded-xl bg-emerald-600 text-white px-4 py-2 font-black">建立阿倫帳號並加入阿杰組</button>
                 <details><summary class="cursor-pointer font-bold">阿倫已有 Firebase 登入帳號</summary>
                   <p class="text-sm">請核對 Authentication 內阿倫的 UID。填錯將授權其他帳號。</p>
@@ -7358,13 +7358,15 @@ function renderAlunSetup(){
   byId('alun-status').textContent=valid?'阿倫已加入阿杰組，可接收派單並確認完工。':same.length?'名冊已有同名帳號，請先核對，系統不會覆蓋。':'阿倫尚未加入。建立後請阿杰重新登入以更新名冊。';
   byId('alun-fields').hidden=DEMO||!!same.length;
 }
+// 僅適用新建阿倫帳號，既有 Firebase 帳號的登入密碼不在此處檢查或截斷。
+const validAlunPassword = value => Array.from(value).length === 6;
 let addingAlun=false;
 function addAlun(existing){
   if(DEMO||currentUser?.role!=='super_admin'||addingAlun)return;
   const session=epoch;
   const uid=byId('alun-uid').value.trim();
   if(existing&&!/^[a-zA-Z0-9_-]{1,128}$/.test(uid))return showToast('請核對阿倫的 Firebase UID');
-  if(!existing&&byId('alun-pass').value.length<12)return showToast('請輸入至少 12 個字元的登入密碼');
+  if(!existing&&!validAlunPassword(byId('alun-pass').value))return showToast('請輸入 6 碼登入密碼');
   openConfirmModal('新增小師傅阿倫', (existing?'請確認這是阿倫的 UID\n'+uid:'新登入帳號　alun')+'\n加入阿杰組，只能處理派給自己的訂單。','確認新增','bg-emerald-600 text-white',async()=>{
     if(addingAlun||!currentSession(session)||currentUser.role!=='super_admin')return;
     addingAlun=true;
@@ -7378,7 +7380,7 @@ function addAlun(existing){
       if(!currentSession(session))return;
       if(matches.size)throw Error('duplicate');
       if(!existing){
-        if(password.length<12)throw Error('short');
+        if(!validAlunPassword(password))throw Error('length');
         temp=window.firebase.initializeApp(CORE_FIREBASE_CONFIG,'add-alun-'+Date.now());
         const auth=temp.auth();
         await auth.setPersistence(window.firebase.auth.Auth.Persistence.NONE);
@@ -7401,6 +7403,7 @@ function addAlun(existing){
       if(!currentSession(session))return;
       const reason=err.message==='duplicate'?'已有同名員工，請核對名冊。':err.message==='exists'?'該 UID 已有員工權限，未覆蓋。':
         err.code==='auth/email-already-in-use'?'alun 已有登入帳號。請核對 Authentication 的 UID 後使用「已有帳號」。':
+        err.message==='length'?'請輸入 6 碼登入密碼。':
         '請檢查登入權限、網路和密碼設定。'+(err.code||'');
       showAlertModal('請核對阿倫的帳號',reason+(!existing&&id?'\n登入帳號已建立，請核對名冊後使用現有 UID 補登權限。\n'+id:''));
     }finally{
