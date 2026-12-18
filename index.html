@@ -270,6 +270,32 @@
 .shipping-actions input{width:8em}
 .shipping-actions button:last-child{background:#047857}
 #parallel-leg-setup[hidden],#shipping-auto[hidden]{display:none}
+#aj-nav{grid-template-columns:repeat(3,minmax(0,1fr));max-width:760px}
+#aj-nav button[hidden],#fv-popup:not([open]),.fv [hidden]{display:none!important}
+#aj-nav button{padding:6px 2px;font-size:14px}
+#aj-nav:has(#aj-tab-stock[hidden]) #aj-tab-repair{grid-column:3}
+#view-tech #aj-jobs[hidden]{display:none!important}
+.fv{color:#123258;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.fv .panel,#fv-popup{border:1px solid #d8e1ef;border-radius:16px;background:white;padding:15px;margin:12px 0}
+#fv-popup{width:min(94vw,480px);margin:auto;max-height:90dvh;overflow:auto}
+#fv-popup::backdrop{background:#102d57b0}
+.fv .bar{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+.fv h2{font-size:18px;font-weight:900}
+.fv small{display:block;color:#506883;font-size:13px;margin:6px 0}
+.fv button,.fv select,.fv input,.fv textarea{background:#eef3f9;border-radius:10px;padding:10px 12px;max-width:100%;min-width:0;font-weight:750}
+.fv button:disabled{opacity:.45}.fv button.active{background:#123258;color:white}
+.fv button.ok{background:#00785f;color:white}.fv button.gold{background:#ffc82e;color:#102d57}
+.fv .row{border-top:1px solid #dce4f1;padding:12px 0;margin-top:8px}
+.fv .four,.fv .cal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.fv .four button{padding:12px 0;font-size:clamp(11px,3vw,15px);background:white;border:1px solid #dae3ef}
+.fv .four button.active{background:#123258}.fv .four b{display:block;font-size:22px}
+.fv .cal{grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;margin-top:12px}
+.fv .cal button{padding:6px 0}.fv .cal i{display:block;font:700 11px system-ui;color:#008463;height:16px}
+.fv .cal .active i{color:#ffd850}.fv .cal .today{outline:2px solid #ffc930}
+#fv-popup label{display:block;margin:12px 0 4px}#fv-popup input,#fv-popup select,#fv-popup textarea{display:block;width:100%;font-size:16px}
+.fv a{color:#11669c;text-decoration:underline}#fv-error{color:#b02c1c;margin-top:10px}
+.fv .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.fv .pair button{padding:10px 4px}
 
   </style>
 </head>
@@ -451,7 +477,7 @@
             class="tab-nav-btn admin-nav flex-1 min-w-0 sm:flex-none px-1 sm:px-5 py-2.5 sm:py-2 rounded-xl text-center text-[13px] sm:text-sm font-black whitespace-nowrap transition text-slate-200 hover:bg-white/10">
             ⚙️ <span>設定</span>
           </button>
-<div id="aj-nav" aria-label="阿杰工作頁面" hidden><button id="aj-tab-jobs" type="button" aria-controls="aj-jobs" onclick="openAjiePage('jobs')"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-jobs"/></svg>派工<span id="aj-jobs-count">0</span></button><button id="aj-tab-history" type="button" aria-controls="aj-history" onclick="openAjiePage('history')"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-history"/></svg>查詢</button><button id="aj-tab-stock" type="button" aria-controls="aj-stock" onclick="openAjiePage('stock')"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-stock"/></svg>庫存</button><button id="aj-tab-bill" type="button" aria-controls="aj-bill" onclick="openAjiePage('bill')"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-bill"/></svg>對帳</button></div>
+<div id="aj-nav" aria-label="師傅工作頁面" hidden><button type="button" id="aj-tab-jobs" onclick="openAjiePage('jobs')">新機派單<span id="aj-jobs-count">0</span></button><button type="button" id="aj-tab-calendar" onclick="openAjiePage('calendar')">行事曆</button><button type="button" id="aj-tab-stock" onclick="openAjiePage('stock')">庫存</button><button type="button" id="aj-tab-repair" onclick="openAjiePage('repair')">保固維修</button><button type="button" id="aj-tab-bill" onclick="openAjiePage('bill')">報表</button><button type="button" id="aj-tab-history" onclick="openAjiePage('history')">訂單查詢</button></div>
           <button type="button" id="tab-btn-tech" onclick="switchTab('tech')"
             class="tab-nav-btn tech-nav hidden flex-1 min-w-0 sm:flex-none px-1 sm:px-5 py-2.5 sm:py-2 rounded-xl text-center text-[13px] sm:text-sm font-black whitespace-nowrap transition bg-[#FFC800] text-[#0F2B5B]">
             🔧 我的派工單與隨車庫存 <span id="nav-tech-count" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-[#0F2B5B] text-[#FFC800]">0</span>
@@ -461,7 +487,7 @@
     </header>
 
     <!-- 主內容區 -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-6 py-4 sm:py-6">
+    <dialog id="fv-popup" class="fv"></dialog><main class="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-6 py-4 sm:py-6">
 
       <!-- 每日置頂公告橫幅 -->
       <div id="global-announcement-banner" class="hidden mb-4 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-[#0F2B5B] rounded-2xl p-3.5 sm:p-4 shadow-md border-2 border-[#0F2B5B]">
@@ -1398,8 +1424,8 @@
       <!-- ==================== TAB 5：師傅專屬作業區 ==================== -->
       <section id="view-tech" class="hidden space-y-5">
 
-        <div id="aj-jobs" class="space-y-5">
-          <button id="aj-shortcut" type="button" hidden onclick="openAjiePage('history')"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-clock"/></svg>查詢以前訂單<svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-forward"/></svg></button>
+        <section hidden id="aj-calendar" class="fv"></section><section hidden id="aj-repair" class="fv"></section><div id="aj-jobs" class="space-y-5">
+          <div id="fv-filters" class="fv"></div><button id="aj-shortcut" type="button" hidden onclick="openAjiePage('history')"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-clock"/></svg>查詢以前訂單<svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-forward"/></svg></button>
         <div id="tech-south-5-alert"  class="hidden bg-gradient-to-r from-rose-600 via-red-600 to-rose-600 text-white rounded-2xl p-4 sm:p-5 shadow-xl border-2 border-[#FFC800] animate-pulse">
           <div class="flex items-center gap-3">
             <span class="text-3xl">🎉</span>
@@ -1542,7 +1568,7 @@
             <p id="aj-bill-hint"></p>
             <button type="button" id="aj-export" class="aj-primary" onclick="exportTechReconciliationExcel('tech')"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-download"/></svg>匯出對帳 Excel</button>
           </div>
-          <div class="aj-panel"><h3>應匯金額怎麼算？</h3><p>實收金額減去裝機費用、樓層費、椅子組裝費及刷卡／轉帳金額，就是結帳金額。分期也扣除全額，負數表示應付師傅。</p></div>
+          <div id="fv-report" class="fv"></div><div class="aj-panel"><h3>應匯金額怎麼算？</h3><p>實收金額減去裝機費用、樓層費、椅子組裝費及刷卡／轉帳金額，就是結帳金額。分期也扣除全額，負數表示應付師傅。</p></div>
         </section>
 
       </section>
@@ -3046,7 +3072,7 @@ function stopFirestoreListeners(){
   clearTimeout(window.__custSearchTimer);clearTimeout(window.__gridTimer);clearTimeout(window.__techTimer);
 }
 function clearSession(){
-  epoch++;searchSeq++;reportSeq++;stopFirestoreListeners();currentUser=null;resetAjieWorkspace();liveReady=false;
+  fieldReset();epoch++;searchSeq++;reportSeq++;stopFirestoreListeners();currentUser=null;resetAjieWorkspace();liveReady=false;
   recordMap.clear();orders=[];reportRows=[];reportMonth='';authorizedUsersDirectory=[];currentTodayOrderIds=[];
   adminOriginal=techOriginal=pendingDraftOrder=editingOrderId=techEditingOrderId=null;
   currentStatusFilter='all';pageNo=1;activeTabName='create';techSubRegionFilter='ALL';
@@ -3076,7 +3102,7 @@ function scopedOrders(){
   if(isAdmin())return collection();
   const u=currentUser;
   assertInput(u?.role==='tech'&&u.techKey,'師傅帳號尚未完成設定。');
-  return u.techLevel==='sub'?collection().where('dispatchedToTechId','==',u.id):collection().where('techKey','==',u.techKey);
+  return u.techLevel==='sub'?collection().where('techKey','==',u.techKey).where('dispatchedToTechId','==',u.id):collection().where('techKey','==',u.techKey);
 }
 async function startAuthorizedFirestoreListeners(restart=false){
   stopFirestoreListeners();
@@ -3100,6 +3126,7 @@ async function startAuthorizedFirestoreListeners(restart=false){
     if(activeTabName==='create'||activeTabName==='tech')refreshAllViews();
   },failure));
   syncLabel('讀取中',false);
+  if(currentUser.role==='tech')fieldWatch(e);
   const pending=scopedOrders().where('status','==','pending');
   stops.push(pending.onSnapshot({includeMetadataChanges:true},snap=>{
     if(!currentSession(e)||snap.metadata.hasPendingWrites)return;
@@ -3338,7 +3365,7 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
       if (currentUser.role === 'tech') {
         badge.textContent = '🔧 師傅：' + currentUser.name;
         adminNavs.forEach(el => el.classList.add('hidden'));
-        techNavs.forEach(el => el.classList.toggle('hidden', isAjieMaster()));
+        techNavs.forEach(el => el.classList.toggle('hidden', true));
         switchTab('tech');
       } else {
         const roleTag = currentUser.role === 'super_admin' ? '👑 最高權限：' : '📋 管理員：';
@@ -4842,6 +4869,9 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
     }
     function syncError(code) {
       const hints = {
+        OPEN_REPAIR:'此單已有維修單，請直接調整排程。',CLASH:'該師傅在這個時間已有工作，請改選時段。',
+        PRIVATE:'裝機照片資料夾必須關閉連結公開分享。',DATE:'請核對日期與顧客指定的安裝時間。',
+        FIRESTORE:'雲端更新失敗，請核對服務帳號寫入權限及最新訂單。',
         AUTH:'請重新登入，並確認 Firebase 專案與員工 UID。',
         DENIED:'沒有此單的同步權限。請門市重新查詢後核對。',
         STALE:'訂單已更新，請重新查詢後同步最新版。',
@@ -6364,7 +6394,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         ? orders.filter(o => isOrderDispatchedToCurrentTech(o, currentUser))
         : orders.filter(o => o.status !== 'completed' && o.status !== 'cancelled' && o.techKey === myTechKey);
       document.getElementById('nav-tech-count').textContent = myPending.length;
-      if (isAjieMaster()) byId('aj-jobs-count').textContent = myPending.length;
+      fieldRender();byId('aj-jobs-count').textContent = myPending.length;
 
       const southAlert = document.getElementById('tech-south-5-alert');
       if (!isSubTech && myTechKey === 'ajie') {
@@ -6437,7 +6467,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         ? (document.getElementById('tech-payment-filter-select')?.value || 'ALL')
         : 'ALL';
       const kw = (document.getElementById('tech-order-search-input')?.value || '').trim().toLowerCase();
-      const visiblePending = myPending.filter(o => {
+      const visiblePending = fieldFilter(myPending).filter(o => {
         if (!isSubTech && myTechKey === 'ajie' && techSubRegionFilter !== 'ALL') {
           if ((o.subRegion || '北區') !== techSubRegionFilter) return false;
         }
@@ -6545,22 +6575,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       }catch(err){showFailure(err)}finally{renderTechWorkspace()}
     }
 
-    async function subTechReturnDispatchOrder(orderId) {
-      const o = orders.find(x => x.id === orderId);
-      if (!o) return;
-      openConfirmModal('↩️ 退回派單', '確定將「' + (o.customerName || '顧客') + '（' + orderId + '）」退回給派單師傅嗎？', '確認退回派單', 'bg-amber-600 text-white hover:bg-amber-700', async () => {
-        const target = draftOf(orderId);
-        if (!target) return;
-        target.dispatchedToTechId = '';
-        target.dispatchedToTechName = '';
-        target.isTodayInstall = false;
-        target.todayInstallDate = target.dispatchedByTechName = target.dispatchedDate = '';
-        if(!await persistOrdersAndSync(target))return;
-        renderTechWorkspace();
-        showToast('↩️ 已退回派單：' + (target.customerName || orderId));
-      });
-    }
-
+    function subTechReturnDispatchOrder(id){fieldRelease(id,false)}
     function clearTechSearch() {
       const inp = document.getElementById('tech-order-search-input');
       if (inp) inp.value = '';
@@ -6579,73 +6594,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       } else showToast('已從「當日安裝訂單」移出');
     }
 
-    async function dispatchOrderToSubTech(orderId, selId) {
-      const o = draftOf(orderId);
-      const sel = document.getElementById(selId);
-      if (!o || !sel) return;
-      const targetId = sel.value;
-      if (!targetId) { showToast('請先選擇要派發的師傅'); return; }
-      const mergedUsers = getMergedTechDirectory();
-      const targetAcc = mergedUsers.find(a => a.uid === targetId);
-      if (!targetAcc) return;
-      const { y, m, d } = getTodayParts();
-      o.dispatchedToTechId = targetAcc.uid;
-      o.dispatchedToTechName = targetAcc.name;
-      o.dispatchedByTechName = currentUser ? currentUser.name : '';
-      o.dispatchedDate = y + '-' + m + '-' + d;
-      o.isTodayInstall = true;
-      o.todayInstallDate=todayISO();
-      if(!await persistOrdersAndSync(o))return;
-      renderTechWorkspace();
-      // 派單給小師傅不再發 LINE 私訊（推播會扣額度），小師傅登入網站即可看到派工單
-      showToast('📤 已將訂單 ' + orderId + ' 派發給【' + targetAcc.name + '】');
-    }
-
-    async function recallDispatchedOrder(orderId) {
-      const o = draftOf(orderId);
-      if (!o) return;
-      o.dispatchedToTechId = ''; o.dispatchedToTechName = ''; o.dispatchedByTechName = ''; o.dispatchedDate = '';
-      if(!await persistOrdersAndSync(o))return;
-      renderTechWorkspace();
-      showToast('已收回此筆派單');
-    }
-
     function renderTechOrderCard(o, inTodaySection) {
       const isCash = o.payment === '現金';
       const isToday=isTodayOrder(o);
       const isSubTech = currentUser && currentUser.techLevel === 'sub';
-      const myTechKey = (currentUser && currentUser.techKey) || 'ajie';
-      const mergedUsers = getMergedTechDirectory();
-      const subTechCandidates = mergedUsers.filter(a =>
-        a.role === 'tech' &&
-        a.uid !== (currentUser && currentUser.id) &&
-        a.techLevel === 'sub' &&
-        a.techKey === myTechKey
-      );
-      const dispSelId = 'disp-sel-' + (inTodaySection ? 'today-' : 'reg-') + o.id.replace(/[^a-zA-Z0-9_-]/g, '_');
-
-      const finishButton = '<button type="button" onclick="techMarkCompleted(\'' + escJs(o.id) + '\')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow">✅ 確認安裝完成</button>';
-      let dispatchBlockHtml = '';
-      if (!isSubTech) {
-        if (o.dispatchedToTechId && o.dispatchedToTechName) {
-          dispatchBlockHtml =
-            '<div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-300 text-xs">' +
-              '<span class="font-black text-indigo-900">📤 已配發給師傅：' + escapeHtml(o.dispatchedToTechName) + '</span>' +
-              '<button type="button" onclick="recallDispatchedOrder(\'' + escJs(o.id) + '\')" class="px-2.5 py-1 rounded-lg bg-white border border-indigo-300 text-indigo-700 font-black hover:bg-indigo-100">收回派單</button>' +
-            '</div>';
-        } else {
-          const opts = subTechCandidates.length > 0
-            ? ('<option value="">-- 選擇小師傅派單 --</option>' + subTechCandidates.map(st => '<option value="' + escapeHtml(st.uid) + '">' + escapeHtml(st.name) + '</option>').join(''))
-            : '<option value="">（尚未在 mr_mahjong_users 設定其他師傅）</option>';
-          dispatchBlockHtml =
-            '<div class="flex items-center gap-1.5">' +
-              '<select id="' + dispSelId + '" class="flex-1 min-w-0 px-2.5 py-2 rounded-xl border border-indigo-300 text-xs font-black bg-indigo-50/60 text-[#0F2B5B]">' + opts + '</select>' +
-              '<button type="button" onclick="dispatchOrderToSubTech(\'' + escJs(o.id) + '\', \'' + escJs(dispSelId) + '\')" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shrink-0">📤 派發當日訂單</button>' +
-            '</div>';
-        }
-      } else if (o.dispatchedByTechName) {
-        dispatchBlockHtml = '<div class="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-black text-indigo-800">📤 由師傅【' + escapeHtml(o.dispatchedByTechName) + '】當日配發（' + escapeHtml(o.dispatchedDate || '') + '）</div>';
-      }
+      const finishButton=fieldControls(o,false);
 
       const floorFeeVal = Number(o.floorFee || 0);
       const whenText = o.isSpecificTime
@@ -6712,9 +6665,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
                   finishButton +
                 '</div>' +
                 '<details class="rounded-xl border border-slate-200 bg-slate-50">' +
-                  '<summary class="px-3 py-2 text-xs font-black text-slate-600 cursor-pointer select-none">⋯ 更多（派單、修改、出貨單）</summary>' +
+                  '<summary class="px-3 py-2 text-xs font-black text-slate-600 cursor-pointer select-none">⋯ 更多（修改、出貨單）</summary>' +
                   '<div class="p-2.5 pt-0 space-y-2">' +
-                    dispatchBlockHtml +
+
                     '<div class="grid grid-cols-2 gap-2">' +
                       '<button type="button" onclick="openTechModifyModal(\'' + escJs(o.id) + '\')" class="py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-[#0F2B5B] border border-amber-400 font-black text-xs">✏️ 修改／缺件</button>' +
                       (inTodaySection
@@ -6910,30 +6863,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       showToast('訂購資訊與缺件紀錄已儲存');
     }
 
-    function techMarkCompleted(orderId) {
-      const target = orders.find(x => x.id === orderId);
-      const actor=currentUser, session=epoch;
-      const allowed=x=>x?.status==='pending'&&actor?.role==='tech'&&
-        (actor.techLevel==='master'?x.techKey===actor.techKey:actor.techLevel==='sub'&&x.dispatchedToTechId===actor.id);
-      if(!allowed(target))return showToast('已完工或派單已變更，請重新整理');
-      if(!actor.name?.trim()||actor.name==='未命名人員')return showToast('請先由管理員設定師傅姓名');
-      const original=sortedJSON(target);
-      openConfirmModal('✅ 確認安裝完成', '裝機人員　'+actor.name+'（目前登入）\n對帳 Excel 將登記為「'+actor.name+'」。\n\n確定將「' + (target.customerName || '顧客') + '（' + orderId + '）」標記為安裝完成嗎？', '確認完工', 'bg-emerald-600 text-white hover:bg-emerald-700', async () => {
-        const o = draftOf(orderId);
-        if(!currentSession(session)||currentUser!==actor)return;
-        if(!allowed(o)||sortedJSON(o)!==original)return showToast('訂單已變更，請重新確認');
-        transitionOrder(o,'completed');
-
-        if(!await persistOrdersAndSync(o))return;
-        renderTechWorkspace();
-        showToast('安裝完成，裝機人員已登記為「'+actor.name+'」');
-      });
-    }
-
+    function techMarkCompleted(id){fieldPhoto(id,false)}
     // ===== ajie.js — 只供阿杰主師傅使用，歷史資料不放進派工清單 =====
 const isAjieMaster = () => currentUser?.role === 'tech' &&
   currentUser.techLevel === 'master' && currentUser.techKey === 'ajie';
-const ajieTabs = ['jobs', 'history', 'stock', 'bill'];
+const ajieTabs = ['jobs','calendar','stock','repair','bill','history'];
 let ajiePage = 'jobs', ajieStockOpen = true;
 const ajieHistory = { request:0, status:'completed', rows:[], page:1, ready:false, month:'' };
 
@@ -6953,7 +6887,9 @@ function resetAjieWorkspace() {
 }
 function mountAjieWorkspace() {
   const ajie = isAjieMaster();
-  byId('aj-nav').hidden = byId('aj-shortcut').hidden = !ajie;
+  byId('aj-nav').hidden = currentUser?.role!=='tech';
+  byId('aj-shortcut').hidden=true;
+  for(const k of ['history','stock','bill'])byId('aj-tab-'+k).hidden=!ajie;
   byId('tech-export-original').hidden = ajie;
   // 保留單一組庫存按鈕，讓其他角色沿用原本的篩選工具。
   const host = byId(ajie ? 'aj-stock-host' : 'tech-original-stock');
@@ -6973,7 +6909,7 @@ function paintAjieTabs() {
   }
 }
 function openAjiePage(name) {
-  if (!isAjieMaster() || !ajieTabs.includes(name)) return;
+  if (currentUser?.role!=='tech'||(!isAjieMaster()&&!['jobs','calendar','repair'].includes(name)) || !ajieTabs.includes(name)) return;
   if (ajiePage === 'history' && name !== 'history') ++ajieHistory.request;
   ajiePage = name;
   paintAjieTabs();
@@ -6982,6 +6918,7 @@ function openAjiePage(name) {
     if (byId('aj-period').value === 'AUTO') byId('aj-bill-month').value = todayISO().slice(0,7);
     updateAjiePeriod();
   }
+  fieldRender();
   syncStickyHeaderOffset();
   window.scrollTo(0,0);
 }
@@ -6991,6 +6928,7 @@ function updateAjiePeriod() {
   period.options[0].disabled = !isCurrent;
   if (!isCurrent && period.value === 'AUTO') period.value = 'ALL';
   setAjiePeriodHint();
+  if(ajiePage==="bill")fieldReport();
 }
 function setAjiePeriodHint() {
   const half = Number(getTodayParts().d) <= 15 ? '上半月' : '下半月';
@@ -7103,9 +7041,239 @@ function ajieCard(o) {
     '<div class="aj-line"><h3>'+e(o.customerName||'未填姓名')+'</h3><strong>'+e(amount)+'</strong></div>'+
     '<p><svg class="aj-ico" aria-hidden="true"><use href="#aji-phone"/></svg>'+e(o.phone||'未填電話')+'</p>'+
     '<p><svg class="aj-ico" aria-hidden="true"><use href="#aji-pin"/></svg>'+e(o.address||'未填地址')+'</p>'+
-    '<details><summary>查看訂單明細</summary><dl>'+info+'</dl></details></article>';
+    fieldLink(o)+'<details><summary>查看訂單明細</summary><dl>'+info+'</dl></details></article>';
 }
 
+// v4 / 派工與完工。正式版以 Apps Script 回覆及 Firestore 訂閱為準。
+const fieldCol='mr_mahjong_field_repairs',fe=escapeHtml;
+let visits=[],visitError='',visitDay='',visitWho='',visitPlan=0,jobFilter=0,fieldSeq=0,fieldDraft=null,fieldBusy=false,fieldHistory=[],reportSeq4=0;
+function fieldReset(){
+  ++fieldSeq;++reportSeq4;visits=[];fieldHistory=[];visitError=visitDay=visitWho='';visitPlan=jobFilter=0;fieldDraft=null;fieldBusy=false;
+  byId('fv-popup')?.close();
+  for(const k of ['fv-popup','aj-calendar','aj-repair','fv-report','fv-filters'])byId(k)?.replaceChildren();
+}
+const fieldMaster=()=>currentUser?.techLevel==='master';
+const fieldPeople=()=>[{uid:currentUser.id,name:currentUser.name},...(fieldMaster()?getMergedTechDirectory().filter(p=>p.role==='tech'&&p.techKey===currentUser.techKey&&p.techLevel==='sub'):[])];
+const fieldJobs=()=>orders.filter(o=>o.status==='pending'&&o.techKey===currentUser.techKey&&(fieldMaster()||o.dispatchedToTechId===currentUser.id));
+const fieldGet=(id,r)=>(r?visits:fieldJobs()).find(o=>o.id===id);
+function fieldScope(){
+ let q=firestoreDb.collection(fieldCol).where('techKey','==',currentUser.techKey);
+ return fieldMaster()?q:q.where('dispatchedToTechId','==',currentUser.id)
+}
+function fieldWatch(e){
+ stops.push(fieldScope().where('status','==','pending').onSnapshot(s=>{
+   if(!currentSession(e))return;
+   visits=s.docs.map(snapshotOrder);visitError=s.metadata.fromCache?'資料同步中':'';fieldRender();
+ },()=>{if(currentSession(e)){visits=[];visitError='維修單讀取失敗，請核對 Firestore 規則並重新整理。';fieldRender()}}))
+}
+function fieldRender(){
+ if(currentUser?.role!=='tech')return;
+ if(!visitDay)visitDay=todayISO();
+ if(DEMO)visits=[...(demoDB.get(fieldCol)||new Map()).values()].filter(o=>o.status==='pending'&&o.techKey===currentUser.techKey&&(fieldMaster()||o.dispatchedToTechId===currentUser.id));
+ if(ajiePage==='calendar')fieldCalendar();
+ if(ajiePage==='repair')fieldRepairs();
+}
+const fb4=(label,fn,c='')=>'<button type="button" class="'+c+'" onclick="'+fn+'">'+fe(label)+'</button>';
+function fieldFilter(a){
+ const sets=[a,a.filter(o=>!o.dispatchedToTechId),a.filter(o=>o.dispatchedToTechId),a.filter(o=>o.isSpecificTime)];
+ if(!fieldMaster())sets[1]=a.filter(isTodayOrder);
+ byId('fv-filters').innerHTML='<div class="four">'+['全部待辦',fieldMaster()?'待派單':'今天','已排程','指定時間訂單'].map((v,i)=>'<button type="button" class="'+(i===jobFilter?'active':'')+'" onclick="jobFilter='+i+';renderTechWorkspace()">'+v+'<b>'+sets[i].length+'</b></button>').join('')+'</div>';
+ return sets[jobFilter]
+}
+function fieldLink(o){
+ return /^[A-Za-z0-9_-]+$/.test(o.photoFileId||'')?'<a target="_blank" rel="noopener noreferrer" href="https://drive.google.com/open?id='+o.photoFileId+'">查看完工照片（限 Drive 授權人員）</a>':''
+}
+function fieldControls(o,r){
+ const args="'"+escJs(o.id)+"',"+r,assigned=!!o.dispatchedToTechId;
+ return '<div class="fv col-span-2">'+(assigned?'<small>已派給 '+fe(o.dispatchedToTechName||'師傅')+'　'+fe((o.visitDate||o.todayInstallDate||'')+' '+(o.visitTime||'待定時間'))+'</small>':'')+
+ '<div class="bar">'+(fieldMaster()?fb4(assigned?'調整排程':'安排派單','fieldAssign('+args+')','gold'):'')+
+ (assigned&&(r||fieldMaster())?fb4(fieldMaster()?'收回':'退回','fieldRelease('+args+')'):'')+
+ fb4(r?'拍照完成維修':'拍照完成安裝','fieldPhoto('+args+')','ok')+'</div></div>'
+}
+function fieldModal(title,html,object){
+ const el=byId('fv-popup');fieldDraft=object;
+ el.innerHTML='<div class="bar"><h2>'+fe(title)+'</h2>'+fb4('關閉',"byId('fv-popup').close()")+'</div>'+html+'<p id="fv-error" role="alert"></p>';
+ el.oncancel=e=>{if(fieldBusy)e.preventDefault()};
+ el.onclose=()=>{if(!el.open){fieldDraft=null;el.replaceChildren()}};
+ el.showModal();el.scrollTop=0;
+}
+function fieldRelease(id,r){
+ const o=fieldGet(id,r);if(!o)return;
+ fieldModal('確認'+(fieldMaster()?'收回':'退回')+'派單','<p class="row">'+fe(o.customerName)+' · '+fe(o.id)+'</p>'+fb4('確認解除排程',"fieldSubmit('release')",'gold'),{o,r})
+}
+function fieldAssign(id,r,create=false){
+ const o=create?fieldHistory.find(x=>x.id===id):fieldGet(id,r);
+ if(!o||!fieldMaster()||fieldBusy)return;
+ const fixed=!r&&o.isSpecificTime,day=fixed&&o.installDate||(!create&&o.visitDate)||((visitDay>=todayISO()&&ajiePage==='calendar')?visitDay:todayISO());
+ const time=fixed&&o.installTime||(!create&&o.visitTime)||'';
+ const options=fieldPeople().map(p=>'<option value="'+fe(p.uid)+'" '+(!create&&p.uid===o.dispatchedToTechId?'selected':'')+'>'+fe(p.name)+'</option>').join('');
+ fieldModal((r?'維修':'新機')+' · '+o.customerName,'<small>'+fe(o.id)+'　'+fe(o.address)+'</small>'+
+ (create?'<label>故障說明</label><textarea id="fv-issue" maxlength="500"></textarea>':'')+
+ (fixed?'<small>指定 '+fe([o.installDate,...(o.timeSlots||[]),o.installTime,o.installEndTime].filter(Boolean).join(' '))+'</small>':'')+
+ '<label>執行師傅</label><select id="fv-person" onchange="fieldAgenda()">'+options+'</select><label>日期</label><input id="fv-day" type="date" min="'+todayISO()+'" value="'+fe(day)+'" onchange="fieldAgenda()"><label>到場時間</label><input type="time" id="fv-time" value="'+fe(time)+'"><small id="fv-agenda"></small>'+
+ fb4(create?'建立維修單並派工':'確認派單',create?"fieldSubmit('repair')":"fieldSubmit('assign')",'gold'),{o,r,create});fieldAgenda()
+}
+const fieldDate=o=>o.dispatchedToTechId&&o.visitDate||o.isTodayInstall&&o.todayInstallDate||o.isSpecificTime&&o.installDate||'';
+const fieldTime=o=>o.dispatchedToTechId&&o.visitTime||o.installTime||'';
+const fieldAll=()=>[...fieldJobs(),...visits].sort((a,b)=>(fieldDate(a)+fieldTime(a)).localeCompare(fieldDate(b)+fieldTime(b)));
+function fieldAgenda(){
+ byId('fv-agenda').textContent='當天其他安排 · '+(fieldAll().filter(o=>o.id!==fieldDraft.o.id&&o.dispatchedToTechId===byId('fv-person').value&&fieldDate(o)===byId('fv-day').value).map(o=>(fieldTime(o)||'待定')+' '+o.customerName).join('、')||'無')
+}
+function fieldPhoto(id,r){
+ const o=fieldGet(id,r);if(!o||fieldBusy)return;
+ fieldModal(r?'拍照完成維修':'拍照完成安裝','<p class="row">'+fe(o.customerName)+' · '+fe(o.id)+'</p><p>完工人員　'+fe(currentUser.name)+'</p><small>至少一張現場照片。'+(DEMO?'離線示範不會上傳。':'照片存入 Drive 後才會結案。')+'</small>'+
+ '<div class="pair">'+fb4('拍照上傳',"byId('fv-cam').click()",'ok')+fb4('選擇照片',"byId('fv-file').click()")+'</div>'+
+ '<input hidden id="fv-cam" type="file" accept="image/*" capture="environment" onchange="fieldImage(this)"><input hidden id="fv-file" type="file" accept="image/*" onchange="fieldImage(this)"><img hidden id="fv-preview" style="max-height:230px;margin:10px auto"><button id="fv-save" disabled class="gold" onclick="fieldSubmit(\'finish\')">上傳並確認完工</button>',{o,r})
+}
+async function fieldImage(input){
+ const file=input.files[0],draft=fieldDraft;if(!file||!draft)return;
+ const token=++fieldSeq;draft.photo='';byId('fv-save').disabled=true;byId('fv-preview').hidden=true;
+ const url=URL.createObjectURL(file);byId('fv-error').textContent='正在處理照片…';
+ try{
+   assertInput(/^image\/(jpeg|jpg|webp|png|heic|heif)$/i.test(file.type)&&file.size<32000000,'請選擇 32 MB 以內的照片。');
+   const img=new Image();img.src=url;await img.decode();
+   if(draft!==fieldDraft||token!==fieldSeq)return;
+   const scale=Math.min(1,1920/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+   c.width=Math.round(img.naturalWidth*scale);c.height=Math.round(img.naturalHeight*scale);
+   assertInput(Math.min(c.width,c.height)>=160,'照片尺寸太小，請重拍。');
+   c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+   const src=c.toDataURL('image/jpeg',.82);
+   assertInput(src.length<5500000,'照片太大，請重拍。');
+   draft.photo=src.split(',')[1];byId('fv-preview').src=src;byId('fv-preview').hidden=false;byId('fv-save').disabled=false;byId('fv-error').textContent='';
+ }catch(err){if(fieldDraft===draft&&token===fieldSeq)byId('fv-error').textContent=err.name==='EncodingError'?'無法讀取，請改用 JPEG 照片。':err.message}
+ finally{URL.revokeObjectURL(url)}
+}
+async function fieldSubmit(action){
+ if(!fieldDraft||fieldBusy)return;
+ const draft=fieldDraft,{o,r}=draft,e=epoch,el=byId('fv-popup');
+ const data={event:'field_v4',action,kind:r?'repair':'install',orderId:o.id,revision:Number(o.revision||0)};
+ try{
+   if(action==='finish'){assertInput(draft.photo,'請先補上完工照片');data.photo=draft.photo}
+   if(action==='assign'||action==='repair'){
+     Object.assign(data,{target:byId('fv-person').value,day:byId('fv-day').value,time:byId('fv-time').value,issue:byId('fv-issue')?.value.trim()||''});
+     assertInput(action!=='repair'||data.issue,'請輸入故障說明');
+     assertInput(realDate(data.day)&&data.day>=todayISO()&&data.time,'請選擇今天或以後的日期與時間');
+     if(!r&&o.isSpecificTime)assertInput((!o.installDate||o.installDate===data.day)&&(!o.installTime||o.installTime===data.time),'請依指定時間安排，改期請先修改原訂單。');
+     assertInput(!fieldAll().some(x=>x.id!==o.id&&x.dispatchedToTechId===data.target&&fieldDate(x)===data.day&&fieldTime(x)===data.time),'同一師傅此時間已有派單。');
+   }
+   fieldBusy=true;el.querySelectorAll('button,input,textarea,select').forEach(x=>x.disabled=true);
+   byId('fv-error').textContent=action==='finish'?'正在上傳，請勿關閉頁面…':'正在儲存…';
+   const result=DEMO?fieldSimulate(data,o):await postWebhook(e,gdriveWebhookUrl,data);
+   if(!currentSession(e))return;
+   assertInput(result.patch?.revision&&result.recordId,'請確認 Apps Script 已更新。');
+   if(!r){
+     const updated={...o,...result.patch};
+     if(updated.status==='completed'||(!fieldMaster()&&!updated.dispatchedToTechId)){recordMap.delete(o.id);refreshMemory()}
+     else if((recordMap.get(o.id)?.revision||0)<=updated.revision)mergeOrdersIntoMemory([updated]);
+   }
+   if(data.day)visitDay=data.day;
+   el.close();jobFilter=0;renderTechWorkspace();
+   if(action==='repair'){fieldHistory=[];byId('fv-found')?.replaceChildren();fieldRender()}
+   showToast(action==='finish'?'完工已登記 · '+currentUser.name:'派工已更新')
+ }catch(err){
+   if(currentSession(e)&&fieldDraft===draft){byId('fv-error').textContent=err.message+'（未確認時請重新查單）';el.querySelectorAll('button,input,textarea,select').forEach(x=>x.disabled=false);if(byId('fv-save'))byId('fv-save').disabled=!draft.photo}
+ }finally{if(currentSession(e))fieldBusy=false}
+}
+function fieldLine(o,r){
+ return '<div class="row"><b>'+fe(fieldDate(o)||'日期待定')+' '+fe(fieldTime(o)||'時間待定')+' · '+(r?'維修':'裝機')+' · '+fe(o.customerName)+'</b><small>'+fe(o.id)+'　'+fe(o.phone)+'　'+fe(o.address)+'</small>'+
+ (r?'<p>'+fe(o.issue)+'</p><small>原單 '+fe(o.sourceOrderId)+' · '+fieldWarranty(o)+'</small>':'<small>'+fe([o.isSpecificTime?'指定時間':'',...(o.timeSlots||[]),o.installEndTime?'至 '+o.installEndTime:'',getDynamicFolderInfo(o).folderType==='cross'?'跨月單':''].filter(Boolean).join(' · '))+'</small>')+
+ fieldControls(o,r)+'</div>'
+}
+function fieldWarranty(o){return o.kinmenNoWarranty?'金門不保固':!o.warrantyEndDate?'保固待確認':(o.warrantyEndDate<todayISO()?'已過保 · ':'保固至 ')+fe(o.warrantyEndDate)}
+function fieldCalendar(){
+ const el=byId('aj-calendar'),all=fieldAll(),ym=visitDay.slice(0,7),[y,m]=ym.split('-').map(Number);
+ const pre=fieldJobs().filter(o=>o.isSpecificTime||getDynamicFolderInfo(o).folderType==='cross').sort((a,b)=>String(a.installDate||a.date).localeCompare(b.installDate||b.date));
+ const top='<div class="pair">'+fb4('月曆與時刻表','visitPlan=0;fieldCalendar()',!visitPlan?'active':'')+fb4('預定行程 · '+pre.length,'visitPlan=1;fieldCalendar()',visitPlan?'active':'')+'</div><small>'+fe(visitError)+'</small>';
+ if(visitPlan){
+  const list=pre.filter(o=>visitPlan===1||(visitPlan===2?getDynamicFolderInfo(o).folderType==='cross':o.isSpecificTime));
+  el.innerHTML=top+'<div class="panel"><div class="bar">'+['全部','跨月單','指定時間'].map((t,i)=>fb4(t,'visitPlan='+(i+1)+';fieldCalendar()',visitPlan===i+1?'active':'')).join('')+'</div>'+(list.map(o=>fieldLine(o,false)).join('')||'沒有待安排訂單')+'</div>';return
+ }
+ const a=all.filter(o=>!visitWho||o.dispatchedToTechId===visitWho);
+ let grid=[...'日一二三四五六'].map(x=>'<small>'+x+'</small>').join('')+'<div></div>'.repeat(new Date(y,m-1,1).getDay());
+ for(let i=1;i<=new Date(y,m,0).getDate();i++){
+   const date=ym+'-'+String(i).padStart(2,'0'),count=a.filter(o=>fieldDate(o)===date).length;
+   grid+='<button type="button" class="'+(date===visitDay?'active ':'')+(date===todayISO()?'today':'')+'" onclick="visitDay=\''+date+'\';fieldCalendar()">'+i+'<i>'+(count?count+'單':'')+'</i></button>'
+ }
+ const list=a.filter(o=>fieldDate(o)===visitDay);
+ const groups=new Map(fieldPeople().filter(p=>!visitWho||p.uid===visitWho).map(p=>[p.uid,p.name]));
+ for(const o of list)if(!groups.has(o.dispatchedToTechId))groups.set(o.dispatchedToTechId,o.dispatchedToTechName||'尚未指定師傅');
+ el.innerHTML=top+'<div class="panel"><div class="bar">'+fb4('‹','fieldStep(-1)')+'<h2>'+ym+'</h2>'+fb4('今天','visitDay=todayISO();fieldCalendar()')+fb4('›','fieldStep(1)')+'</div><div class="cal">'+grid+'</div><small>待執行行程 · 黃框為今天</small></div><div class="panel"><div class="bar"><h2>'+visitDay+' 時刻表</h2><select aria-label="篩選師傅" onchange="visitWho=this.value;fieldCalendar()"><option value="">所有師傅</option>'+fieldPeople().map(p=>'<option value="'+fe(p.uid)+'" '+(visitWho===p.uid?'selected':'')+'>'+fe(p.name)+'</option>').join('')+'</select></div>'+
+ [...groups].map(([id,n])=>'<div class="row"><b>'+fe(n)+'</b>'+(list.filter(o=>o.dispatchedToTechId===id).map(o=>fieldLine(o,!!o.sourceOrderId)).join('')||'<small>當日無排程</small>')+'</div>').join('')+'</div>'
+}
+function fieldStep(delta){
+ const [y,m]=visitDay.split('-').map(Number);visitDay=new Date(Date.UTC(y,m-1+delta,1)).toISOString().slice(0,10);fieldCalendar()
+}
+function fieldRepairs(){
+ const el=byId('aj-repair');
+ if(!el.querySelector('#fv-open'))el.innerHTML='<div class="panel"><div class="bar"><h2>保固維修</h2>'+fb4('查詢維修紀錄','fieldLookup(true)')+'</div><small>查原訂單請選裝機完工月份，查維修紀錄請選維修完工月份。</small><div class="bar"><input aria-label="月份" type="month" id="fv-month" value="'+todayISO().slice(0,7)+'">'+(fieldMaster()?fb4('＋ 選客戶訂單','fieldLookup(false)','gold'):'')+'</div><div id="fv-found"></div></div><div class="panel" id="fv-open"></div>';
+ byId('fv-open').innerHTML='<h2>待維修 · '+visits.length+'</h2><small>'+fe(visitError)+'</small>'+visits.slice().sort((a,b)=>(a.visitDate+a.visitTime).localeCompare(b.visitDate+b.visitTime)).map(o=>fieldLine(o,true)).join('')
+}
+async function fieldMonth(q,ym,e){
+ try{return await getPages(monthQuery(q,'completedDate',ym),e)}
+ catch(err){
+   if(!String(err.code).includes('failed-precondition'))throw err;
+   let rows=[];for(const half of ['H1','H2'])rows.push(...await readReconciliationDays(q,ym,half,e,{update(){}}));return rows
+ }
+}
+let fieldLookupSeq=0;
+async function fieldLookup(repairs){
+ const e=epoch,seq=++fieldLookupSeq,el=byId('fv-found'),ym=byId('fv-month').value;
+ if(!repairs&&!fieldMaster())return;
+ el.textContent='讀取中…';fieldHistory=[];
+ try{
+  const rows=await fieldMonth((repairs?fieldScope():scopedOrders()).where('status','==','completed'),ym,e);
+  if(!currentSession(e)||seq!==fieldLookupSeq)return;
+  fieldHistory=rows;
+  el.innerHTML='<input id="fv-key" type="search" style="width:100%;margin-top:12px" placeholder="姓名、電話、單號或地址" oninput="fieldFound('+repairs+')"><div id="fv-list"></div>';
+  fieldFound(repairs)
+ }catch(err){if(currentSession(e)&&seq===fieldLookupSeq)el.textContent='查詢失敗，請確認月份、連線與權限。'}
+}
+function fieldFound(repairs){
+ const q=byId('fv-key').value.trim(),rows=fieldHistory.filter(o=>[o.id,o.customerName,o.phone,o.address,o.sourceOrderId].join(' ').includes(q));
+ byId('fv-list').innerHTML='<small>共 '+rows.length+' 筆</small>'+rows.map(o=>'<div class="row"><b>'+fe(o.customerName)+' · '+fe(o.id)+'</b><small>'+fe(o.phone)+' '+fe(o.address)+' · '+fieldWarranty(o)+'</small>'+(repairs?fe(o.issue)+' · '+fe(o.completedDate)+' · '+fe(getCompletedInstallerName(o))+' '+fieldLink(o):visits.some(x=>x.sourceOrderId===o.id)?'已有未結案維修':fb4('建立維修派單',"fieldAssign('"+escJs(o.id)+"',true,true)",'ok'))+'</div>').join('')
+}
+async function fieldReport(){
+ if(!isAjieMaster())return;
+ const ym=byId('aj-bill-month').value,e=epoch,seq=++reportSeq4,el=byId('fv-report');
+ if(!realDate(ym+'-01')){el.textContent='請選擇月份';return}
+ el.innerHTML='<div class="panel">正在核對缺配件與人員統計…</div>';
+ try{
+  const q=scopedOrders().where('status','==','completed');
+  const [done,repairs]=await Promise.all([fieldReportOrders(q,ym,e),fieldMonth(fieldScope().where('status','==','completed'),ym,e)]);
+  if(!currentSession(e)||seq!==reportSeq4)return;
+  const all=[...new Map([...fieldJobs(),...done].map(o=>[o.id,o])).values()],missing=all.filter(o=>o.missingAccessories?.length);
+  const counts=new Map();for(const o of missing)for(const item of new Set(o.missingAccessories))counts.set(item,(counts.get(item)||0)+1);
+  const resolved=all.filter(o=>(o.missingResolvedInfo||o.missingAdvanceAmount)&&String(o.missingResolvedDate||o.completedDate||o.date||'').startsWith(ym));
+  const stats=new Map(fieldPeople().map(p=>[p.uid,{name:p.name,install:0,repair:0,todo:0}]));
+  function add(o,k){const task=k==='todo',name=task?o.dispatchedToTechName:getCompletedInstallerName(o),id=(task?o.dispatchedToTechId:o.completedByTechId)||'legacy-'+name;
+   if(!stats.has(id))stats.set(id,{name:name||'待確認',install:0,repair:0,todo:0});stats.get(id)[k]++}
+  for(const o of done)if(o.completedDate?.startsWith(ym))add(o,'install');
+  for(const o of repairs)add(o,'repair');
+  for(const o of fieldAll())if(o.dispatchedToTechId&&fieldDate(o).startsWith(ym))add(o,'todo');
+  el.innerHTML='<div class="panel"><div class="bar"><h2>缺配件統計</h2>'+fb4('重新整理','fieldReport()')+'</div><small>跨月未補寄 · '+missing.length+' 單（同一品項每單計一次）</small>'+([...counts].map(([k,v])=>fe(k)+' × '+v).join('　')||'無缺件')+
+   '<details class="row"><summary>待補寄明細</summary>'+missing.map(o=>'<p>'+fe(o.customerName)+' · '+fe(o.id)+' · '+fe(o.missingAccessories.join('、'))+'</p>').join('')+'</details>'+
+   '<details class="row"><summary>'+ym+' 補寄 '+resolved.length+' 單 · 代墊 $'+resolved.reduce((n,o)=>n+Number(o.missingAdvanceAmount||0),0).toLocaleString()+'</summary>'+resolved.map(o=>'<p>'+fe([o.customerName,o.id,o.missingResolvedInfo,o.missingResolvedBy,o.missingAdvanceAmount].join(' · '))+'</p>').join('')+'</details></div>'+
+   '<div class="panel"><h2>'+ym+' 師傅工作統計</h2><small>按實際完工人歸屬，待執行按排定月份。對帳期間只影響上方 Excel。</small>'+[...stats].map(([id,s])=>'<div class="row"><div class="bar"><b>'+fe(s.name)+'</b>'+(fieldPeople().some(p=>p.uid===id)?fb4('查看排程',"fieldPerson('"+escJs(id)+"')"):'')+'</div><p>裝機 '+s.install+'　維修 '+s.repair+'　待執行 '+s.todo+'</p></div>').join('')+'</div>'
+ }catch(err){if(currentSession(e)&&seq===reportSeq4)el.textContent='統計讀取失敗，請核對維修權限與連線。'}
+}
+function fieldPerson(id){
+ const ym=byId('aj-bill-month').value;
+ visitWho=id;visitDay=fieldDate(fieldAll().find(o=>o.dispatchedToTechId===id&&fieldDate(o).startsWith(ym))||{})||ym+'-01';
+ visitPlan=0;openAjiePage('calendar')
+}
+
+// 未補寄不受完工月份限制。舊專案缺複合索引時保留同組範圍，完整分頁讀取。
+async function fieldReportOrders(q,ym,e){
+ if(DEMO)return getPages(q,e);
+ try{
+  const sets=await Promise.all([getPages(monthQuery(q,'completedDate',ym),e),
+    getPages(monthQuery(q,'missingResolvedDate',ym),e),getPages(q.where('missingAccessories','>',[]),e)]);
+  return [...new Map(sets.flat().map(o=>[o.id,o])).values()]
+ }catch(err){
+  if(!String(err.code).includes('failed-precondition'))throw err;
+  return getPages(q,e)
+ }
+}
     // ===== admin.js =====
     // ==================== 管理員後台渲染與儲存 ====================
     let adminStockTargetTech = 'ajie';
