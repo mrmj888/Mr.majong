@@ -297,6 +297,12 @@
 .fv .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .fv .pair button{padding:10px 4px}
 
+.aj-slip{display:flex;gap:10px;margin-top:14px}
+.aj-slip button{flex:1;min-height:44px;font-size:14px;font-weight:800;border-radius:12px}
+.aj-slip .aj-preview{background:#edf4ff;color:#123664;border:1px solid #b7cce7}
+.aj-slip .aj-jpg{background:#00785f;color:white}
+.aj-slip button:active{opacity:.8}
+
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -4769,8 +4775,9 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
       });
     }
 
-    async function exportOrderAsImage(orderId) {
-      const order = orders.find(x => x.id === orderId);
+    async function exportOrderAsImage(orderId, historyRow = null) {
+      if (historyRow && (!currentAjieSlip(historyRow) || historyRow.id !== orderId)) return;
+      const order = historyRow || orders.find(x => x.id === orderId);
       if (!order) return;
       const busy = showBusyOverlay('📷 正在產生出貨單圖片…');
       const showSaveModal = function (msg) {
@@ -4780,7 +4787,9 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
         showToast(msg);
       };
       try {
+        const session = epoch;
         const f = await renderOrderImageFile(order);
+        if (!currentSession(session) || (historyRow && !currentAjieSlip(historyRow))) return;
         currentPhotoSaveData = f;
         if (!canDirectDownload()) {
           showSaveModal('📱 此瀏覽器不支援直接下載，請長按圖片存入相簿，或改用 Chrome／Safari 開啟');
@@ -4997,11 +5006,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
     }
 
     // ===== orders.js =====
-    function openOrderPreviewModal(orderId) {
-      const order = orders.find(x => x.id === orderId);
+    function openOrderPreviewModal(orderId, historyRow = null) {
+      if (historyRow && (!currentAjieSlip(historyRow) || historyRow.id !== orderId)) return;
+      const order = historyRow || orders.find(x => x.id === orderId);
       if (!order) return;
       pendingDraftOrder = null;
-      document.getElementById('preview-modal-pdf-btn').classList.remove('hidden');
+      document.getElementById('preview-modal-pdf-btn').classList.toggle('hidden', !!historyRow);
       document.getElementById('preview-modal-img-btn').classList.remove('hidden');
       document.getElementById('preview-modal-footer-actions').classList.add('hidden');
       document.getElementById('preview-modal-order-id').textContent = order.id;
@@ -5013,8 +5023,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       const naturalH = holder.scrollHeight || 1150;
       holder.style.marginBottom = scaleRatio < 1 ? '-' + Math.round(naturalH * (1 - scaleRatio)) + 'px' : '0px';
 
-      document.getElementById('preview-modal-pdf-btn').onclick = () => exportOrderAsPDF(order.id);
-      document.getElementById('preview-modal-img-btn').onclick = () => exportOrderAsImage(order.id);
+      document.getElementById('preview-modal-pdf-btn').onclick = historyRow ? null : () => exportOrderAsPDF(order.id);
+      document.getElementById('preview-modal-img-btn').onclick = () => exportOrderAsImage(order.id,historyRow);
       const modal = document.getElementById('preview-modal');
       modal.classList.remove('hidden'); modal.classList.add('flex');
     }
@@ -7013,8 +7023,15 @@ function filterAjieHistory(page = 1) {
   page = ajieHistory.page = Math.min(pages,Math.max(1,page));
   const status = ajieHistory.status === 'completed' ? '完工' : '取消';
   byId('aj-summary').textContent = '依' + status + '日排序　·　共 ' + found.length + ' 筆' + (kw ? '符合搜尋' : '');
-  byId('aj-list').innerHTML = found.length ? found.slice((page-1)*size,page*size).map(ajieCard).join('') :
+  const visible = found.slice((page-1)*size,page*size);
+  const list = byId('aj-list');
+  list.innerHTML = visible.length ? visible.map(ajieCard).join('') :
     '<p class="aj-empty">' + (kw ? '查無符合的訂單，請換個關鍵字。' : '這個月沒有已' + status + '的訂單。') + '</p>';
+  list.querySelectorAll('.aj-slip').forEach((bar,i) => {
+    const order = visible[i];
+    bar.querySelector('.aj-preview').onclick = () => openOrderPreviewModal(order.id,order);
+    bar.querySelector('.aj-jpg').onclick = () => exportOrderAsImage(order.id,order);
+  });
   const pager = byId('aj-pages');
   pager.replaceChildren();
   if (pages > 1) {
@@ -7041,9 +7058,15 @@ function ajieCard(o) {
     '<div class="aj-line"><h3>'+e(o.customerName||'未填姓名')+'</h3><strong>'+e(amount)+'</strong></div>'+
     '<p><svg class="aj-ico" aria-hidden="true"><use href="#aji-phone"/></svg>'+e(o.phone||'未填電話')+'</p>'+
     '<p><svg class="aj-ico" aria-hidden="true"><use href="#aji-pin"/></svg>'+e(o.address||'未填地址')+'</p>'+
-    fieldLink(o)+'<details><summary>查看訂單明細</summary><dl>'+info+'</dl></details></article>';
+    fieldLink(o)+'<div class="aj-slip"><button type="button" class="aj-preview">預覽出貨單</button>'+
+    '<button type="button" class="aj-jpg">下載照片</button></div><details><summary>查看訂單明細</summary><dl>'+info+'</dl></details></article>';
 }
 
+
+function currentAjieSlip(row) {
+  return isAjieMaster() && ajiePage==='history' && ajieHistory.ready &&
+    row.techKey==='ajie' && row.status===ajieHistory.status && ajieHistory.rows.includes(row);
+}
 // v4 / 派工與完工。正式版以 Apps Script 回覆及 Firestore 訂閱為準。
 const fieldCol='mr_mahjong_field_repairs',fe=escapeHtml;
 let visits=[],visitError='',visitDay='',visitWho='',visitPlan=0,jobFilter=0,fieldSeq=0,fieldDraft=null,fieldBusy=false,fieldHistory=[],reportSeq4=0;
