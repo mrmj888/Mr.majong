@@ -7085,7 +7085,7 @@ function fieldLink(o){
 }
 function fieldControls(o,r){
  const args="'"+escJs(o.id)+"',"+r,assigned=!!o.dispatchedToTechId;
- return '<div class="fv col-span-2">'+(assigned?'<small>已派給 '+fe(o.dispatchedToTechName||'師傅')+'　'+fe((o.visitDate||o.todayInstallDate||'')+' '+(o.visitTime||'待定時間'))+'</small>':'')+
+ return '<div class="fv col-span-2">'+(assigned?'<small>已派給 '+fe(o.dispatchedToTechName||'師傅')+'　'+fe([o.visitDate||o.todayInstallDate,o.visitTime].filter(Boolean).join(' '))+'</small>':'')+
  '<div class="bar">'+(fieldMaster()?fb4(assigned?'調整排程':'安排派單','fieldAssign('+args+')','gold'):'')+
  (assigned&&(r||fieldMaster())?fb4(fieldMaster()?'收回':'退回','fieldRelease('+args+')'):'')+
  fb4(r?'拍照完成維修':'拍照完成安裝','fieldPhoto('+args+')','ok')+'</div></div>'
@@ -7110,14 +7110,14 @@ function fieldAssign(id,r,create=false){
  fieldModal((r?'維修':'新機')+' · '+o.customerName,'<small>'+fe(o.id)+'　'+fe(o.address)+'</small>'+
  (create?'<label>故障說明</label><textarea id="fv-issue" maxlength="500"></textarea>':'')+
  (fixed?'<small>指定 '+fe([o.installDate,...(o.timeSlots||[]),o.installTime,o.installEndTime].filter(Boolean).join(' '))+'</small>':'')+
- '<label>執行師傅</label><select id="fv-person" onchange="fieldAgenda()">'+options+'</select><label>日期</label><input id="fv-day" type="date" min="'+todayISO()+'" value="'+fe(day)+'" onchange="fieldAgenda()"><label>到場時間</label><input type="time" id="fv-time" value="'+fe(time)+'"><small id="fv-agenda"></small>'+
+ '<label>執行師傅</label><select id="fv-person" onchange="fieldAgenda()">'+options+'</select><label>日期</label><input id="fv-day" type="date" min="'+todayISO()+'" value="'+fe(day)+'" onchange="fieldAgenda()"><label for="fv-time">到場時間'+(r?'（必填）':fixed&&o.installTime?'（客戶指定）':'（選填）')+'</label><input type="time" id="fv-time" '+(fixed&&o.installTime?'readonly':'')+' value="'+fe(time)+'"><small id="fv-agenda"></small>'+
  fb4(create?'建立維修單並派工':'確認派單',create?"fieldSubmit('repair')":"fieldSubmit('assign')",'gold'),{o,r,create});fieldAgenda()
 }
 const fieldDate=o=>o.dispatchedToTechId&&o.visitDate||o.isTodayInstall&&o.todayInstallDate||o.isSpecificTime&&o.installDate||'';
-const fieldTime=o=>o.dispatchedToTechId&&o.visitTime||o.installTime||'';
+const fieldTime=o=>o.dispatchedToTechId?(o.visitTime||''):(o.installTime||'');
 const fieldAll=()=>[...fieldJobs(),...visits].sort((a,b)=>(fieldDate(a)+fieldTime(a)).localeCompare(fieldDate(b)+fieldTime(b)));
 function fieldAgenda(){
- byId('fv-agenda').textContent='當天其他安排 · '+(fieldAll().filter(o=>o.id!==fieldDraft.o.id&&o.dispatchedToTechId===byId('fv-person').value&&fieldDate(o)===byId('fv-day').value).map(o=>(fieldTime(o)||'待定')+' '+o.customerName).join('、')||'無')
+ byId('fv-agenda').textContent='當天其他安排 · '+(fieldAll().filter(o=>o.id!==fieldDraft.o.id&&o.dispatchedToTechId===byId('fv-person').value&&fieldDate(o)===byId('fv-day').value).map(o=>[fieldTime(o),o.customerName].filter(Boolean).join(' ')).join('、')||'無')
 }
 function fieldPhoto(id,r){
  const o=fieldGet(id,r);if(!o||fieldBusy)return;
@@ -7152,9 +7152,10 @@ async function fieldSubmit(action){
    if(action==='assign'||action==='repair'){
      Object.assign(data,{target:byId('fv-person').value,day:byId('fv-day').value,time:byId('fv-time').value,issue:byId('fv-issue')?.value.trim()||''});
      assertInput(action!=='repair'||data.issue,'請輸入故障說明');
-     assertInput(realDate(data.day)&&data.day>=todayISO()&&data.time,'請選擇今天或以後的日期與時間');
+     assertInput(realDate(data.day)&&data.day>=todayISO(),'請選擇今天或以後的日期');
+     assertInput(!r||data.time,'請選擇維修到場時間');
      if(!r&&o.isSpecificTime)assertInput((!o.installDate||o.installDate===data.day)&&(!o.installTime||o.installTime===data.time),'請依指定時間安排，改期請先修改原訂單。');
-     assertInput(!fieldAll().some(x=>x.id!==o.id&&x.dispatchedToTechId===data.target&&fieldDate(x)===data.day&&fieldTime(x)===data.time),'同一師傅此時間已有派單。');
+     assertInput(!data.time||!fieldAll().some(x=>x.id!==o.id&&x.dispatchedToTechId===data.target&&fieldDate(x)===data.day&&fieldTime(x)===data.time),'同一師傅此時間已有派單。');
    }
    fieldBusy=true;el.querySelectorAll('button,input,textarea,select').forEach(x=>x.disabled=true);
    byId('fv-error').textContent=action==='finish'?'正在上傳，請勿關閉頁面…':'正在儲存…';
@@ -7175,7 +7176,7 @@ async function fieldSubmit(action){
  }finally{if(currentSession(e))fieldBusy=false}
 }
 function fieldLine(o,r){
- return '<div class="row"><b>'+fe(fieldDate(o)||'日期待定')+' '+fe(fieldTime(o)||'時間待定')+' · '+(r?'維修':'裝機')+' · '+fe(o.customerName)+'</b><small>'+fe(o.id)+'　'+fe(o.phone)+'　'+fe(o.address)+'</small>'+
+ return '<div class="row"><b>'+fe([fieldDate(o)||'日期待定',fieldTime(o)].filter(Boolean).join(' '))+' · '+(r?'維修':'裝機')+' · '+fe(o.customerName)+'</b><small>'+fe(o.id)+'　'+fe(o.phone)+'　'+fe(o.address)+'</small>'+
  (r?'<p>'+fe(o.issue)+'</p><small>原單 '+fe(o.sourceOrderId)+' · '+fieldWarranty(o)+'</small>':'<small>'+fe([o.isSpecificTime?'指定時間':'',...(o.timeSlots||[]),o.installEndTime?'至 '+o.installEndTime:'',getDynamicFolderInfo(o).folderType==='cross'?'跨月單':''].filter(Boolean).join(' · '))+'</small>')+
  fieldControls(o,r)+'</div>'
 }
