@@ -80,15 +80,14 @@ service cloud.firestore {
       function amountOK(d, keys) {
         let old = resource.data;
         let floor = d.get('floorFee',0);
-        let baseTotal = old.total - old.get('floorFee',0) + floor;
         let changedSpec = keys.hasAny(['model','color','style','leg','chairModel']);
         return validTotal(d) && floor is number && floor >= 0 && (
-          (!changedSpec && d.total == baseTotal
+          (!changedSpec && d.total == old.total - old.get('floorFee',0) + floor
             && !keys.hasAny(['quote','comboDiscount','appliedCombos'])) ||
           (changedSpec && d.quote.net is number && d.quote.net >= 0
             && d.total == d.quote.net + d.get('shippingFee',0) + floor
               + d.get('paySurcharge',0) - d.get('discountAmount',0)
-            && d.total >= baseTotal)
+            && d.total >= old.total - old.get('floorFee',0) + floor)
         );
       }
       // 限制師傅可改欄位的格式與長度，避免塞入異常資料。
