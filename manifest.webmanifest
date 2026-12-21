@@ -1,0 +1,25 @@
+{
+  "name": "Mr. 麻將（麻將先生）出貨單與訂單系統",
+  "short_name": "Mr. 麻將",
+  "description": "麻將先生商品出貨單與訂單管理系統",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0F2B5B",
+  "theme_color": "#0F2B5B",
+  "lang": "zh-Hant-TW",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
