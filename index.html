@@ -303,6 +303,14 @@
 .aj-slip .aj-jpg{background:#00785f;color:white}
 .aj-slip button:active{opacity:.8}
 
+.aj-help,#aj-history .aj-options{grid-column:1/-1}
+#aj-history .aj-month-row{grid-template-columns:68px minmax(0,1fr) 58px}
+#aj-history .aj-month-row button{width:100%;font-size:13px}
+#aj-worker{background:white;color:#102e5e;border:1px solid #c6d5e6;border-radius:10px;padding:10px;width:100%;margin-top:8px}
+.aj-help{margin-top:8px}
+.aj-state.aj-wait{background:#fff3bb;color:#855400}
+@media(min-width:640px){#aj-history .aj-options{grid-template-columns:repeat(4,1fr)}}
+
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -1540,20 +1548,19 @@
         </div>
         <section id="aj-history" class="aj-section" aria-labelledby="aj-tab-history" hidden>
           <div class="aj-panel">
-            <div class="aj-line"><h2>歷史訂單</h2><span class="aj-read">阿杰負責區域・唯讀</span></div>
-            <div class="aj-month-row">
-              <button type="button" aria-label="上個月" onclick="stepAjieMonth(-1)"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-back"/></svg></button>
-              <input aria-label="查詢月份" name="historyMonth" id="aj-month" type="month" min="1900-01" max="9999-12" onchange="loadAjieHistory()">
-              <button type="button" aria-label="下個月" onclick="stepAjieMonth(1)"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-forward"/></svg></button>
-            </div>
-            <div class="aj-options">
-              <button type="button" aria-pressed="true" id="aj-finished" onclick="loadAjieHistory('completed')">已完工</button>
-              <button type="button" aria-pressed="false" id="aj-cancelled" onclick="loadAjieHistory('cancelled')">已取消</button>
-            </div>
+            <div class="aj-line"><h2>訂單查詢</h2><span class="aj-read">阿杰團隊・唯讀</span></div>
+            <div class="aj-read aj-help">預設近 30 天。輸入完整姓名、電話或單號，按查詢跨月搜尋。部分姓名、地址可篩選目前期間。</div>
             <form onsubmit="event.preventDefault();loadAjieHistory()">
-              <label class="aj-search"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-history"/></svg><input id="aj-key" type="search" placeholder="姓名、電話、地址或單號" aria-label="篩選歷史訂單" oninput="filterAjieHistory()" autocomplete="off"></label>
-              <button type="submit" class="aj-primary" id="aj-submit">查詢以前訂單</button>
+              <label class="aj-search"><input id="aj-key" type="search" placeholder="姓名、電話、地址或單號" aria-label="查詢訂單" autocomplete="off"></label>
+              <button type="submit" class="aj-primary" id="aj-submit">查詢</button>
             </form>
+            <div class="aj-month-row">
+              <button type="button" onclick="byId('aj-month').value='';byId('aj-key').value=''">近30天</button>
+              <input type="month" id="aj-month" aria-label="指定月份，留空為近30天" min="1900-01" max="9999-12">
+              <button type="button" onclick="stepAjieMonth(-1)" aria-label="上個月">上月</button>
+            </div>
+            <select id="aj-worker" aria-label="篩選師傅" onchange="filterAjieHistory()"><option value="">全部師傅</option></select>
+            <div class="aj-options"><button type="button" id="aj-all" onclick="ajieStatus('all')">全部</button><button type="button" id="aj-pending" onclick="ajieStatus('pending')">待安裝</button><button type="button" id="aj-finished" onclick="ajieStatus('completed')">已完工</button><button type="button" id="aj-cancelled" onclick="ajieStatus('cancelled')">已取消</button></div>
           </div>
           <div id="aj-summary" role="status" aria-live="polite"></div>
           <div id="aj-list"></div><div id="aj-pages"></div>
@@ -6879,14 +6886,15 @@ const isAjieMaster = () => currentUser?.role === 'tech' &&
   currentUser.techLevel === 'master' && currentUser.techKey === 'ajie';
 const ajieTabs = ['jobs','calendar','stock','repair','bill','history'];
 let ajiePage = 'jobs', ajieStockOpen = true;
-const ajieHistory = { request:0, status:'completed', rows:[], page:1, ready:false, month:'' };
+const ajieHistory = { request:0, status:'all', rows:[], page:1, ready:false, month:'' };
 
 function resetAjieWorkspace() {
   ajiePage = 'jobs';
   ajieStockOpen = true;
-  Object.assign(ajieHistory, { request:ajieHistory.request+1, status:'completed', rows:[], page:1, ready:false, month:'' });
+  Object.assign(ajieHistory, { request:ajieHistory.request+1, status:'all', rows:[], page:1, ready:false, month:'' });
   for (const id of ['aj-list','aj-pages','aj-summary']) byId(id).replaceChildren();
   for (const id of ['aj-month','aj-key','aj-bill-month']) byId(id).value = '';
+  ajieHistory.period=null;ajieHistory.kw='';byId('aj-worker').replaceChildren();
   byId('aj-submit').disabled = false;
   byId('aj-period').value = 'AUTO';
   byId('tech-tools-panel').classList.add('hidden');
@@ -6906,7 +6914,7 @@ function mountAjieWorkspace() {
   host.append(byId('tech-tiles-stock-section'), byId('tech-chairs-stock-section'));
   byId('tech-original-stock').hidden = ajie;
   if (ajie) {
-    byId('aj-month').value = byId('aj-bill-month').value = todayISO().slice(0,7);
+    byId('aj-bill-month').value = todayISO().slice(0,7);
     updateAjiePeriod();
   }
   paintAjieTabs();
@@ -6920,10 +6928,10 @@ function paintAjieTabs() {
 }
 function openAjiePage(name) {
   if (currentUser?.role!=='tech'||(!isAjieMaster()&&!['jobs','calendar','repair'].includes(name)) || !ajieTabs.includes(name)) return;
-  if (ajiePage === 'history' && name !== 'history') ++ajieHistory.request;
+  if (ajiePage === 'history' && name !== 'history') {++ajieHistory.request;byId('aj-submit').disabled=false;}
   ajiePage = name;
   paintAjieTabs();
-  if (name === 'history') loadAjieHistory();
+  if (name === 'history' && !byId('aj-key').value.trim() && (!ajieHistory.ready || Date.now()-ajieHistory.period?.time>=60000)) loadAjieHistory();
   if (name === 'bill') {
     if (byId('aj-period').value === 'AUTO') byId('aj-bill-month').value = todayISO().slice(0,7);
     updateAjiePeriod();
@@ -6953,51 +6961,76 @@ function stepAjieMonth(offset) {
   const date = new Date(Date.UTC(year,month-1+offset,1));
   if (date.getUTCFullYear()<1900 || date.getUTCFullYear()>9999) return;
   el.value = date.toISOString().slice(0,7);
-  loadAjieHistory();
 }
-async function loadAjieHistory(status = ajieHistory.status) {
-  if (!isAjieMaster() || ajiePage !== 'history' || !['completed','cancelled'].includes(status)) return;
-  const request = ++ajieHistory.request, session = epoch;
-  const valid = () => request === ajieHistory.request && currentSession(session) && isAjieMaster() && ajiePage === 'history';
-  const month = byId('aj-month').value, field = status === 'completed' ? 'completedDate' : 'cancelledDate';
-  Object.assign(ajieHistory, {status,rows:[],page:1,ready:false,month});
-  byId('aj-finished').setAttribute('aria-pressed',String(status==='completed'));
-  byId('aj-cancelled').setAttribute('aria-pressed',String(status==='cancelled'));
-  byId('aj-list').replaceChildren();
-  byId('aj-pages').replaceChildren();
-  const summary = byId('aj-summary'), submit = byId('aj-submit');
-  summary.classList.remove('aj-error');
-  if (!realDate(month+'-01') || month<'1900-01') {
-    submit.disabled = false;
-    summary.textContent = '請選擇有效月份。';
-    return;
-  }
-  summary.textContent = '正在查詢 ' + month + ' 的訂單…';
-  submit.disabled = true;
+// 篩選器只讀取上次提交的結果。輸入中的文字不參與翻頁或切換狀態。
+const ajDate=o=>o.status==='completed'?o.completedDate:o.status==='cancelled'?o.cancelledDate:o.date;
+const ajWorker=o=>o.status==='completed'?getCompletedInstallerName(o):o.dispatchedToTechName;
+function ajieStatus(status){
+  ajieHistory.status=status;
+  filterAjieHistory();
+}
+async function loadAjieHistory(){
+  const submit=byId('aj-submit');
+  if (!isAjieMaster() || ajiePage!=='history'||submit.disabled)return;
+  const request=++ajieHistory.request, session=epoch;
+  const valid=()=>request===ajieHistory.request&&currentSession(session)&&isAjieMaster()&&ajiePage==='history';
+  const month=byId('aj-month').value, kw=byId('aj-key').value.trim().normalize('NFKC');
+  const today=todayISO(), start=new Date(today+'T00:00:00Z');
+  start.setUTCDate(start.getUTCDate()-29);
+  const lo=month?month+'-01':start.toISOString().slice(0,10),hi=month?month+'-31':today;
+  const summary=byId('aj-summary');
+  Object.assign(ajieHistory,{status:'all',rows:[],ready:false,month,kw});
+  byId('aj-list').replaceChildren();byId('aj-pages').replaceChildren();
+  byId('aj-worker').replaceChildren(new Option('全部師傅',''));
+  submit.disabled=true;summary.classList.remove('aj-error');summary.textContent='查詢中…';
   try {
-    const scope = scopedOrders().where('status','==',status);
-    let rows;
-    try {
-      rows = await getPages(monthQuery(scope,field,month),session,valid);
-    } catch(err) {
-      if (!valid()) return;
-      if (String(err?.code).split('/').pop() !== 'failed-precondition') throw err;
-      // 沿用對帳的單日查詢，仍然限定阿杰的訂單。
-      rows = [];
-      for (const half of ['H1','H2']) {
-        if (!valid()) return;
-        const progress = {update(text){if (valid()) summary.textContent = text;}};
-        const days = await readReconciliationDays(scope,month,half,session,progress,field,valid);
-        rows = rows.concat(days);
+    const clean=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/\s/g,'').replace(/臺/g,'台');
+    const digits=/^[+()0-9\s-]+$/.test(kw)?kw.replace(/\D/g,''):'';
+    const matches=o=>!kw||[o.id,o.customerName,o.address,o.phone].some(v=>clean(v).includes(clean(kw)))||
+      (digits&&String(o.phone||'').replace(/\D/g,'').includes(digits));
+    const terms=[];
+    if(/^MR-\d{8}-\d{3,}$/i.test(kw))terms.push(['id',kw.toUpperCase()]);
+    else if(digits.length>=7){
+      const num=digits.replace(/^8869(?=\d{8}$)/,'09');
+      terms.push(['phoneNormalized',num]);
+      const formats=[kw,num];
+      if(/^09\d{8}$/.test(num))for(const sep of ['-',' '])formats.push(num.slice(0,4)+sep+num.slice(4),[num.slice(0,4),num.slice(4,7),num.slice(7)].join(sep));
+      terms.push(['phone',[...new Set(formats)]]);
+    }else if(kw&&!digits)terms.push(['customerName',kw]);
+    const range=(o)=>ajDate(o)>=lo&&ajDate(o)<=hi;
+    const exact=o=>terms.some(([key,v])=>Array.isArray(v)?v.includes(o[key]):o[key]===v)||digits.length>=7&&String(o.phone||'').replace(/\D/g,'')===digits;
+    const get=q=>getPages(q,session,valid);
+    async function recent(q,key){
+      try{return await get(q.where(key,'>=',lo).where(key,'<=',hi))}
+      catch(err){
+        if(String(err?.code).split('/').pop()!=='failed-precondition')throw err;
+        const result=[];
+        for(let d=new Date(lo+'T00:00:00Z');valid()&&d.toISOString().slice(0,10)<=hi;d.setUTCDate(d.getUTCDate()+1)){
+          result.push(...await get(q.where(key,'==',d.toISOString().slice(0,10))));
+        }
+        return result;
       }
     }
-    if (!valid()) return;
-    const unique = new Map();
-    for (const row of rows) {
-      if (row.techKey === 'ajie' && row.status === status && String(row[field] || '').startsWith(month+'-')) unique.set(row.id,row);
-    }
-    ajieHistory.rows = [...unique.values()].sort((a,b) => String(b[field]).localeCompare(a[field]) || b.id.localeCompare(a.id));
-    ajieHistory.ready = true;
+    const cached=ajieHistory.period;
+    const reuse=kw&&Date.now()-cached?.time<60000&&cached?.session===session&&cached.lo===lo&&cached.hi===hi;
+    const sets=await Promise.all(['completed','cancelled'].map(async status=>{
+      const q=scopedOrders().where('status','==',status);
+      const base=reuse?cached.rows.filter(o=>o.status===status):await recent(q,status==='completed'?'completedDate':'cancelledDate');
+      const extra=valid()?await Promise.all(terms.map(([key,value])=>get(q.where(key,Array.isArray(value)?'in':'==',value)))):[];
+      return {base,extra:extra.flat()};
+    }));
+    if(!valid())return;
+    const base=sets.flatMap(x=>x.base);
+    if(!reuse)ajieHistory.period={session,lo,hi,rows:base,time:Date.now()};
+    const rows=[...base.filter(o=>matches(o)&&!exact(o)),...sets.flatMap(x=>x.extra)];
+    const pending=liveReady||DEMO?fieldJobs():await get(scopedOrders().where('status','==','pending'));
+    if(!valid())return;
+    rows.push(...pending.filter(o=>(range(o)&&matches(o))||exact(o)));
+    const unique=new Map();
+    for(const o of rows)if(o.techKey==='ajie'&&['pending','completed','cancelled'].includes(o.status))unique.set(o.id,o);
+    ajieHistory.rows=[...unique.values()].sort((a,b)=>String(ajDate(b)||'').localeCompare(String(ajDate(a)||''))||b.id.localeCompare(a.id));
+    for(const name of new Set(ajieHistory.rows.map(ajWorker).filter(Boolean)))byId('aj-worker').add(new Option(name,name));
+    ajieHistory.ready=true;
     filterAjieHistory();
   } catch(err) {
     if (!valid()) return;
@@ -7006,27 +7039,29 @@ async function loadAjieHistory(status = ajieHistory.status) {
     const code = String(err?.code || '').split('/').pop();
     summary.textContent = code === 'permission-denied' ? '目前沒有讀取這類訂單的權限，請聯絡管理員。'
       : code === 'failed-precondition' ? '查詢索引尚未就緒，請管理員確認師傅與日期索引。'
-      : '查詢未完成，請確認網路後按「查詢以前訂單」重試。';
+      : '查詢未完成，請確認網路後按「查詢」重試。';
   } finally {
     if (valid()) submit.disabled = false;
   }
 }
 function filterAjieHistory(page = 1) {
   if (!isAjieMaster() || !ajieHistory.ready || ajiePage !== 'history') return;
-  const clean = v => String(v || '').normalize('NFKC').toLowerCase().replace(/\s/g,'').replace(/臺/g,'台');
-  const kw = clean(byId('aj-key').value);
-  const digits = /^[+()0-9-]+$/.test(kw) ? kw.replace(/\D/g,'') : '';
-  const found = ajieHistory.rows.filter(o => !kw ||
-    [o.id,o.customerName,o.address,o.phone].some(v=>clean(v).includes(kw)) ||
-    (digits && String(o.phone||'').replace(/\D/g,'').includes(digits)));
+  const worker=byId('aj-worker').value;
+  const rows=ajieHistory.rows.filter(o=>!worker||ajWorker(o)===worker);
+  const {status,month,kw}=ajieHistory;
+  for(const [key,label] of Object.entries({all:'全部',pending:'待安裝',completed:'已完工',cancelled:'已取消'})){
+    const el=byId('aj-'+(key==='completed'?'finished':key));
+    el.setAttribute('aria-pressed',String(status===key));
+    el.textContent=label+' '+(key==='all'?rows.length:rows.filter(o=>o.status===key).length);
+  }
+  const found=rows.filter(o=>status==='all'||o.status===status);
   const size = 12, pages = Math.max(1,Math.ceil(found.length / size));
   page = ajieHistory.page = Math.min(pages,Math.max(1,page));
-  const status = ajieHistory.status === 'completed' ? '完工' : '取消';
-  byId('aj-summary').textContent = '依' + status + '日排序　·　共 ' + found.length + ' 筆' + (kw ? '符合搜尋' : '');
+  byId('aj-summary').textContent=(month||'近 30 天')+(kw?' ＋ 跨月精確查詢「'+kw+'」':'')+' · 共 '+found.length+' 筆';
   const visible = found.slice((page-1)*size,page*size);
   const list = byId('aj-list');
   list.innerHTML = visible.length ? visible.map(ajieCard).join('') :
-    '<p class="aj-empty">' + (kw ? '查無符合的訂單，請換個關鍵字。' : '這個月沒有已' + status + '的訂單。') + '</p>';
+    '<p class="aj-empty">' + (kw ? '查無符合的訂單，請換個關鍵字。' : '這個期間沒有符合的訂單。') + '</p>';
   list.querySelectorAll('.aj-slip').forEach((bar,i) => {
     const order = visible[i];
     bar.querySelector('.aj-preview').onclick = () => openOrderPreviewModal(order.id,order);
@@ -7047,14 +7082,16 @@ function filterAjieHistory(page = 1) {
 function ajieCard(o) {
   const e = escapeHtml, done = o.status === 'completed';
   const amount = o.total != null && o.total !== '' && Number.isFinite(+o.total) ? 'NT$ '+Number(o.total).toLocaleString('zh-TW') : '金額未填';
-  const date = done ? o.completedDate : o.cancelledDate;
+  const pending=o.status==='pending';
+  const date = pending ? '建單 '+(o.date||'') : ajDate(o);
+
   const info = [
     ['訂單編號',o.id],['建單日期',o.date],['商品規格',[o.model,o.color,o.style,o.leg].filter(Boolean).join(' / ')],
     ['麻將顏色',getOrderTilesArray(o).filter(Boolean).join('、')],['麻將椅',o.chairModel],
     ['加購配件',formatOrderAddonsDisplay(o)],['付款方式',o.payment],
-    ['安裝師傅',done ? getCompletedInstallerName(o) : ''],['保固到期',o.kinmenNoWarranty?'金門不保固':done ? o.warrantyEndDate : ''],['備註',o.notes]
+    [pending?'指派師傅':'安裝師傅',pending?(o.dispatchedToTechName||'未指派'):done?getCompletedInstallerName(o):''],['預定安裝',pending?[fieldDate(o),fieldTime(o)].filter(Boolean).join(' '):''],['保固到期',o.kinmenNoWarranty?'金門不保固':done ? o.warrantyEndDate : ''],['備註',o.notes]
   ].filter(([,v])=>v).map(([k,v])=>'<dt>'+k+'</dt><dd>'+e(v)+'</dd>').join('');
-  return '<article class="aj-panel aj-card"><div class="aj-line"><span class="aj-state '+(done?'':'aj-cancel')+'">'+(done?'已完工':'已取消')+'</span><time>'+e(date)+'</time></div>'+
+  return '<article class="aj-panel aj-card"><div class="aj-line"><span class="aj-state '+(done?'':pending?'aj-wait':'aj-cancel')+'">'+(done?'已完工':pending?'待安裝':'已取消')+'</span><time>'+e(date)+'</time></div>'+
     '<div class="aj-line"><h3>'+e(o.customerName||'未填姓名')+'</h3><strong>'+e(amount)+'</strong></div>'+
     '<p><svg class="aj-ico" aria-hidden="true"><use href="#aji-phone"/></svg>'+e(o.phone||'未填電話')+'</p>'+
     '<p><svg class="aj-ico" aria-hidden="true"><use href="#aji-pin"/></svg>'+e(o.address||'未填地址')+'</p>'+
@@ -7065,7 +7102,7 @@ function ajieCard(o) {
 
 function currentAjieSlip(row) {
   return isAjieMaster() && ajiePage==='history' && ajieHistory.ready &&
-    row.techKey==='ajie' && row.status===ajieHistory.status && ajieHistory.rows.includes(row);
+    row.techKey==='ajie' && (ajieHistory.status==='all'||row.status===ajieHistory.status) && ajieHistory.rows.includes(row);
 }
 // v4 / 派工與完工。正式版以 Apps Script 回覆及 Firestore 訂閱為準。
 const fieldCol='mr_mahjong_field_repairs',fe=escapeHtml;
