@@ -1033,7 +1033,7 @@
           </div>
 
           <div class="flex flex-col sm:flex-row gap-2">
-            <input id="order-search-input" type="text"
+            <input id="order-search-input" type="text" onkeydown="if(event.key==='Enter'&&!event.isComposing&&!event.repeat){event.preventDefault();byId('admin-find').click()}"
               placeholder="完整姓名、電話、單號，或篩選已載入的地址"
               class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:border-[#0F2B5B] outline-none" />
             <button type="button" class="aj-primary" style="width:auto;padding:0 24px" id="admin-find" onclick="searchCustomerOrdersOnDemand(byId('order-search-input').value)">查詢</button>
@@ -1054,6 +1054,11 @@
           </details>
           <details id="archive-box" ontoggle="showArchives()" class="text-xs font-bold text-slate-600"><summary class="cursor-pointer py-1">封存區 · 查看與還原</summary><div id="archive-list"></div></details>
           <div id="orders-pages" class="flex items-center justify-between gap-2 text-xs font-bold text-slate-600"></div>
+          <details class="rounded-xl bg-white p-4"><summary class="font-black cursor-pointer">保固維修查詢</summary>
+            <label>建單月份 <input type="month" id="repair-month"></label>
+            <input class="border p-2" id="repair-key" placeholder="姓名、電話或原單號">
+            <button class="action-small" type="button" onclick="adminRepairs(this)">查詢維修</button>
+            <div id="repair-output" aria-live="polite"></div></details>
         </div>
 
         <div id="orders-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
@@ -2029,7 +2034,8 @@ function checkFields(root){
 }
 function validateOrder(o){
   assertInput(o.customerName?.trim()&&o.address?.trim()&&o.phone?.trim(),'請填寫顧客姓名、聯絡電話及安裝地址。');
-  assertInput(/^[+\d\s()（）#\-轉]+$/.test(o.phone)&&o.phone.replace(/\D/g,'').length>=7,'請確認聯絡電話（至少 7 碼）。');
+  o.phone=o.phone.normalize('NFKC');
+  assertInput(/^[+\d\s()\-]+(?:(?:分機|轉|#|ext\.?|x)\s*\d+)?$/i.test(o.phone)&&dialTW(o.phone).length>=7,'請確認聯絡電話（至少 7 碼）。');
   assertInput(realDate(o.date),'建單日期不存在，請檢查年月日。');
   const area=detectRegionAndTech(o.address);
   assertInput(!area.isUnsupported&&!area.unknown,'請確認配送地區，並在地址開頭填寫縣市。');
@@ -2037,7 +2043,7 @@ function validateOrder(o){
     assertInput(realDate(o.installDate),'指定裝機時請填寫有效日期。');
     assertInput(!o.installEndTime || (o.installTime && o.installTime<o.installEndTime),'結束時間必須晚於開始時間。');
   } else { Object.assign(o,{installDate:'',installTime:'',installEndTime:'',timeSlots:[]}); }
-  o.phoneNormalized=o.phone.replace(/\D/g,'').replace(/^886(?=\d{8,9}$)/,'0');
+  o.phoneNormalized=dialTW(o.phone);
   money(o.total,'總額');
   return o;
 }
@@ -3102,6 +3108,7 @@ function stopFirestoreListeners(){
 function clearSession(){
   fieldReset();epoch++;searchSeq++;reportSeq++;stopFirestoreListeners();currentUser=null;resetAjieWorkspace();liveReady=false;
   recordMap.clear();orders=[];reportRows=[];reportMonth='';authorizedUsersDirectory=[];currentTodayOrderIds=[];
+  for(const k of ['repair-key','repair-month'])byId(k).value='';byId('repair-output').replaceChildren();
   adminOriginal=techOriginal=pendingDraftOrder=editingOrderId=techEditingOrderId=null;
   adminTerm='';adminPeriod='';adminLoading=false;byId('admin-find').disabled=false;byId('admin-find').textContent='查詢';byId('admin-installer').replaceChildren(new Option('全部師傅',''));byId('admin-query-note').textContent='';
   currentStatusFilter='all';pageNo=1;activeTabName='create';techSubRegionFilter='ALL';
@@ -3266,12 +3273,21 @@ async function searchCustomerOrdersOnDemand(raw){
   btn.disabled=true;btn.textContent='查詢中…';
   try{
     let found=[];
-    const digits=kw.replace(/\D/g,'').replace(/^8869(?=\d{8}$)/,'09');
+    const digits=dialTW(kw);
     if(/^MR-\d{8}-\d{3,}$/i.test(kw)){
       const d=await collection().doc(kw.toUpperCase()).get(server);
       if(d.exists)found.push(snapshotOrder(d));
-    }else if(digits.length>=7&&/^[+\d\s#()\-]+$/.test(kw)){
+    }else if(digits.length>=7&&/^[+\d\s#()\-]+$/.test(kw.split(/分機|轉|#|ext\.?|x/i)[0])){
       const variants=new Set([kw,digits]);
+
+      if(/^0[2-8]\d{7,8}$/.test(digits)){
+        const width=/^0(?:836|826)/.test(digits)?4:/^0(?:37|49|82|89)/.test(digits)?3:2;
+        const area=digits.slice(0,width), n=digits.slice(width);
+        for(const a of [area,'('+area+')','+886'+area.slice(1),'+886-'+area.slice(1)]){
+          for(const sep of ['','-',' '])variants.add(a+sep+n);
+          for(const sep of ['-',' '])variants.add(a+sep+n.slice(0,-4)+sep+n.slice(-4));
+        }
+      }
       if(/^09\d{8}$/.test(digits))for(const sep of ['-',' ']){
         variants.add(digits.slice(0,4)+sep+digits.slice(4));
         variants.add([digits.slice(0,4),digits.slice(4,7),digits.slice(7)].join(sep));
@@ -3351,6 +3367,13 @@ async function persistOrdersAndSync(change,original=recordMap.get(change.id),cre
         if (proposed.payment!==original.payment) row.paymentRevision=row.revision;
         const changed = Object.entries(row).filter(([key,val]) => sortedJSON(val)!==sortedJSON(original[key]));
         tx.set(col.doc(id),{...raw,...Object.fromEntries(changed)});
+      }
+
+      if(!creating){
+        const changes=Object.keys({...original,...row}).filter(k=>!['revision','updatedBy','updatedAt'].includes(k)&&sortedJSON(original[k])!==sortedJSON(row[k]))
+          .map(k=>k+' '+String(JSON.stringify(original[k])??'—').slice(0,120)+' → '+String(JSON.stringify(row[k])??'—').slice(0,120)).join('、');
+        tx.set(firestoreDb.collection('mr_mahjong_audit').doc(id+'_'+row.revision%20),
+          {orderId:id,uid:row.updatedBy,actor:currentUser.name||row.updatedBy,revision:row.revision,at:row.updatedAt,changes:changes.slice(0,3500)});
       }
       if(!creating&&original.id!==id)tx.delete(col.doc(original.id));
       return row;
@@ -3898,7 +3921,7 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
       if(d.phone) {
         const phone=d.phone.normalize('NFKC').trim();
         setInput('in-phone',phone,'電話');
-        if(!/^[+\d\s()#\-轉]+$/.test(phone)||phone.replace(/\D/g,'').length<7)
+        if(!/^[+\d\s()\-]+(?:(?:分機|轉|#|ext\.?|x)\s*\d+)?$/i.test(phone)||dialTW(phone).length<7)
           warn.push('電話含遮蔽字元或不完整，請核對後再儲存');
       }
       if(d.address) {
@@ -5184,8 +5207,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         if(historyScope)return historyScope.has(o.id);
         if(kw){
           const hay=[o.id,o.customerName,o.phone,o.address,o.assignedTech,o.subRegion,o.storeSigner,o.orderSource,installer(o)].join(' ').normalize('NFKC').toLowerCase();
-          const n=kw.replace(/\D/g,'').replace(/^886(?=\d{8,9}$)/,'0');
-          return hay.includes(kw)||!!(n&&/^[+\d\s#()\-]+$/.test(kw)&&[o.phoneNormalized,o.phone].some(x=>String(x||'').replace(/\D/g,'').replace(/^886(?=\d{8,9}$)/,'0').includes(n)));
+          const n=dialTW(kw);
+          return hay.includes(kw)||!!(n&&/^[+\d(]/.test(kw)&&[o.phoneNormalized,o.phone].some(x=>dialTW(x).includes(n)));
         }
         const day=o.status==='completed'?o.completedDate:o.status==='cancelled'?o.cancelledDate:o.date;
         return day>=lo&&day<=today;
@@ -5267,11 +5290,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
               '<div class="flex items-baseline justify-between gap-2 border-b border-slate-100 pb-2">' +
                 '<div>' +
                   '<span class="text-lg font-black text-slate-900 mr-2">' + escapeHtml(o.customerName) + '</span>' +
-                  '<a href="tel:' + escapeHtml(o.phone) + '" class="text-sm font-bold text-blue-600 underline">' + escapeHtml(o.phone) + '</a>' +
+                  '<a href="tel:' + dialTW(o.phone) + '" class="text-sm font-bold text-blue-600 underline">' + escapeHtml(o.phone) + '</a>' +
                 '</div>' +
                 '<div class="text-lg font-black text-[#0F2B5B]">NT$ ' + Number(o.total || 0).toLocaleString() + '</div>' +
               '</div>' +
-
+              adminExtras(o)+
               '<div class="flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-slate-700">' +
                 '<span>📍 ' + escapeHtml(o.address) + '</span>' +
                 '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(o.address) + '" target="_blank" rel="noopener" class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-xs font-black shrink-0 hover:bg-blue-100">導航</a>' +
@@ -5499,7 +5522,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
             '</div>' +
           '</div>' +
           '<div><label class="block text-xs font-black mb-1">運費設定</label><select id="ed-ship" onchange="updateEditModalPreview()" class="w-full px-3 py-2 rounded-xl border font-bold">' + shipOpts + '</select></div>' +
-          '<div><label class="block text-xs font-black mb-1">樓層費（NT$）</label><input id="ed-floor" type="number" min="0" step="1" value="' + Number(o.floorFee || 0) + '" oninput="updateEditModalPreview()" class="w-full px-3 py-2 rounded-xl border font-bold" /></div>' +
+          '<div><label class="block text-xs font-black mb-1">樓層費（NT$）</label><input id="ed-floor" type="number" min="0" step="1" value="' + Number(o.floorFee || 0) + '" oninput="clearFloorLabel(this);updateEditModalPreview()" class="w-full px-3 py-2 rounded-xl border font-bold" /></div>' +
+          '<label>出貨單樓層文字<input id="ed-label" maxlength="60" class="w-full p-2 border rounded-xl" value="'+escapeHtml(o.floorAddressSuffix||'')+'" placeholder="3樓/無電梯"></label>' +
           '<div><label class="block text-xs font-black mb-1">♻️ 舊機回收</label><select id="ed-old-machine-recycle" class="w-full px-3 py-2 rounded-xl border font-bold"><option value="無" ' + (o.oldMachineRecycle !== '有' ? 'selected' : '') + '>無</option><option value="有" ' + (o.oldMachineRecycle === '有' ? 'selected' : '') + '>有</option></select></div>' +
           '<div><label class="block text-xs font-black mb-1">付款方式</label><select id="ed-pay" onchange="updateEditModalPreview()" class="w-full px-3 py-2 rounded-xl border font-bold">' + payOpts + '</select></div>' +
           '<div><label class="block text-xs font-black mb-1">折扣金額（NT$）</label><input id="ed-disc" type="number" min="0" step="1" value="' + Number(o.discountAmount || 0) + '" oninput="updateEditModalPreview()" class="w-full px-3 py-2 rounded-xl border font-bold" /></div>' +
@@ -5691,6 +5715,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         installEndTime: document.getElementById('ed-install-end-time').value,
         shippingFee: res.selShip,
         floorFee: res.selFloor,
+        floorAddressSuffix:(res.selFloor===0 && adminOriginal.floorFee>0 && byId('ed-label').value===adminOriginal.floorAddressSuffix?'':byId('ed-label').value.trim()).replace(/^[（(](.*)[）)]$/,'$1'),
         payment: res.selPay,
 
         discountAmount: res.selDisc,
@@ -5762,7 +5787,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       const method=reconPayment(o.payment);
       const gross=Number(o.total);
       const noncash=method==='現金'?0:gross;
-      const install=calcTechInstallFeeByAddress(o.address);
+      const install=bossSelf(o)?0:calcTechInstallFeeByAddress(o.address);
       const floor=Number(o.floorFee??0);
       const chair=calcChairAssemblyFee(o.chairModel);
       const seat=normalizeChairName(o.chairModel)||(o.addons?.includes('麻將椅')?'麻將椅':'');
@@ -5921,7 +5946,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       }
       const uncertain = targetOrders.find(o => {
         const region = detectRegionAndTech(o.address);
-        return region.unknown || region.isUnsupported;
+        return !bossSelf(o) && (region.unknown || region.isUnsupported);
       });
       if (uncertain) return showAlertModal('請先核對裝機費', uncertain.id + ' 的縣市或服務範圍無法確認，已停止匯出。');
 
@@ -6411,7 +6436,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
           '<td class="py-2.5 px-3 text-right font-bold text-emerald-700">NT$ ' + r.storeAmt.toLocaleString() + '</td>' +
           '<td class="py-2.5 px-3 text-center"><button type="button" onclick="event.stopPropagation(); openDailyDrilldown(\'' + escJs(r.date) + '\', \'' + escJs(r.fType) + '\', \'' + escJs(r.techKey) + '\')" class="px-2.5 py-1 rounded-lg bg-[#FFC800] hover:opacity-90 text-[#0F2B5B] border border-[#0F2B5B] font-black text-xs">🔍 查看當日明細</button></td>' +
         '</tr>'
-      ).join('');
+      ).join('') + '<tr class="font-black bg-amber-100"><td colspan="3" class="p-3">整月合計（目前篩選）</td>'+
+        ['units','cashUnits','cashAmt','storeAmt'].map((k,i)=>'<td class="p-2 text-center">'+(i>=2?'NT$ ':'')+rows.reduce((n,r)=>n+r[k],0).toLocaleString()+(i<2?' 台':'')+'</td>').join('')+'<td></td></tr>';
     }
 
     function openDailyDrilldown(dateStr, fTypeLabel, techKey) {
@@ -6680,7 +6706,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       const tilesText = (Array.isArray(o.tiles) ? o.tiles : []).filter(Boolean).join('／') || '未選';
       const specText = [o.model, o.color, o.style, o.leg].filter(Boolean).join('／');
       const tagText = [o.subRegion, o.kinmenNoWarranty?'金門不保固':'', (!isSubTech && o.dispatchedToTechName) ? '派給 ' + o.dispatchedToTechName : ''].filter(Boolean).join('・');
-      const telDigits = String(o.phone || '').replace(/[^\d+]/g, '');
+      const telDigits = dialTW(o.phone);
 
       return (
         '<div class="rounded-2xl border-2 border-slate-200 bg-white overflow-hidden">' +
@@ -6864,6 +6890,18 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
 
       const m = document.getElementById('tech-modify-modal');
       m.classList.remove('hidden'); m.classList.add('flex');
+
+      const preview=document.createElement('div');
+      preview.className='sticky bottom-0 bg-amber-100 p-3 rounded-xl font-black';
+      byId('tech-modify-body').append(preview);
+      m.oninput=m.onchange=()=>{
+        try{
+          const val=k=>byId('tm-'+k).value;
+          const next={...techOriginal,model:val('model'),style:val('style'),leg:val('leg'),chairModel:val('chair'),color:val('color'),floorFee:Number(val('floor-fee'))};
+          preview.textContent='修改後總額試算 NT$ '+calculateOrderTotal(next,techOriginal).grandTotal.toLocaleString();
+        }catch(err){preview.textContent=err.message}
+      };
+      m.oninput();
     }
 
     async function saveTechModifiedOrder() {
@@ -6910,6 +6948,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         installTime: document.getElementById('tm-install-time').value,
         installEndTime: document.getElementById('tm-install-end-time').value,
         floorFee: floorPrice,
+        ...(orig.floorFee>0 && floorPrice===0?{floorAddressSuffix:''}:{}),
         oldMachineRecycle: document.getElementById('tm-old-machine-recycle')?.value || orig.oldMachineRecycle || '無',
         missingAccessories: selMissing,
         notes: document.getElementById('tm-notes').value.trim(),
@@ -7169,7 +7208,7 @@ function fieldFilter(a){
  return sets[jobFilter]
 }
 function fieldLink(o){
- return /^[A-Za-z0-9_-]+$/.test(o.photoFileId||'')?'<a target="_blank" rel="noopener noreferrer" href="https://drive.google.com/open?id='+o.photoFileId+'">查看完工照片（限 Drive 授權人員）</a>':''
+ return /^[A-Za-z0-9_-]+$/.test(o.photoFileId||'')?'<a target="_blank" rel="noopener noreferrer" href="https://drive.google.com/open?id='+o.photoFileId+'">查看完工照片（依 Drive 權限）</a>':''
 }
 function fieldControls(o,r){
  const args="'"+escJs(o.id)+"',"+r,assigned=!!o.dispatchedToTechId;
@@ -7363,6 +7402,51 @@ async function fieldReportOrders(q,ym,e){
  }
 }
     // ===== admin.js =====
+
+function dialTW(value){
+  return String(value||'').normalize('NFKC').split(/分機|轉|#|ext\.?|x/i)[0].replace(/\D/g,'').replace(/^886(?=\d{8,9}$)/,'0');
+}
+function bossSelf(o){
+  return /^老闆(?:\(師傅\))?$/.test(String(o.completedByTechName||'').normalize('NFKC').replace(/\s/g,''));
+}
+function clearFloorLabel(input){
+  if(input.value!=='' && Number(input.value)===0)byId('ed-label').value='';
+}
+function adminExtras(o){
+  if(!isAdmin())return '';
+  return '<div class="py-2 text-sm font-bold">派工　'+escapeHtml([o.dispatchedToTechName||'未指定',fieldDate(o)||o.installDate,fieldTime(o)].filter(Boolean).join(' '))+
+    '　'+fieldLink(o)+'<details data-order="'+escapeHtml(o.id)+'" ontoggle="showChanges(this)"><summary class="cursor-pointer">修改紀錄</summary><div></div></details></div>';
+}
+async function showChanges(box){
+  if(!isAdmin()||!box.open||box.dataset.loaded)return;
+  const out=box.lastElementChild,e=epoch;
+  box.dataset.loaded='1';out.textContent='讀取中…';
+  try{
+    const snap=await firestoreDb.collection('mr_mahjong_audit').where('orderId','==',box.dataset.order).limit(20).get(server);
+    if(!currentSession(e))return;
+    out.innerHTML=snap.docs.map(d=>d.data()).sort((a,b)=>b.revision-a.revision).map(x=>'<p class="border-t py-2 break-all">'+escapeHtml(new Date(x.at).toLocaleString('zh-TW')+' · '+x.actor+' · v'+x.revision+'　'+x.changes)+'</p>').join('')||'尚無更新後的修改紀錄';
+  }catch(err){delete box.dataset.loaded;out.textContent='讀取失敗，請重新展開'}
+}
+async function adminRepairs(button){
+  if(!isAdmin()||button.disabled)return;
+  const out=byId('repair-output'),e=epoch,kw=byId('repair-key').value.trim().normalize('NFKC').toUpperCase();
+  button.disabled=true;out.textContent='讀取中…';
+  try{
+    const q=monthQuery(firestoreDb.collection('mr_mahjong_field_repairs'),'date',byId('repair-month').value);
+    let last,html='';
+    do{
+      const snap=await (last?q.startAfter(last):q).limit(100).get(server);
+      if(!currentSession(e))return;
+      for(const doc of snap.docs){
+        const o=doc.data();
+        if(kw&&![o.customerName,o.phone,o.sourceOrderId,doc.id].some(x=>String(x||'').toUpperCase().includes(kw))&&!(/^[+0-9(]/.test(kw)&&dialTW(kw)&&dialTW(o.phone).includes(dialTW(kw))))continue;
+        html+='<div class="border-t py-3">'+escapeHtml([o.date,o.sourceOrderId,o.customerName,o.status==='completed'?'已完修':'待維修',o.dispatchedToTechName||'待派',o.visitDate,o.visitTime,o.issue,o.completedByTechName,o.completedDate].filter(Boolean).join(' · '))+' '+fieldLink(o)+'</div>';
+      }
+      last=snap.size===100?snap.docs.at(-1):null;
+    }while(last);
+    out.innerHTML=html||'無符合紀錄';
+  }catch(err){if(currentSession(e))out.textContent='請確認月份、連線與權限'}finally{button.disabled=false}
+}
     // ==================== 管理員後台渲染與儲存 ====================
     let adminStockTargetTech = 'ajie';
     function setAdminStockTech(key) {
