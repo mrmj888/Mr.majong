@@ -3370,8 +3370,7 @@ async function persistOrdersAndSync(change,original=recordMap.get(change.id),cre
       }
 
       if(!creating){
-        const changes=Object.keys({...original,...row}).filter(k=>!['revision','updatedBy','updatedAt'].includes(k)&&sortedJSON(original[k])!==sortedJSON(row[k]))
-          .map(k=>k+' '+String(JSON.stringify(original[k])??'—').slice(0,120)+' → '+String(JSON.stringify(row[k])??'—').slice(0,120)).join('、');
+        const changes=buildAuditChangesText(original,row);
         tx.set(firestoreDb.collection('mr_mahjong_audit').doc(id+'_'+row.revision%20),
           {orderId:id,uid:row.updatedBy,actor:currentUser.name||row.updatedBy,revision:row.revision,at:row.updatedAt,changes:changes.slice(0,3500)});
       }
@@ -5344,13 +5343,18 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         if(old?.cardHTML===html)return old;
         const tmp=document.createElement('template');tmp.innerHTML=html;
         const card=tmp.content.firstElementChild;card.dataset.card=row.id;card.cardHTML=html;
-        if(old?.querySelector('details')?.open)card.querySelector('details').open=true;
+        if(old?.querySelector('details[data-missing]')?.open){const dm=card.querySelector('details[data-missing]');if(dm)dm.open=true;}
+        if(old?.querySelector('details[data-audit]')?.open){const da=card.querySelector('details[data-audit]');if(da)da.open=true;}
         const prev=old?.querySelector('[id^="adv-pay-"]'),next=card.querySelector('[id^="adv-pay-"]');
         if(prev&&next)next.value=prev.value;
         return card;
       });
       for(const el of [...grid.children])if(!nodes.includes(el))el.remove();
-      nodes.forEach((el,i)=>{if(grid.children[i]!==el)grid.insertBefore(el,grid.children[i]||null);const d=el.querySelector('details');if(d.open)loadChecklist(d)});
+      nodes.forEach((el,i)=>{
+        if(grid.children[i]!==el)grid.insertBefore(el,grid.children[i]||null);
+        const dm=el.querySelector('details[data-missing]');if(dm?.open)loadChecklist(dm);
+        const da=el.querySelector('details[data-audit]');if(da?.open)showChanges(da);
+      });
     }
     let historyScope=null;
     function changePage(n){pageNo+=n;renderOrdersGrid();byId('orders-pages').scrollIntoView({block:'center'})}
@@ -5372,7 +5376,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         }).join('');
       box.innerHTML=checklistHtml;
     }
-    byId('orders-grid').addEventListener('toggle',e=>{if(e.target.matches('details[data-order]'))loadChecklist(e.target)},true);
+    byId('orders-grid').addEventListener('toggle',e=>{if(e.target.matches('details[data-missing]'))loadChecklist(e.target)},true);
 
     async function toggleMissingAccessory(orderId, accName) {
       const o = draftOf(orderId);
@@ -7412,20 +7416,196 @@ function bossSelf(o){
 function clearFloorLabel(input){
   if(input.value!=='' && Number(input.value)===0)byId('ed-label').value='';
 }
+const AUDIT_IGNORED_FIELDS = new Set([
+  'revision', 'updatedBy', 'updatedAt', 'createdAt',
+  'formulaStr', 'quote', 'phoneNormalized', 'requestId', 'paymentRevision',
+  'dateY', 'dateM', 'dateD', 'folderType', 'folderName', 'regionLabel',
+  'techKey', 'tile1', 'tile2', 'previousOrderId', 'previousOrderDate',
+  'dispatchedToTechId', 'completedByTechId', 'visitSlot',
+  'archivedFrom', 'archivedOn', 'warrantyStartDate', 'warrantyYears'
+]);
+const AUDIT_FIELD_LABELS = {
+  id: '訂單編號', date: '建單日期', status: '訂單狀態', orderSource: '訂單來源',
+  customerName: '顧客姓名', phone: '聯絡電話', address: '安裝地址', subRegion: '分區',
+  assignedTech: '負責師傅', model: '機型', color: '主機顏色', style: '款式',
+  leg: '桌腳形式', chairModel: '麻將椅', tiles: '麻將顏色', stdAccessories: '附贈配件',
+  addons: '加購配件', addonQuantities: '加購數量', appliedCombos: '套組優惠',
+  comboDiscount: '套組折抵', shippingFee: '運費', floorFee: '樓層費',
+  floorAddressSuffix: '樓層標示', oldMachineRecycle: '舊機回收', payment: '付款方式',
+  paySurcharge: '刷卡／分期加價', discountAmount: '折扣金額', discountReason: '折扣說明',
+  total: '商品總額', isSpecificTime: '指定時間', installDate: '指定裝機日',
+  timeSlots: '指定時段', installTime: '開始時間', installEndTime: '結束時間',
+  notes: '備註', storeSigner: '開單人員', kinmenNoWarranty: '金門不保固',
+  missingAccessories: '缺件項目', missingAdvanceAmount: '缺件代墊',
+  missingResolvedBy: '補寄處理人', missingResolvedDate: '補寄日期',
+  missingResolvedInfo: '補寄核銷紀錄', isTodayInstall: '當日安裝',
+  todayInstallDate: '當日安裝日期', dispatchedToTechName: '派工師傅',
+  dispatchedByTechName: '派單人', dispatchedDate: '派單日期',
+  visitDate: '排定日期', visitTime: '排定時間', completedDate: '完工日期',
+  completedByTechName: '裝機人員', cancelledDate: '取消日期', warrantyEndDate: '保固到期'
+};
+const AUDIT_MONEY_FIELDS = new Set([
+  'total', 'shippingFee', 'floorFee', 'paySurcharge',
+  'discountAmount', 'comboDiscount', 'missingAdvanceAmount'
+]);
+const AUDIT_BOOL_FIELDS = new Set(['isSpecificTime', 'isTodayInstall', 'kinmenNoWarranty']);
+const AUDIT_KNOWN_KEY_RE = new RegExp('、(?=(?:' + [...AUDIT_IGNORED_FIELDS, ...Object.keys(AUDIT_FIELD_LABELS)].join('|') + ')\\s)');
+
+function formatAuditVal(key, val) {
+  if (AUDIT_MONEY_FIELDS.has(key)) {
+    const n = Number(val);
+    return Number.isFinite(n) ? 'NT$ ' + n.toLocaleString('zh-TW') : 'NT$ 0';
+  }
+  if (key === 'status') return statusLabels[val] || String(val || '無');
+  if (AUDIT_BOOL_FIELDS.has(key) || typeof val === 'boolean') return val ? '是' : '否';
+  if (val == null || val === '') return '無';
+  if (Array.isArray(val)) {
+    const items = val.map(v => String(v ?? '').trim()).filter(Boolean);
+    return items.length ? items.join('、') : '無';
+  }
+  if (typeof val === 'object') {
+    const pairs = Object.entries(val).filter(([, q]) => Number(q) > 0).map(([n, q]) => n + ' ×' + q);
+    return pairs.length ? pairs.join('、') : '無';
+  }
+  const s = String(val).replace(/\s+/g, ' ').trim();
+  if (!s) return '無';
+  return s.length > 80 ? s.slice(0, 80) + '…' : s;
+}
+function buildAuditChangesText(original, row) {
+  const keys = Object.keys({ ...original, ...row }).filter(k =>
+    !AUDIT_IGNORED_FIELDS.has(k) && sortedJSON(original[k]) !== sortedJSON(row[k])
+  );
+  keys.sort((a, b) => (a === 'total') - (b === 'total'));
+  const lines = [];
+  let addonsHandled = false;
+  for (const k of keys) {
+    if (k === 'addons' || k === 'addonQuantities') {
+      if (addonsHandled) continue;
+      addonsHandled = true;
+      const before = formatOrderAddonsDisplay(original) || '無';
+      const after = formatOrderAddonsDisplay(row) || '無';
+      if (before !== after) lines.push('加購配件：' + before + ' → ' + after);
+      continue;
+    }
+    const label = AUDIT_FIELD_LABELS[k] || k;
+    const before = formatAuditVal(k, original[k]);
+    const after = formatAuditVal(k, row[k]);
+    if (before !== after) lines.push(label + '：' + before + ' → ' + after);
+  }
+  return (lines.length ? lines.join('\n') : '更新訂單資料').slice(0, 1500);
+}
+function parseAuditTokenVal(rawStr) {
+  const s = String(rawStr ?? '').trim();
+  if (!s || s === '—' || s === 'undefined' || s === 'null') return '';
+  try { return JSON.parse(s); } catch (e) {
+    return s.replace(/^"/, '').replace(/"$/, '');
+  }
+}
+function parseAuditChanges(raw) {
+  const text = String(raw || '').trim();
+  if (!text) return [];
+  const byLine = text.split('\n').map(s => s.trim()).filter(Boolean);
+  const looksNew = byLine.every(line => /^[^a-zA-Z\s][^：]*：.+ → .+$/.test(line) || line === '更新訂單資料');
+  if (looksNew) {
+    return byLine.map(line => {
+      const m = line.match(/^([^：]+)：(.*) → (.*)$/);
+      return m ? { label: m[1].trim(), from: m[2].trim(), to: m[3].trim() } : { text: line };
+    });
+  }
+  const parts = text.split(AUDIT_KNOWN_KEY_RE);
+  const items = [];
+  for (const part of parts) {
+    const m = part.match(/^([a-z][a-zA-Z0-9_]*)\s+([\s\S]*?)\s+→\s+([\s\S]*)$/);
+    if (!m) {
+      if (part.trim()) items.push({ text: part.trim() });
+      continue;
+    }
+    const [, key, rawOld, rawNew] = m;
+    if (AUDIT_IGNORED_FIELDS.has(key)) continue;
+    const label = AUDIT_FIELD_LABELS[key] || key;
+    const from = formatAuditVal(key, parseAuditTokenVal(rawOld));
+    const to = formatAuditVal(key, parseAuditTokenVal(rawNew));
+    if (from === to) continue;
+    items.push({ key, label, from, to });
+  }
+  items.sort((a, b) => (a.key === 'total') - (b.key === 'total'));
+  return items.length ? items : [{ text: '更新訂單資料' }];
+}
+function formatAuditTime(ts) {
+  const n = Number(ts);
+  if (!Number.isFinite(n)) return '';
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hour12: false
+    }).formatToParts(new Date(n));
+    const v = t => parts.find(p => p.type === t)?.value || '';
+    const hh = v('hour') === '24' ? '00' : v('hour');
+    return v('year') + '/' + v('month') + '/' + v('day') + ' ' + hh + ':' + v('minute');
+  } catch (e) {
+    return new Date(n).toLocaleString('zh-TW');
+  }
+}
+function renderAuditEntry(x) {
+  const items = parseAuditChanges(x.changes);
+  const rowsHtml = items.map(it => {
+    if (it.text) {
+      return '<div class="text-slate-600 font-bold">' + escapeHtml(it.text) + '</div>';
+    }
+    return '<div class="flex flex-wrap items-baseline gap-1">' +
+      '<span class="font-black text-slate-700">' + escapeHtml(it.label) + '：</span>' +
+      '<span class="text-slate-400 line-through">' + escapeHtml(it.from) + '</span>' +
+      '<span class="text-slate-400">→</span>' +
+      '<span class="font-black text-emerald-700">' + escapeHtml(it.to) + '</span>' +
+    '</div>';
+  }).join('');
+  return (
+    '<div class="bg-white rounded-lg border border-slate-200 p-2.5 space-y-1.5">' +
+      '<div class="flex flex-wrap items-center justify-between gap-1 text-[11px] border-b border-slate-100 pb-1">' +
+        '<span class="font-black text-[#0F2B5B]">👤 ' + escapeHtml(x.actor || '操作人員') + '</span>' +
+        '<span class="font-bold text-slate-500">' + escapeHtml(formatAuditTime(x.at)) + '</span>' +
+      '</div>' +
+      '<div class="space-y-1 text-xs leading-snug" style="overflow-wrap:anywhere;word-break:normal">' +
+        rowsHtml +
+      '</div>' +
+    '</div>'
+  );
+}
 function adminExtras(o){
   if(!isAdmin())return '';
-  return '<div class="py-2 text-sm font-bold">派工　'+escapeHtml([o.dispatchedToTechName||'未指定',fieldDate(o)||o.installDate,fieldTime(o)].filter(Boolean).join(' '))+
-    '　'+fieldLink(o)+'<details data-order="'+escapeHtml(o.id)+'" ontoggle="showChanges(this)"><summary class="cursor-pointer">修改紀錄</summary><div></div></details></div>';
+  const who = o.dispatchedToTechName || '尚未派工';
+  const when = [fieldDate(o)||o.installDate, fieldTime(o)].filter(Boolean).join(' ');
+  const photo = fieldLink(o);
+  const rev = Number(o.revision || 0);
+  return (
+    '<div class="space-y-2">' +
+      '<div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-600">' +
+        '<span>🚚 派工：<strong class="text-slate-800">' + escapeHtml(who) + '</strong>' + (when ? ' · ' + escapeHtml(when) : '') + '</span>' +
+        (photo ? '<span class="shrink-0">' + photo.replace('<a ', '<a class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-black hover:bg-sky-200" ') + '</span>' : '') +
+      '</div>' +
+      '<details data-audit="1" data-order="'+escapeHtml(o.id)+'" data-rev="'+rev+'" ontoggle="showChanges(this)" class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">' +
+        '<summary class="text-xs font-black text-slate-700 cursor-pointer select-none">📝 修改紀錄</summary>' +
+        '<div class="mt-2 space-y-2"></div>' +
+      '</details>' +
+    '</div>'
+  );
 }
 async function showChanges(box){
-  if(!isAdmin()||!box.open||box.dataset.loaded)return;
+  if(!isAdmin()||!box.open)return;
+  const rev = String(box.dataset.rev || '');
+  if(box.dataset.loaded === rev && box.dataset.loaded !== '')return;
   const out=box.lastElementChild,e=epoch;
-  box.dataset.loaded='1';out.textContent='讀取中…';
+  box.dataset.loaded=rev;
+  out.innerHTML='<div class="text-xs font-bold text-slate-400 py-1">讀取修改紀錄中…</div>';
   try{
     const snap=await firestoreDb.collection('mr_mahjong_audit').where('orderId','==',box.dataset.order).limit(20).get(server);
     if(!currentSession(e))return;
-    out.innerHTML=snap.docs.map(d=>d.data()).sort((a,b)=>b.revision-a.revision).map(x=>'<p class="border-t py-2 break-all">'+escapeHtml(new Date(x.at).toLocaleString('zh-TW')+' · '+x.actor+' · v'+x.revision+'　'+x.changes)+'</p>').join('')||'尚無更新後的修改紀錄';
-  }catch(err){delete box.dataset.loaded;out.textContent='讀取失敗，請重新展開'}
+    const rows=snap.docs.map(d=>d.data()).sort((a,b)=>(b.revision-a.revision)||(b.at-a.at));
+    out.innerHTML=rows.length ? rows.map(renderAuditEntry).join('') : '<div class="text-xs font-bold text-slate-400 py-1">尚無修改紀錄</div>';
+  }catch(err){
+    delete box.dataset.loaded;
+    out.innerHTML='<div class="text-xs font-bold text-rose-600 py-1">讀取失敗，請關閉後重新展開</div>';
+  }
 }
 async function adminRepairs(button){
   if(!isAdmin()||button.disabled)return;
