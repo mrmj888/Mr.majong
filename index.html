@@ -1122,15 +1122,16 @@
           </div>
 
           <div class="pt-3 border-t border-slate-200 space-y-3">
-            <h3 class="text-base font-black text-[#0F2B5B]">📊 門市業務員業績統計（依店家簽名人員，本月單／跨月單分開計算）</h3>
+            <h3 class="text-base font-black text-[#0F2B5B]">📊 門市業務員業績統計</h3>
             <div class="overflow-x-auto border border-slate-200 rounded-xl">
               <table class="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
                   <tr class="bg-[#0F2B5B] text-white">
-                    <th class="py-2.5 px-3 font-black">開單業務員</th>
-                    <th class="py-2.5 px-3 font-black text-center text-[#FFC800]">本月單台數</th>
-                    <th class="py-2.5 px-3 font-black text-center text-sky-300">跨月單台數</th>
-                    <th class="py-2.5 px-3 font-black text-right">合計總業績</th>
+                    <th class="py-2.5 px-3 font-black whitespace-nowrap">開單業務員</th>
+                    <th class="py-2.5 px-3 font-black text-center text-emerald-300 whitespace-nowrap">總填單數</th>
+                    <th class="py-2.5 px-3 font-black text-center text-[#FFC800] whitespace-nowrap">本月已裝台數</th>
+                    <th class="py-2.5 px-3 font-black text-center text-sky-300 whitespace-nowrap">跨月已裝台數</th>
+                    <th class="py-2.5 px-3 font-black text-right whitespace-nowrap">合計</th>
                   </tr>
                 </thead>
                 <tbody id="sales-performance-tbody" class="divide-y divide-slate-200 bg-white"></tbody>
@@ -6342,14 +6343,22 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
 
       renderMissingAdvanceReconciliation(targetMonth);
 
-      const adminNamesFromDir = authorizedUsersDirectory.filter(a => a.role !== 'tech').map(a => a.name);
-      const signerNames = Array.from(new Set([...adminNamesFromDir, ...completedMonthOrders.map(o => o.storeSigner).filter(Boolean)]));
+      const createdMonthOrders = monthRows.filter(o => o.status !== 'cancelled' && (o.date || '').startsWith(targetMonth));
 
+      const adminNamesFromDir = authorizedUsersDirectory.filter(a => a.role !== 'tech').map(a => a.name);
+      const signerNames = Array.from(new Set([
+        ...adminNamesFromDir,
+        ...createdMonthOrders.map(o => o.storeSigner).filter(Boolean),
+        ...completedMonthOrders.map(o => o.storeSigner).filter(Boolean)
+      ]));
+
+      let grandCreatedCount = 0;
       let grandCurUnits = 0;
       let grandCrossUnits = 0;
       let grandSalesRevenue = 0;
 
       const salesRowsHtml = signerNames.map(sName => {
+        const myCreatedCount = createdMonthOrders.filter(o => o.storeSigner === sName).length;
         const myOrders = completedMonthOrders.filter(o => o.storeSigner === sName);
         const curList = myOrders.filter(o => getDynamicFolderInfo(o, targetMonth, true).folderType === 'current');
         const crossList = myOrders.filter(o => getDynamicFolderInfo(o, targetMonth, true).folderType === 'cross');
@@ -6357,16 +6366,18 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         const crossRev = crossList.reduce((s, o) => s + Number(o.total || 0), 0);
         const personTotalRev = curRev + crossRev;
 
+        grandCreatedCount += myCreatedCount;
         grandCurUnits += curList.length;
         grandCrossUnits += crossList.length;
         grandSalesRevenue += personTotalRev;
 
         return (
           '<tr class="hover:bg-slate-50">' +
-            '<td class="py-2.5 px-3 font-black text-[#0F2B5B]">' + escapeHtml(sName) + '</td>' +
-            '<td class="py-2.5 px-3 text-center font-black text-amber-700">' + curList.length + ' 台</td>' +
-            '<td class="py-2.5 px-3 text-center font-black text-indigo-700">' + crossList.length + ' 台</td>' +
-            '<td class="py-2.5 px-3 text-right font-black text-slate-900">NT$ ' + personTotalRev.toLocaleString() + '</td>' +
+            '<td class="py-2.5 px-3 font-black text-[#0F2B5B] whitespace-nowrap">' + escapeHtml(sName) + '</td>' +
+            '<td class="py-2.5 px-3 text-center font-black text-emerald-700 whitespace-nowrap">' + myCreatedCount + ' 單</td>' +
+            '<td class="py-2.5 px-3 text-center font-black text-amber-700 whitespace-nowrap">' + curList.length + ' 台</td>' +
+            '<td class="py-2.5 px-3 text-center font-black text-indigo-700 whitespace-nowrap">' + crossList.length + ' 台</td>' +
+            '<td class="py-2.5 px-3 text-right font-black text-slate-900 whitespace-nowrap">NT$ ' + personTotalRev.toLocaleString() + '</td>' +
           '</tr>'
         );
       }).join('');
@@ -6374,17 +6385,17 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       const totalUnitsAllSales = grandCurUnits + grandCrossUnits;
       const salesSummaryFooterRow =
         '<tr class="bg-amber-50 border-t-2 border-[#0F2B5B] font-black">' +
-          '<td class="py-3 px-3 text-[#0F2B5B]">所有業務員總業績統計（共 ' + totalUnitsAllSales + ' 台）</td>' +
-          '<td class="py-3 px-3 text-center text-amber-800">' + grandCurUnits + ' 台</td>' +
-          '<td class="py-3 px-3 text-center text-indigo-800">' + grandCrossUnits + ' 台</td>' +
-          '<td class="py-3 px-3 text-right text-base text-[#0F2B5B] bg-[#FFC800]/40">NT$ ' + grandSalesRevenue.toLocaleString() + '</td>' +
+          '<td class="py-3 px-3 text-[#0F2B5B] whitespace-nowrap">合計（已裝 ' + totalUnitsAllSales + ' 台）</td>' +
+          '<td class="py-3 px-3 text-center text-emerald-800 whitespace-nowrap">' + grandCreatedCount + ' 單</td>' +
+          '<td class="py-3 px-3 text-center text-amber-800 whitespace-nowrap">' + grandCurUnits + ' 台</td>' +
+          '<td class="py-3 px-3 text-center text-indigo-800 whitespace-nowrap">' + grandCrossUnits + ' 台</td>' +
+          '<td class="py-3 px-3 text-right text-base text-[#0F2B5B] bg-[#FFC800]/40 whitespace-nowrap">NT$ ' + grandSalesRevenue.toLocaleString() + '</td>' +
         '</tr>';
 
       document.getElementById('sales-performance-tbody').innerHTML =
-        (salesRowsHtml || '<tr><td colspan="4" class="py-6 text-center text-slate-400 font-bold">此月份尚無已完工的業務員業績紀錄</td></tr>') +
+        (salesRowsHtml || '<tr><td colspan="5" class="py-6 text-center text-slate-400 font-bold">此月份尚無業務員填單或業績紀錄</td></tr>') +
         salesSummaryFooterRow;
 
-      const createdMonthOrders = monthRows.filter(o => o.status !== 'cancelled' && (o.date || '').startsWith(targetMonth));
       const countByDateMap = {};
       createdMonthOrders.forEach(o => {
         const d = o.date || '';
