@@ -16,10 +16,10 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <!-- Firebase Compat SDK (含 Auth 與 Firestore) -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <!-- Firebase Compat SDK 10.14.1 (含 Auth 與 Firestore，附 SRI 防竄改驗證) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -187,14 +187,12 @@
 #aj-nav[hidden],#view-tech [hidden]{display:none!important}
 #aj-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;width:100%;max-width:660px;margin:auto}
 .aj-ico{display:inline-block;width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-#aj-nav button,#aj-shortcut,.aj-primary,.aj-search,.aj-line,.aj-card p,.aj-month-row button,#aj-pages{display:flex;align-items:center;gap:7px}
+#aj-nav button,.aj-primary,.aj-search,.aj-line,.aj-card p,.aj-month-row button,#aj-pages{display:flex;align-items:center;gap:7px}
 #aj-nav button{justify-content:center;min-height:43px;font-weight:800;color:#e2ebfc;font-size:15px;border-radius:12px}
 #aj-nav button[aria-current=page]{background:#ffc800;color:#0f2b5b}
 #aj-jobs-count{font:700 11px/19px system-ui;color:#fff;background:#34527c;padding:0 6px;border-radius:18px}
 #aj-nav button[aria-current=page] #aj-jobs-count{background:#0f2b5b;color:#ffc800}
-#aj-shortcut{width:100%;padding:13px 16px;gap:10px;border-radius:13px;background:#eaf1fc;border:1px solid #b9ccea;font-size:15px;font-weight:800;color:#123e7d}
-#aj-shortcut svg:last-child{margin-left:auto}
-#view-tech:has(#aj-shortcut[hidden]) #aj-jobs{display:contents}
+#view-tech #aj-jobs{display:contents}
 #view-tech>.aj-section{max-width:900px;margin:0 auto;color:#112d58}
 #view-tech>#aj-bill{max-width:600px}
 .aj-panel,#aj-stock-host>div,.aj-empty{background:white;border:1px solid #dbe3ef;border-radius:18px;box-shadow:0 2px 5px #102b5907;padding:18px;min-width:0}
@@ -461,7 +459,11 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button type="button" onclick="openChangePasswordModal()" title="修改自己的登入密碼"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-black bg-white/15 hover:bg-white/10 text-white border border-white/10 transition whitespace-nowrap shrink-0">
+            🔑 改密碼
+          </button>
           <button type="button" onclick="logoutSystem()" title="登出並清除此裝置的登入憑證"
             class="px-3 py-1.5 rounded-xl text-xs font-black bg-rose-600/90 hover:bg-rose-600 text-white transition whitespace-nowrap shrink-0">
             安全登出
@@ -972,7 +974,11 @@
             <button type="button" id="filter-tab-all" onclick="setOrderStatusFilter('all')"
               class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-[#0F2B5B] text-white transition">
               全部訂單（<span id="admin-total">0</span>）</button>
-            <button type="button" id="filter-tab-pending" onclick="setOrderStatusFilter('pending')" class="px-3.5 py-2 rounded-xl text-sm font-black bg-slate-100">⏳ 待安裝（<span id="count-all-orders">0</span>）
+            <button type="button" id="filter-tab-pending" onclick="setOrderStatusFilter('pending')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-slate-200 transition">⏳ 待安裝（<span id="count-all-orders">0</span>）
+            </button>
+            <button type="button" id="filter-tab-unassigned" onclick="setOrderStatusFilter('unassigned')"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-amber-50 transition">
+              📌 尚未派工 (<span id="count-unassigned-orders">0</span>)
             </button>
             <button type="button" id="filter-tab-completed" onclick="setOrderStatusFilter('completed')"
               class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-emerald-50 transition">
@@ -1001,6 +1007,10 @@
             <button type="button" id="filter-tab-aqi" onclick="setOrderStatusFilter('aqi')"
               class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-amber-50 transition">
               🚚 阿齊（中／宜／指定區） (<span id="count-aqi-orders">0</span>)
+            </button>
+            <button type="button" id="filter-tab-boss" onclick="setOrderStatusFilter('boss')"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-amber-50 transition">
+              👑 老闆 (<span id="count-boss-orders">0</span>)
             </button>
             <button type="button" id="filter-tab-current" onclick="setOrderStatusFilter('current')"
               class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-amber-50 transition">
@@ -1053,12 +1063,21 @@
             </div>
           </details>
           <details id="archive-box" ontoggle="showArchives()" class="text-xs font-bold text-slate-600"><summary class="cursor-pointer py-1">封存區 · 查看與還原</summary><div id="archive-list"></div></details>
+          <details id="repair-box" ontoggle="if(this.open&&!byId('repair-month').value)byId('repair-month').value=todayISO().slice(0,7)" class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2">
+            <summary class="text-xs sm:text-sm font-black text-[#0F2B5B] cursor-pointer select-none">🔧 保固維修紀錄查詢</summary>
+            <div class="flex flex-wrap items-center gap-2 pt-2">
+              <label class="inline-flex items-center gap-1.5 text-xs font-black text-slate-700">建單月份
+                <input type="month" id="repair-month" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white" />
+              </label>
+              <input id="repair-key" type="text" placeholder="姓名、電話或原單號（選填）"
+                onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();adminRepairs(byId('repair-find-btn'));}"
+                class="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white focus:border-[#0F2B5B] outline-none" />
+              <button id="repair-find-btn" type="button" onclick="adminRepairs(this)"
+                class="px-3.5 py-1.5 rounded-xl text-xs font-black bg-[#0F2B5B] text-[#FFC800] hover:opacity-95 transition whitespace-nowrap">🔍 查詢維修</button>
+            </div>
+            <div id="repair-output" aria-live="polite" class="space-y-2"></div>
+          </details>
           <div id="orders-pages" class="flex items-center justify-between gap-2 text-xs font-bold text-slate-600"></div>
-          <details class="rounded-xl bg-white p-4"><summary class="font-black cursor-pointer">保固維修查詢</summary>
-            <label>建單月份 <input type="month" id="repair-month"></label>
-            <input class="border p-2" id="repair-key" placeholder="姓名、電話或原單號">
-            <button class="action-small" type="button" onclick="adminRepairs(this)">查詢維修</button>
-            <div id="repair-output" aria-live="polite"></div></details>
         </div>
 
         <div id="orders-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
@@ -1069,7 +1088,7 @@
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
             <div>
-              <h2 class="text-lg sm:text-xl font-black text-[#0F2B5B]">💰 師傅現金結算與業務員業績報表（本月單／跨月單分開計算）</h2>
+              <h2 class="text-lg sm:text-xl font-black text-[#0F2B5B]">💰 師傅現金結算與業績報表</h2>
               <p class="text-xs text-slate-500 mt-0.5">已完工訂單依現金、刷卡、分期和銀行轉帳分別加總。師傅代收現金另列。</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -1140,7 +1159,7 @@
           </div>
 
           <div class="pt-3 border-t border-slate-200 space-y-3">
-            <h3 class="text-base font-black text-[#0F2B5B]">📊 每日建檔單數（依建單日期統計本月單／跨月單建檔單數）</h3>
+            <h3 class="text-base font-black text-[#0F2B5B]">📊 每日建檔單數</h3>
             <div class="overflow-x-auto border border-slate-200 rounded-xl">
               <table class="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
@@ -1159,7 +1178,7 @@
           <div class="pt-3 border-t border-slate-200 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 class="text-base font-black text-[#0F2B5B]">📅 每日安裝單量與現金明細（點擊可展開當日各區裝機客人明細）</h3>
+                <h3 class="text-base font-black text-[#0F2B5B]">📅 每日安裝單量與現金明細</h3>
                 <p class="text-xs text-slate-500">點擊任意日期列或「🔍 查看當日明細」，立即展開當天裝了哪幾位客人、分區與現金／入帳區分</p>
               </div>
               <select id="settlement-tech-select" onchange="renderSettlementAndSalesView()"
@@ -1204,25 +1223,6 @@
 
       <!-- ==================== TAB 4：管理員後台 ==================== -->
       <section id="view-admin" class="hidden space-y-3.5">
-        <div class="bg-white rounded-2xl border-2 border-emerald-500 shadow-sm p-3.5 sm:px-6 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div class="text-sm sm:text-base font-black text-[#0F2B5B]">📊 師傅對帳結算表匯出（含 1～15 號 / 16～月底區間）</div>
-            <div class="text-xs text-slate-500">配件合併桌燈與椅子。刷卡、轉帳與分期扣除全額，另列各付款方式小計。</div>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="admin-recon-period-select"
-              class="px-3 py-2 rounded-xl border-2 border-[#0F2B5B] font-black text-xs sm:text-sm text-[#0F2B5B] bg-white">
-              <option value="ALL">本月全部（1日～月底）</option>
-              <option value="H1">上半月（1號～15號）</option>
-              <option value="H2">下半月（16號～月底）</option>
-            </select>
-            <button type="button" onclick="exportTechReconciliationExcel('admin_backend')"
-              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow transition">
-              📥 匯出對帳 Excel 表
-            </button>
-          </div>
-        </div>
-
         <!-- 每日公告發布 -->
         <details open class="bg-amber-50 rounded-2xl border border-amber-300 shadow-sm overflow-hidden">
           <summary class="p-4 sm:px-6 cursor-pointer select-none flex items-center justify-between gap-2 list-none">
@@ -1371,6 +1371,7 @@
                     <th class="py-2 px-3 font-black">系統權限</th>
                     <th class="py-2 px-3 font-black">派工路線 / 等級</th>
                     <th class="py-2 px-3 font-black">LINE 綁定狀態</th>
+                    <th class="py-2 px-3 font-black">操作</th>
                   </tr>
                 </thead>
                 <tbody id="accounts-table-tbody" class="divide-y divide-slate-200 bg-white"></tbody>
@@ -1459,7 +1460,7 @@
       <section id="view-tech" class="hidden space-y-5">
 
         <section hidden id="aj-calendar" class="fv"></section><section hidden id="aj-repair" class="fv"></section><div id="aj-jobs" class="space-y-5">
-          <div id="fv-filters" class="fv"></div><button id="aj-shortcut" type="button" hidden onclick="openAjiePage('history')"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-clock"/></svg>查詢以前訂單<svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-forward"/></svg></button>
+          <div id="fv-filters" class="fv"></div>
         <div id="tech-south-5-alert"  class="hidden bg-gradient-to-r from-rose-600 via-red-600 to-rose-600 text-white rounded-2xl p-4 sm:p-5 shadow-xl border-2 border-[#FFC800] animate-pulse">
           <div class="flex items-center gap-3">
             <span class="text-3xl">🎉</span>
@@ -1689,6 +1690,38 @@
     </div>
   </div>
 
+  <!-- ==================== 6. 修改個人密碼 Modal ==================== -->
+  <div id="change-password-modal" class="fixed inset-0 bg-slate-900/75 z-[9600] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full border-2 border-[#0F2B5B] shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 bg-[#0F2B5B] text-white flex items-center justify-between">
+        <span class="font-black text-base text-[#FFC800]">🔑 修改自己的登入密碼</span>
+        <button type="button" onclick="closeModal('change-password-modal')" class="text-slate-300 hover:text-white text-xl font-black px-2">&times;</button>
+      </div>
+      <form onsubmit="submitChangePassword(event)" class="p-5 space-y-3 text-sm">
+        <div>
+          <label for="cp-old-pass" class="block text-xs font-black text-slate-700 mb-1">目前密碼</label>
+          <input id="cp-old-pass" type="password" required autocomplete="current-password" placeholder="請輸入現在使用的密碼"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white" />
+        </div>
+        <div>
+          <label for="cp-new-pass" class="block text-xs font-black text-slate-700 mb-1">新密碼（至少 8 碼，需含英文與數字）</label>
+          <input id="cp-new-pass" type="password" required autocomplete="new-password" placeholder="例如：ab123456"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white" />
+        </div>
+        <div>
+          <label for="cp-confirm-pass" class="block text-xs font-black text-slate-700 mb-1">再輸入一次新密碼</label>
+          <input id="cp-confirm-pass" type="password" required autocomplete="new-password" placeholder="請再輸入一次新密碼"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white" />
+        </div>
+        <p id="cp-error" role="alert" class="text-xs font-black text-rose-600 hidden"></p>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('change-password-modal')" class="px-4 py-2 rounded-xl font-bold text-slate-600 bg-slate-200">取消</button>
+          <button id="cp-submit-btn" type="submit" class="px-5 py-2 rounded-xl font-black bg-[#0F2B5B] text-[#FFC800]">確認修改密碼</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     // ===== settings.js =====
     // ==================== 核心 Firebase 設定（無任何硬編碼密碼） ====================
@@ -1722,14 +1755,6 @@
 
     const KEYS = {
       ORDERS: 'mrmj_orders_v13',
-      CATALOG: 'mrmj_catalog_v13',
-      TECH_TILES: 'mrmj_tech_tiles_v13',
-      CARD_FEE: 'mrmj_card_fee_v13',
-      INST_FEE: 'mrmj_inst_fee_v13',
-      COMBOS: 'mrmj_combos_v13',
-      ANNOUNCEMENT: 'mrmj_announcement_v13',
-      GDRIVE_URL: 'mrmj_gdrive_url_v13',
-      GDRIVE_MODE: 'mrmj_gdrive_mode_v13',
       GDRIVE_TOKEN: 'mrmj_gdrive_token_v13'
     };
 
@@ -1810,7 +1835,6 @@
       '鋼化玻璃桌板', '麻將專用收納袋', '連莊骰一顆', '籌碼一套'
     ];
 
-    const KEYS_STD_ACC = 'mrmj_std_acc_v13';
     let stdAccessoriesList = [...DEFAULT_STD_ACCESSORIES];
 
     function getAllKnownStdAccessories(orderObj) {
@@ -2161,7 +2185,7 @@ function newRequestId(){return Array.from(crypto.getRandomValues(new Uint8Array(
         .replace(/'/g, '&#39;');
     }
 
-    // ==================== 鈴聲通知（Web Audio API 內建音效，免外部音檔） ====================
+    // ==================== 提示訊息與確認視窗 ====================
     function showToast(msg) {
       const box = document.getElementById('toast-box');
       const txt = document.getElementById('toast-msg');
@@ -3116,7 +3140,8 @@ function clearSession(){
   metaOriginal={};gdriveWebhookUrl='';safeStorage.removeItem(KEYS.ORDERS);safeStorage.removeItem(KEYS.GDRIVE_TOKEN);
   byId('app-shell').classList.add('hidden');byId('app-shell').classList.remove('flex');byId('login-screen').classList.remove('hidden');
   for(const dialog of document.querySelectorAll('[id$="-modal"]'))closeModal(dialog.id);
-  for(const id of ['order-search-input','tech-order-search-input','login-password','subtech-name','subtech-account','subtech-pass','subtech-uid','login-username','paste-template-input'])if(byId(id))byId(id).value='';
+  for(const id of ['order-search-input','tech-order-search-input','login-password','subtech-name','subtech-account','subtech-pass','subtech-uid','login-username','paste-template-input','cp-old-pass','cp-new-pass','cp-confirm-pass'])if(byId(id))byId(id).value='';
+  if(byId('cp-error')){byId('cp-error').textContent='';byId('cp-error').classList.add('hidden');}
   for(const id of ['orders-grid','orders-pages','edit-order-body','tech-modify-body','preview-modal-canvas-holder','drilldown-orders-list','tech-today-orders-list','tech-regional-orders-container','missing-advance-reconciliation-tbody','daily-settlement-tbody','sales-performance-tbody','tech-cross-10days-list','paste-template-result'])if(byId(id))byId(id).replaceChildren();
   byId('confirm-modal-ok-btn').onclick=null;
   for(const id of ['preview-modal-img-btn','preview-modal-pdf-btn'])byId(id).onclick=null;
@@ -3128,6 +3153,7 @@ function clearSession(){
   byId('daily-drilldown-panel')?.classList.add('hidden');
   byId('photo-save-modal')?.querySelector('img')?.removeAttribute('src');
   byId('archive-list').replaceChildren();byId('archive-box').open=false;
+  if(byId('repair-box'))byId('repair-box').open=false;
   window.__editModalTiles=[];lastCanvas=null;currentPhotoSaveData={};historyScope=null;applyMetaSnapshotData(clone(defaultSettings));
   resetOrderForm();
 }
@@ -5120,12 +5146,14 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       pageNo=1; historyScope=null;
       const tabConfigs = [
         { id: 'filter-tab-all', key: 'all', activeCls: 'bg-[#0F2B5B] text-white' },
-        { id: 'filter-tab-pending', key:'pending',activeCls:'bg-[#0F2B5B] text-white' },
+        { id: 'filter-tab-pending', key: 'pending', activeCls: 'bg-[#0F2B5B] text-white' },
+        { id: 'filter-tab-unassigned', key: 'unassigned', activeCls: 'bg-amber-600 text-white' },
         { id: 'filter-tab-completed', key: 'completed', activeCls: 'bg-emerald-600 text-white' },
         { id: 'filter-tab-missing', key: 'missing', activeCls: 'bg-rose-600 text-white' },
         { id: 'filter-tab-ajie_north', key: 'ajie_north', activeCls: 'bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]' },
         { id: 'filter-tab-ajie_south', key: 'ajie_south', activeCls: 'bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]' },
         { id: 'filter-tab-aqi', key: 'aqi', activeCls: 'bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]' },
+        { id: 'filter-tab-boss', key: 'boss', activeCls: 'bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]' },
         { id: 'filter-tab-current', key: 'current', activeCls: 'bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]' },
         { id: 'filter-tab-cross', key: 'cross', activeCls: 'bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]' },
         { id: 'filter-tab-cancelled', key: 'cancelled', activeCls: 'bg-slate-700 text-white' }
@@ -5196,6 +5224,23 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       }
     }
 
+    function formatWarrantyBadge(o) {
+      if (o.kinmenNoWarranty || !o.warrantyEndDate || !realDate(o.warrantyEndDate)) return '';
+      const endMs = Date.parse(o.warrantyEndDate + 'T00:00:00Z');
+      const nowMs = Date.parse(todayISO() + 'T00:00:00Z');
+      const daysLeft = Math.round((endMs - nowMs) / 86400000);
+      if (daysLeft < 0) {
+        return '<span class="px-2 py-0.5 rounded border text-[11px] font-black bg-slate-100 text-slate-600 border-slate-300">🛡️ 已過保（' + escapeHtml(o.warrantyEndDate) + '）</span>';
+      }
+      if (daysLeft === 0) {
+        return '<span class="px-2 py-0.5 rounded border text-[11px] font-black bg-amber-100 text-amber-900 border-amber-400">🛡️ 保固今天到期（' + escapeHtml(o.warrantyEndDate) + '）</span>';
+      }
+      if (daysLeft <= 30) {
+        return '<span class="px-2 py-0.5 rounded border text-[11px] font-black bg-amber-100 text-amber-900 border-amber-400">🛡️ 即將過保・剩 ' + daysLeft + ' 天（至 ' + escapeHtml(o.warrantyEndDate) + '）</span>';
+      }
+      return '<span class="px-2 py-0.5 rounded border text-[11px] font-black bg-teal-50 text-teal-800 border-teal-300">🛡️ 保固中・剩 ' + daysLeft + ' 天（至 ' + escapeHtml(o.warrantyEndDate) + '）</span>';
+    }
+
     function renderOrdersGrid() {
       const pendingOrders = orders.filter(o => o.status === 'pending');
       document.getElementById('nav-order-count').textContent = pendingOrders.length;
@@ -5222,12 +5267,14 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       const basePending=baseAll.filter(o=>o.status==='pending');
       byId('admin-total').textContent=visible.length;
       byId('count-all-orders').textContent=basePending.length;
+      if (byId('count-unassigned-orders')) byId('count-unassigned-orders').textContent=basePending.filter(o=>!String(o.dispatchedToTechId||'').trim()).length;
       byId('count-completed-orders').textContent=visible.filter(o=>o.status==='completed').length;
       if (byId('count-cancelled-orders')) byId('count-cancelled-orders').textContent=visible.filter(o=>o.status==='cancelled').length;
       byId('count-missing-orders').textContent=baseAll.filter(o=>o.status!=='cancelled'&&Array.isArray(o.missingAccessories)&&o.missingAccessories.length>0).length;
       byId('count-ajie-north-orders').textContent=basePending.filter(o=>o.techKey==='ajie'&&o.subRegion==='北區').length;
       byId('count-ajie-south-orders').textContent=basePending.filter(o=>o.techKey==='ajie'&&o.subRegion==='南區').length;
       byId('count-aqi-orders').textContent=basePending.filter(o=>o.techKey==='aqi').length;
+      if (byId('count-boss-orders')) byId('count-boss-orders').textContent=basePending.filter(o=>o.techKey==='boss').length;
       byId('count-current-orders').textContent=basePending.filter(o=>getDynamicFolderInfo(o).folderType==='current').length;
       byId('count-cross-orders').textContent=basePending.filter(o=>getDynamicFolderInfo(o).folderType==='cross').length;
       byId('admin-query-note').textContent=kw?'查詢結果「'+adminTerm+'」 · 完整姓名、電話或單號跨月搜尋':historyScope?'指定歷史資料':pool===orders?'待安裝及原有分類不限近 30 天':adminLoading?'讀取近 30 天…':adminPeriod===today?'近 30 天 · 按查詢跨月搜尋，待安裝分頁含更早未裝單':'近 30 天資料未完整載入';
@@ -5237,12 +5284,14 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         const isCompleted = o.status === 'completed';
         const isCancelled = o.status === 'cancelled';
         if(currentStatusFilter==='pending'&&o.status!=='pending')return false;
+        if(currentStatusFilter==='unassigned'&&(o.status!=='pending'||!!String(o.dispatchedToTechId||'').trim()))return false;
         if (currentStatusFilter === 'completed' && !isCompleted) return false;
         if (currentStatusFilter === 'cancelled' && !isCancelled) return false;
         if (currentStatusFilter === 'missing' && (isCancelled || !hasMissing)) return false;
         if (currentStatusFilter === 'ajie_north' && (isCompleted || isCancelled || !(o.techKey === 'ajie' && o.subRegion === '北區'))) return false;
         if (currentStatusFilter === 'ajie_south' && (isCompleted || isCancelled || !(o.techKey === 'ajie' && o.subRegion === '南區'))) return false;
         if (currentStatusFilter === 'aqi' && (isCompleted || isCancelled || o.techKey !== 'aqi')) return false;
+        if (currentStatusFilter === 'boss' && (isCompleted || isCancelled || o.techKey !== 'boss')) return false;
         const dynFolder = getDynamicFolderInfo(o);
         if (currentStatusFilter === 'current' && (isCompleted || isCancelled || dynFolder.folderType !== 'current')) return false;
         if (currentStatusFilter === 'cross' && (isCompleted || isCancelled || dynFolder.folderType !== 'cross')) return false;
@@ -5279,7 +5328,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
                 (isCancelled
                     ? '<span class="px-2 py-0.5 rounded text-[11px] font-black bg-slate-600 text-white">❌ 已取消 (' + escapeHtml(o.cancelledDate || '') + ')</span>'
                     : (isCompleted
-                        ? '<span class="px-2 py-0.5 rounded text-[11px] font-black bg-emerald-600 text-white">✅ 已完工 (' + escapeHtml(o.completedDate || '') + ')・裝機人員 ' + escapeHtml(getCompletedInstallerName(o)) + '</span>' + (o.warrantyEndDate ? '<span class="px-2 py-0.5 rounded border text-[11px] font-black bg-teal-50 text-teal-800 border-teal-300">🛡️ 1年保固至 ' + escapeHtml(o.warrantyEndDate) + '</span>' : '')
+                        ? '<span class="px-2 py-0.5 rounded text-[11px] font-black bg-emerald-600 text-white">✅ 已完工 (' + escapeHtml(o.completedDate || '') + ')・裝機人員 ' + escapeHtml(getCompletedInstallerName(o)) + '</span>' + formatWarrantyBadge(o)
                         : '<span class="px-2 py-0.5 rounded text-[11px] font-black bg-amber-100 text-amber-800">⏳ 待安裝</span>')) +
                 '</div>' +
                 (hasMissing
@@ -5889,8 +5938,6 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       }
       if (sourceMode === 'admin') {
         periodMode = document.getElementById('settlement-period-select')?.value || 'ALL';
-      } else if (sourceMode === 'admin_backend') {
-        periodMode = document.getElementById('admin-recon-period-select')?.value || 'ALL';
       } else if (sourceMode === 'tech') {
         // 師傅端自動依今日日期判斷上半月（1～15號）或下半月（16號～月底），若無單則自動帶出當月全部完工單
         periodMode = manual ? byId('aj-period').value : (Number(d) <= 15 ? 'H1' : 'H2');
@@ -7018,7 +7065,6 @@ function resetAjieWorkspace() {
 function mountAjieWorkspace() {
   const ajie = isAjieMaster();
   byId('aj-nav').hidden = currentUser?.role!=='tech';
-  byId('aj-shortcut').hidden=true;
   for(const k of ['history','stock','bill'])byId('aj-tab-'+k).hidden=!ajie;
   byId('tech-export-original').hidden = ajie;
   // 保留單一組庫存按鈕，讓其他角色沿用原本的篩選工具。
@@ -7588,11 +7634,19 @@ function adminExtras(o){
   const when = [fieldDate(o)||o.installDate, fieldTime(o)].filter(Boolean).join(' ');
   const photo = fieldLink(o);
   const rev = Number(o.revision || 0);
+  const repairBtn = o.status === 'completed'
+    ? '<button type="button" onclick="openOrderRepairs(\'' + escJs(o.id) + '\')" class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-black hover:bg-amber-200 transition">🔧 查維修</button>'
+    : '';
   return (
     '<div class="space-y-2">' +
       '<div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-600">' +
         '<span>🚚 派工：<strong class="text-slate-800">' + escapeHtml(who) + '</strong>' + (when ? ' · ' + escapeHtml(when) : '') + '</span>' +
-        (photo ? '<span class="shrink-0">' + photo.replace('<a ', '<a class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-black hover:bg-sky-200" ') + '</span>' : '') +
+        ((photo || repairBtn)
+          ? '<span class="inline-flex flex-wrap items-center gap-1.5 shrink-0">' +
+              (photo ? photo.replace('<a ', '<a class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-black hover:bg-sky-200" ') : '') +
+              repairBtn +
+            '</span>'
+          : '') +
       '</div>' +
       '<details data-audit="1" data-order="'+escapeHtml(o.id)+'" data-rev="'+rev+'" ontoggle="showChanges(this)" class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">' +
         '<summary class="text-xs font-black text-slate-700 cursor-pointer select-none">📝 修改紀錄</summary>' +
@@ -7618,25 +7672,154 @@ async function showChanges(box){
     out.innerHTML='<div class="text-xs font-bold text-rose-600 py-1">讀取失敗，請關閉後重新展開</div>';
   }
 }
-async function adminRepairs(button){
-  if(!isAdmin()||button.disabled)return;
-  const out=byId('repair-output'),e=epoch,kw=byId('repair-key').value.trim().normalize('NFKC').toUpperCase();
-  button.disabled=true;out.textContent='讀取中…';
+function renderRepairCard(o){
+  const done = o.status === 'completed';
+  const badge = done
+    ? '<span class="px-2 py-0.5 rounded text-[11px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300">✅ 已完修' + (o.completedDate ? ' · ' + escapeHtml(o.completedDate) : '') + '</span>'
+    : '<span class="px-2 py-0.5 rounded text-[11px] font-black bg-amber-100 text-amber-900 border border-amber-300">🔧 待維修</span>';
+  const photo = fieldLink(o);
+  return (
+    '<div class="bg-white rounded-xl border border-slate-200 p-3 space-y-1.5 text-xs">' +
+      '<div class="flex flex-wrap items-center justify-between gap-1.5">' +
+        '<span class="font-black text-[#0F2B5B]">' + escapeHtml(o.customerName || '未填姓名') + ' <span class="font-mono text-slate-500">(' + escapeHtml(o.sourceOrderId || o.id || '') + ')</span></span>' +
+        badge +
+      '</div>' +
+      '<div class="font-bold text-slate-700">故障說明：' + escapeHtml(o.issue || '—') + '</div>' +
+      '<div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-bold text-slate-500">' +
+        '<span>建單 ' + escapeHtml(o.date || '—') + ' · 師傅：' + escapeHtml(done ? (o.completedByTechName || o.dispatchedToTechName || '待確認') : (o.dispatchedToTechName || '待派')) + (o.visitDate ? ' · 排程 ' + escapeHtml([o.visitDate, o.visitTime].filter(Boolean).join(' ')) : '') + '</span>' +
+        (photo ? photo.replace('<a ', '<a class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-black hover:bg-sky-200" ') : '') +
+      '</div>' +
+    '</div>'
+  );
+}
+function openOrderRepairs(orderId){
+  if(!isAdmin()||!orderId)return;
+  const box=byId('repair-box'),btn=byId('repair-find-btn');
+  if(box){box.open=true;box.scrollIntoView({behavior:'smooth',block:'center'});}
+  if(byId('repair-key'))byId('repair-key').value=orderId;
+  if(btn)adminRepairs(btn,orderId);
+}
+async function adminRepairs(button, exactOrderId=''){
+  if(!isAdmin()||!button||button.disabled)return;
+  const out=byId('repair-output'),e=epoch;
+  const kw=(exactOrderId||byId('repair-key')?.value||'').trim().normalize('NFKC').toUpperCase();
+  const isOrderIdQuery=Boolean(exactOrderId) || /^MR-\d{8}-\d{3,}$/.test(kw);
+  button.disabled=true;
+  out.innerHTML='<div class="text-xs font-bold text-slate-400 py-1">讀取維修紀錄中…</div>';
   try{
-    const q=monthQuery(firestoreDb.collection('mr_mahjong_field_repairs'),'date',byId('repair-month').value);
-    let last,html='';
-    do{
-      const snap=await (last?q.startAfter(last):q).limit(100).get(server);
+    const col=firestoreDb.collection('mr_mahjong_field_repairs');
+    const items=[];
+    if(isOrderIdQuery){
+      const snap=await col.where('sourceOrderId','==',kw).limit(50).get(server);
       if(!currentSession(e))return;
-      for(const doc of snap.docs){
-        const o=doc.data();
-        if(kw&&![o.customerName,o.phone,o.sourceOrderId,doc.id].some(x=>String(x||'').toUpperCase().includes(kw))&&!(/^[+0-9(]/.test(kw)&&dialTW(kw)&&dialTW(o.phone).includes(dialTW(kw))))continue;
-        html+='<div class="border-t py-3">'+escapeHtml([o.date,o.sourceOrderId,o.customerName,o.status==='completed'?'已完修':'待維修',o.dispatchedToTechName||'待派',o.visitDate,o.visitTime,o.issue,o.completedByTechName,o.completedDate].filter(Boolean).join(' · '))+' '+fieldLink(o)+'</div>';
+      snap.docs.forEach(doc=>items.push({...doc.data(),id:doc.id}));
+    }else{
+      const ym=byId('repair-month')?.value;
+      if(!ym||!realDate(ym+'-01')){
+        out.innerHTML='<div class="text-xs font-bold text-amber-800 py-1">請先選擇建單月份，或輸入完整原訂單編號（例如 MR-20261223-001）直接查詢。</div>';
+        return;
       }
-      last=snap.size===100?snap.docs.at(-1):null;
-    }while(last);
-    out.innerHTML=html||'無符合紀錄';
-  }catch(err){if(currentSession(e))out.textContent='請確認月份、連線與權限'}finally{button.disabled=false}
+      const q=monthQuery(col,'date',ym);
+      let last;
+      do{
+        const snap=await (last?q.startAfter(last):q).limit(100).get(server);
+        if(!currentSession(e))return;
+        for(const doc of snap.docs){
+          const o={...doc.data(),id:doc.id};
+          if(kw&&![o.customerName,o.phone,o.sourceOrderId,doc.id].some(x=>String(x||'').toUpperCase().includes(kw))&&!(/^[+0-9(]/.test(kw)&&dialTW(kw)&&dialTW(o.phone).includes(dialTW(kw))))continue;
+          items.push(o);
+        }
+        last=snap.size===100?snap.docs.at(-1):null;
+      }while(last);
+    }
+    items.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+    out.innerHTML=items.length
+      ? '<div class="text-[11px] font-black text-slate-500">共找到 ' + items.length + ' 筆維修紀錄' + (isOrderIdQuery ? '（跨全部月份查詢原單 ' + escapeHtml(kw) + '）' : '') + '</div>' + items.map(renderRepairCard).join('')
+      : '<div class="text-xs font-bold text-slate-400 py-2">查無符合的保固維修紀錄</div>';
+  }catch(err){
+    if(currentSession(e))out.innerHTML='<div class="text-xs font-bold text-rose-600 py-1">讀取失敗，請確認月份、連線與權限。</div>';
+  }finally{button.disabled=false}
+}
+
+function openChangePasswordModal(){
+  if(!currentUser||!firebaseAuth?.currentUser)return;
+  for(const id of ['cp-old-pass','cp-new-pass','cp-confirm-pass'])if(byId(id))byId(id).value='';
+  const errEl=byId('cp-error');
+  if(errEl){errEl.textContent='';errEl.classList.add('hidden');}
+  const m=byId('change-password-modal');
+  if(m){m.classList.remove('hidden');m.classList.add('flex');}
+  byId('cp-old-pass')?.focus();
+}
+async function submitChangePassword(ev){
+  ev.preventDefault();
+  const user=firebaseAuth?.currentUser;
+  const errEl=byId('cp-error'),btn=byId('cp-submit-btn');
+  if(!user||!user.email||!btn||btn.disabled)return;
+  const oldPass=byId('cp-old-pass').value;
+  const newPass=byId('cp-new-pass').value;
+  const confirmPass=byId('cp-confirm-pass').value;
+  const showErr=msg=>{errEl.textContent=msg;errEl.classList.remove('hidden');};
+  errEl.classList.add('hidden');
+  if(!oldPass)return showErr('請輸入目前使用的密碼。');
+  if(!validSubTechPassword(newPass))return showErr('新密碼至少要 8 碼，且必須包含英文與數字。');
+  if(newPass!==confirmPass)return showErr('兩次輸入的新密碼不一樣，請重新確認。');
+  if(newPass===oldPass)return showErr('新密碼不可與原本密碼相同。');
+  const session=epoch;
+  btn.disabled=true;btn.textContent='更新中…';
+  try{
+    const cred=window.firebase.auth.EmailAuthProvider.credential(user.email,oldPass);
+    await user.reauthenticateWithCredential(cred);
+    if(!currentSession(session))return;
+    await user.updatePassword(newPass);
+    if(!currentSession(session))return;
+    for(const id of ['cp-old-pass','cp-new-pass','cp-confirm-pass'])byId(id).value='';
+    closeModal('change-password-modal');
+    showToast('✅ 密碼已更新！下次請用新密碼登入');
+  }catch(err){
+    if(!currentSession(session))return;
+    const code=err?.code||'';
+    if(code==='auth/wrong-password'||code==='auth/invalid-credential'||code==='auth/invalid-login-credentials')showErr('目前密碼輸入錯誤，請重新確認。');
+    else if(code==='auth/weak-password')showErr('新密碼強度不足，請換一組更安全的密碼。');
+    else if(code==='auth/too-many-requests')showErr('嘗試次數過多，請稍後幾分鐘再試。');
+    else if(code==='auth/requires-recent-login')showErr('請先登出重新登入後再修改密碼。');
+    else showErr('修改密碼失敗，請確認網路後再試。');
+  }finally{btn.disabled=false;btn.textContent='確認修改密碼';}
+}
+function unbindUserLine(uid){
+  if(currentUser?.role!=='super_admin'||!uid)return;
+  const acc=authorizedUsersDirectory.find(u=>u.uid===uid);
+  if(!acc||!acc.lineUserId)return;
+  const session=epoch;
+  openConfirmModal('解除 LINE 綁定','確定要解除「'+(acc.name||uid)+'」的 LINE 綁定嗎？\n解除後對方需要用新的一次性驗證碼重新私訊機器人綁定。','確認解綁','bg-amber-600 text-white hover:bg-amber-700',async()=>{
+    if(!currentSession(session)||currentUser.role!=='super_admin')return;
+    const busy=showBusyOverlay('正在解除 LINE 綁定…');
+    try{
+      await firestoreDb.collection('mr_mahjong_users').doc(uid).update({lineUserId:''});
+      if(!currentSession(session))return;
+      acc.lineUserId='';
+      renderAdminControls();
+      showToast('✅ 已解除 '+(acc.name||'')+' 的 LINE 綁定');
+    }catch(err){if(currentSession(session))showFailure(err,'解除綁定失敗');}
+    finally{busy.close();}
+  });
+}
+function removeUserAccess(uid){
+  if(currentUser?.role!=='super_admin'||!uid||uid===currentUser.id)return;
+  const acc=authorizedUsersDirectory.find(u=>u.uid===uid);
+  if(!acc||acc.role==='super_admin')return;
+  const session=epoch;
+  openConfirmModal('⚠️ 移出系統權限','確定要將「'+(acc.name||uid)+'」從授權名單移出嗎？\n\n移出後：\n• 對方立即無法登入本系統，也不能使用 LINE 查單。\n• 既有訂單紀錄不會受影響。\n• 日後若需恢復，可用此 UID 重新補登權限。','確認移出權限','bg-rose-600 text-white hover:bg-rose-700',async()=>{
+    if(!currentSession(session)||currentUser.role!=='super_admin')return;
+    const busy=showBusyOverlay('正在移除人員權限…');
+    try{
+      await firestoreDb.collection('mr_mahjong_users').doc(uid).delete();
+      if(!currentSession(session))return;
+      authorizedUsersDirectory=authorizedUsersDirectory.filter(u=>u.uid!==uid);
+      renderAdminControls();
+      showToast('已將 '+(acc.name||'')+' 移出授權名單');
+    }catch(err){if(currentSession(session))showFailure(err,'移出權限失敗');}
+    finally{busy.close();}
+  });
 }
     // ==================== 管理員後台渲染與儲存 ====================
     let adminStockTargetTech = 'ajie';
@@ -7703,17 +7886,22 @@ async function adminRepairs(button){
         const tbody = document.getElementById('accounts-table-tbody');
         if (tbody) {
           tbody.innerHTML = authorizedUsersDirectory.length === 0
-            ? '<tr><td colspan="4" class="py-4 text-center text-slate-400 font-bold">載入人員名冊中...</td></tr>'
+            ? '<tr><td colspan="6" class="py-4 text-center text-slate-400 font-bold">載入人員名冊中...</td></tr>'
             : authorizedUsersDirectory.map(acc => {
                 const roleLabel = acc.role === 'super_admin' ? '👑 最高權限' : (acc.role === 'admin' ? '📋 管理員' : '🔧 師傅權限');
                 const routeLabel = acc.role === 'tech' ? (({ajie:'阿杰線',aqi:'阿齊線',boss:'老闆'}[acc.techKey]||'未設定') + ' / ' + (acc.techLevel === 'sub' ? '小師傅' : '大師傅')) : '全店管理';
+                const canRemove = acc.uid !== currentUser.id && acc.role !== 'super_admin';
+                const actions = [];
+                if (acc.lineUserId) actions.push('<button type="button" onclick="unbindUserLine(\'' + escJs(acc.uid) + '\')" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-black text-[11px] whitespace-nowrap">解綁 LINE</button>');
+                if (canRemove) actions.push('<button type="button" onclick="removeUserAccess(\'' + escJs(acc.uid) + '\')" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-50 text-rose-700 font-black text-[11px] whitespace-nowrap">移出權限</button>');
                 return (
                   '<tr>' +
                     '<td class="py-2 px-3 font-mono text-[11px] text-slate-500">' + escapeHtml(acc.uid) + '</td>' +
-                    '<td class="py-2 px-3 font-black text-[#0F2B5B]">' + escapeHtml(acc.name || '') + '</td>' +
-                    '<td class="py-2 px-3 font-bold">' + roleLabel + '</td>' +
-                    '<td class="py-2 px-3 font-bold text-slate-600">' + routeLabel + '</td>' +
-                    '<td class="py-2 px-3 font-mono text-[11px] ' + (acc.lineUserId ? 'text-emerald-700 font-black' : 'text-rose-500 font-bold') + '">' + (acc.lineUserId ? '✅ 已綁定' : '⚠️ 未綁定') + '</td>' +
+                    '<td class="py-2 px-3 font-black text-[#0F2B5B] whitespace-nowrap">' + escapeHtml(acc.name || '') + '</td>' +
+                    '<td class="py-2 px-3 font-bold whitespace-nowrap">' + roleLabel + '</td>' +
+                    '<td class="py-2 px-3 font-bold text-slate-600 whitespace-nowrap">' + routeLabel + '</td>' +
+                    '<td class="py-2 px-3 font-mono text-[11px] whitespace-nowrap ' + (acc.lineUserId ? 'text-emerald-700 font-black' : 'text-rose-500 font-bold') + '">' + (acc.lineUserId ? '✅ 已綁定' : '⚠️ 未綁定') + '</td>' +
+                    '<td class="py-2 px-3"><div class="flex flex-wrap gap-1.5">' + (actions.join('') || '<span class="text-slate-400">—</span>') + '</div></td>' +
                   '</tr>'
                 );
               }).join('');
