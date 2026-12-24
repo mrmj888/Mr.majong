@@ -3305,7 +3305,7 @@ async function searchCustomerOrdersOnDemand(raw){
       const d=await collection().doc(kw.toUpperCase()).get(server);
       if(d.exists)found.push(snapshotOrder(d));
     }else if(digits.length>=7&&/^[+\d\s#()\-]+$/.test(kw.split(/分機|轉|#|ext\.?|x/i)[0])){
-      const variants=new Set([kw,digits]);
+      const variants=new Set([kw,digits,...(digits.startsWith('0')?['+886'+digits.slice(1)]:[])]);
 
       if(/^0[2-8]\d{7,8}$/.test(digits)){
         const width=/^0(?:836|826)/.test(digits)?4:/^0(?:37|49|82|89)/.test(digits)?3:2;
@@ -5728,7 +5728,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       const newStatus = document.getElementById('ed-status').value;
 
       const oldId = adminOriginal.id;
-      let newId=newOrderDate===adminOriginal.date?oldId:'MR-'+newOrderDate.replace(/-/g,'')+'-'+(oldId.match(/-(\d+)$/)?.[1]||'001');
+      let newId=oldId; // 改建單日期時保留維修及修改紀錄的關聯。
 
       const editDraft = {
         ...adminOriginal,
