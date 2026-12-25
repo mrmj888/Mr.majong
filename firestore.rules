@@ -92,79 +92,37 @@ service cloud.firestore {
       function validTotal(d) {
         return d.total is number && d.total >= 0 && d.total <= 9007199254740991;
       }
-      // 沿用門市成交價。改規格時，檢查商品淨額與總價一致性，且師傅不可降價（降價須由門市管理員修改）。
-      function amountOK(d, keys) {
-        let old = resource.data;
-        let floor = d.get('floorFee',0);
-        let baseTotal = old.total - old.get('floorFee',0) + floor;
-        let changedSpec = keys.hasAny(['model','color','style','leg','chairModel']);
-        return validTotal(d) && floor is number && floor >= 0 && (
-          (!changedSpec && d.total == baseTotal
-            && !keys.hasAny(['quote','comboDiscount','appliedCombos'])) ||
-          (changedSpec && d.quote.net is number && d.quote.net >= 0
-            && d.total == d.quote.net + d.get('shippingFee',0) + floor
-              + d.get('paySurcharge',0) - d.get('discountAmount',0)
-            && d.total >= baseTotal)
-        );
-      }
-      // 限制師傅可改欄位的格式與長度，避免塞入異常資料。
-      function validMasterFields(d) {
-        return optList(d, 'missingAccessories', 50)
+      // 大師傅開放修改所屬區域訂單的所有資料（保留基本資料型別與版本核對；小師傅仍僅能登記缺件）。
+      function masterFullUpdate(d) {
+        return validTotal(d)
+          && (!('id' in d) || d.id == orderId)
+          && d.status in ['pending','completed','cancelled']
+          && d.techKey in ['ajie','aqi','boss']
+          && optStr(d, 'customerName', 100)
+          && optStr(d, 'phone', 40)
+          && optStr(d, 'address', 300)
           && optStr(d, 'notes', 1000)
           && optStr(d, 'installDate', 20)
           && optStr(d, 'installTime', 10)
           && optStr(d, 'installEndTime', 10)
           && optList(d, 'timeSlots', 3)
           && optList(d, 'tiles', 22)
+          && optList(d, 'missingAccessories', 50)
           && (!('oldMachineRecycle' in d) || d.oldMachineRecycle == null || d.oldMachineRecycle in ['有','無',''])
-          && (!('isSpecificTime' in d) || d.isSpecificTime is bool);
-      }
-      function masterEdit(d, keys) {
-        return keys.hasOnly(['model','color','style','leg','chairModel','tiles','tile1','tile2',
-          'quote','comboDiscount','appliedCombos','total','formulaStr','isSpecificTime','installDate',
-          'timeSlots','installTime','installEndTime','floorFee','floorAddressSuffix','oldMachineRecycle','missingAccessories','notes'])
-          && (!keys.hasAny(['floorAddressSuffix']) || (resource.data.floorFee > 0 && d.floorFee == 0 && d.floorAddressSuffix == ''))
-          && (!keys.hasAny(['floorFee']) || resource.data.get('floorFee',0) <= 0 || d.get('floorFee',0) > 0 || d.get('floorAddressSuffix','') == '')
-          && validMasterFields(d) && amountOK(d,keys)
-          && (team() == 'ajie' || !keys.hasAny(['model','leg','style']) ||
-            !(d.get('model','').matches('.*升降茶几.*') || d.get('leg','').matches('.*升降茶几.*') || d.get('style','').matches('.*升降茶几.*')));
-      }
-      // 主師傅只可切換本區待安裝單的付款。原付款加價依訂單保存值，新加價依門市設定。
-      function surcharge(method) {
-        let path = /databases/$(database)/documents/mr_mahjong_meta/settings_v12;
-        let cfg = exists(path) ? get(path).data : {};
-        return method == '刷卡' ? cfg.get('cardSurcharge',1600)
-          : (method == '分期' ? cfg.get('installmentSurcharge',2000) : 0);
-      }
-      function paymentChange(d,keys) {
-        let old = resource.data;
-        let oldFee = old.get('paySurcharge',0);
-        return keys.hasOnly(['payment','paySurcharge','total','formulaStr','paymentRevision'])
-          && d.paymentRevision == d.revision && d.revision is int
-          && d.payment in ['現金','銀行轉帳','刷卡','分期'] && d.payment != old.payment
-          && (old.payment in ['現金','銀行轉帳'] ? oldFee == 0 :
-            (old.payment in ['刷卡','分期'] && 'paySurcharge' in old))
-          && oldFee is number && oldFee >= 0
-          && d.paySurcharge is int && d.paySurcharge >= 0 && d.paySurcharge == surcharge(d.payment)
-          && validTotal(d) && d.total is int && d.total == old.total - oldFee + d.paySurcharge;
+          && (!('isSpecificTime' in d) || d.isSpecificTime is bool)
+          && (!('paymentRevision' in d) || d.paymentRevision == null || d.paymentRevision is int);
       }
       function techUpdate() {
         let d = request.resource.data;
         let keys = d.diff(resource.data).affectedKeys().difference(['revision','updatedAt','updatedBy'].toSet());
-        return keys.size() > 0 && resource.data.status == 'pending' && mayRead()
+        return keys.size() > 0 && mayRead()
           && d.updatedBy == request.auth.uid && d.updatedAt is int && d.revision is int
           && d.revision == resource.data.get('revision',0) + 1 && (
-            (keys.hasOnly(['missingAccessories']) && d.missingAccessories is list && d.missingAccessories.size() <= 50) ||
-            // 派單、退回與完工僅由驗證身分後的 Apps Script 更新。
-            (me().techLevel == 'master' && (
-              (keys.hasOnly(['isTodayInstall','todayInstallDate']) && d.isTodayInstall is bool && d.todayInstallDate is string && d.todayInstallDate.size() <= 20)
-              || (keys.hasAny(['payment']) && paymentChange(d,keys))
-              || masterEdit(d,keys)
-            ))
+            (resource.data.status == 'pending' && keys.hasOnly(['missingAccessories']) && d.missingAccessories is list && d.missingAccessories.size() <= 50) ||
+            (me().techLevel == 'master' && masterFullUpdate(d))
           );
       }
 
-      // 付款切換必須標記同一版本。LINE 與雲端服務不接受過期的付款通知。
       allow read: if admin() || mayRead();
       allow create: if admin() && validTotal(request.resource.data);
       allow update: if (admin() && validTotal(request.resource.data)) || (tech() && techUpdate());

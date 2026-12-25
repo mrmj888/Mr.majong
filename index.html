@@ -300,10 +300,11 @@
 .fv .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .fv .pair button{padding:10px 4px}
 
-.aj-slip{display:flex;gap:10px;margin-top:14px}
-.aj-slip button{flex:1;min-height:44px;font-size:14px;font-weight:800;border-radius:12px}
+.aj-slip{display:flex;gap:8px;margin-top:14px}
+.aj-slip button{flex:1;min-height:42px;font-size:13px;font-weight:800;border-radius:12px;padding:0 6px;white-space:nowrap}
 .aj-slip .aj-preview{background:#edf4ff;color:#123664;border:1px solid #b7cce7}
 .aj-slip .aj-jpg{background:#00785f;color:white}
+.aj-slip .aj-edit{background:#fef3c7;color:#0f2b5b;border:1px solid #f59e0b}
 .aj-slip button:active{opacity:.8}
 
 /* 設定分頁：小按鈕分類選單 */
@@ -1609,7 +1610,7 @@
         </div>
         <section id="aj-history" class="aj-section" aria-labelledby="aj-tab-history" hidden>
           <div class="aj-panel">
-            <div class="aj-line"><h2>歷史訂單</h2><span class="aj-read">阿杰負責區域・唯讀</span></div>
+            <div class="aj-line"><h2>歷史訂單</h2><span class="aj-read">阿杰負責區域・可查詢與修改</span></div>
             <div class="aj-month-row">
               <button type="button" aria-label="上個月" onclick="stepAjieMonth(-1)"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-back"/></svg></button>
               <input aria-label="查詢月份" name="historyMonth" id="aj-month" type="month" min="1900-01" max="9999-12" onchange="loadAjieHistory()">
@@ -5587,10 +5588,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
 
     // ===== edit.js =====
     // ==================== 更改客人資料與全規格訂單編輯 Modal ====================
-    function openEditOrderModal(orderId) {
-      const o = orders.find(x => x.id === orderId);
+    function openEditOrderModal(orderId, rowObj = null) {
+      if (!isAdmin() && !fieldMaster()) return;
+      const o = rowObj || orders.find(x => x.id === orderId) || (Array.isArray(ajieHistory?.rows) ? ajieHistory.rows.find(x => x.id === orderId) : null);
       if (!o) return;
-      editingOrderId = orderId;
+      editingOrderId = o.id;
       const viewCatalog=orderCatalog(o);
       adminOriginal=o;
 
@@ -5614,6 +5616,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         }
         const chk = qty > 0 ? 'checked' : '';
         return '<label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border bg-slate-50 text-xs font-bold cursor-pointer"><input type="checkbox" name="ed-addon" value="' + escapeHtml(ad.name) + '" ' + chk + ' onchange="handleEditAddonsChange()" /><span>' + escapeHtml(ad.name) + ' (+$' + ad.price.toLocaleString() + ')</span></label>';
+      }).join('');
+
+      const missingList = Array.isArray(o.missingAccessories) ? o.missingAccessories : [];
+      const missingCandidates = [...new Set([...getAllKnownStdAccessories(o), ...(Array.isArray(o.addons) ? o.addons : []), ...missingList])].filter(Boolean);
+      const missingCheckboxes = missingCandidates.map(acc => {
+        const isMiss = missingList.includes(acc);
+        return '<label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ' + (isMiss ? 'bg-rose-100 border-rose-400 text-rose-800' : 'bg-white border-slate-200 text-slate-700') + '"><input type="checkbox" name="ed-missing-acc" value="' + escapeHtml(acc) + '" ' + (isMiss ? 'checked' : '') + ' class="accent-rose-600" /><span>' + escapeHtml(acc) + (isMiss ? ' (缺件)' : '') + '</span></label>';
       }).join('');
 
       const slotsCheckboxes = ['早', '中', '晚'].map(sl => {
@@ -5648,6 +5657,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
           '<div class="sm:col-span-2"><label class="block text-xs font-black mb-1">麻將顏色選擇（隨麻將加購數量自動增減・缺貨色已鎖定）</label><div id="ed-tiles-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div></div>' +
           '<div class="sm:col-span-2"><label class="block text-xs font-black mb-1">附贈配件（可勾選更改）</label><div class="flex flex-wrap gap-1.5">' + stdAccCheckboxes + '</div></div>' +
           '<div class="sm:col-span-2"><label class="block text-xs font-black mb-1">加購配件（勾選）</label><div class="flex flex-wrap gap-1.5">' + addonsCheckboxes + '</div></div>' +
+          '<div class="sm:col-span-2 p-3.5 rounded-xl bg-rose-50/80 border-2 border-rose-300 space-y-2">' +
+            '<div class="text-xs font-black text-rose-800">⚠️ 缺件登記（勾選缺少的配件，管理員將安排補寄）：</div>' +
+            '<div class="flex flex-wrap gap-1.5">' + missingCheckboxes + '</div>' +
+          '</div>' +
           '<div class="sm:col-span-2 p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2">' +
             '<label class="inline-flex items-center gap-2 text-xs font-black text-[#0F2B5B] cursor-pointer"><input id="ed-spec-time" type="checkbox" ' + (o.isSpecificTime ? 'checked' : '') + ' /><span>指定裝機時間</span></label>' +
             '<div class="flex flex-wrap items-center gap-2">' +
@@ -5783,9 +5796,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
     }
 
     async function saveEditedOrder() {
-      if (!editingOrderId) return;
-      const idx = orders.findIndex(x => x.id === editingOrderId);
-      if(idx===-1||!adminOriginal)return showAlertModal('無法編輯','訂單已移出清單，請重新查詢。');
+      if ((!isAdmin() && !fieldMaster()) || !editingOrderId) return;
+      if(!adminOriginal)return showAlertModal('無法編輯','訂單已移出清單，請重新查詢。');
 
       const updatedAddr = document.getElementById('ed-address').value.trim();
       const autoRegion=editDeliveryRoute();
@@ -5802,6 +5814,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       let res;
       try{checkFields('edit-order-body');res=computeEditModalTotals()}catch(e){showFailure(e,'請核對修改');return}
       const selStdAcc = Array.from(document.querySelectorAll('input[name="ed-std-acc"]:checked')).map(el => el.value);
+      const selMissing = Array.from(document.querySelectorAll('input[name="ed-missing-acc"]:checked')).map(el => el.value);
       const selSlots = Array.from(document.querySelectorAll('input[name="ed-slot"]:checked')).map(el => el.value);
       const newOrderDate = document.getElementById('ed-order-date').value;
       const dParts = newOrderDate.split('-');
@@ -5841,6 +5854,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         tile1: document.querySelectorAll('select[name="ed-tile-slot"]')[0]?.value || '',
         tile2: document.querySelectorAll('select[name="ed-tile-slot"]')[1]?.value || '',
         stdAccessories: selStdAcc,
+        missingAccessories: selMissing,
         addons: res.selAddons,
         addonQuantities: { ...res.qtyMap },
         appliedCombos: res.comboRes.appliedNames,
@@ -5867,8 +5881,17 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       try{validateOrder(editDraft)}catch(e){showFailure(e,'請核對修改');return}
       if((specKey(adminOriginal)!==specKey(editDraft)||byId('ed-reprice').checked)&&!confirmPrice(adminOriginal,editDraft))return;
       if(!await persistOrdersAndSync(editDraft,adminOriginal))return;
-      newId=editDraft.id;editingOrderId=null;adminOriginal=null;refreshAllViews();
-      queueDelivery(editDraft,'admin_edited_order');
+      newId=editDraft.id;editingOrderId=null;adminOriginal=null;
+      if(!isAdmin() && ajieHistory.ready){
+        const hIdx = ajieHistory.rows.findIndex(x => x.id === newId);
+        if(hIdx !== -1){
+          if(editDraft.techKey === 'ajie' && editDraft.status === ajieHistory.status) ajieHistory.rows[hIdx] = clone(editDraft);
+          else ajieHistory.rows.splice(hIdx, 1);
+        }
+        if(ajiePage === 'history') filterAjieHistory(ajieHistory.page);
+      }
+      refreshAllViews();
+      queueDelivery(editDraft, isAdmin() ? 'admin_edited_order' : 'tech_edited_order');
 
       closeModal('edit-order-modal');
       showToast('✅ 已更新訂單 ' + newId + ' 的完整資料與規格！');
@@ -6732,7 +6755,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       const todayBadge = document.getElementById('tech-today-count-badge');
       const todayListEl = document.getElementById('tech-today-orders-list');
       if (todayTitleEl) todayTitleEl.textContent = isSubTech ? '📅 當日配發訂單' : '📅 當日安裝訂單';
-      if (todayHintEl) todayHintEl.textContent = isSubTech ? '顯示師傅今日派發給您的安裝訂單' : '於下方待安裝訂單點擊「📅 加入當日安裝」即可加入此區';
+      if (todayHintEl) todayHintEl.textContent = isSubTech ? '顯示師傅今日派發給您的安裝訂單' : '於下方待安裝訂單點擊「＋當日」或排程為今日即可加入此區';
       if (todayBadge) todayBadge.textContent = todayOrders.length + ' 單';
       if (todayListEl) {
         todayListEl.innerHTML = todayOrders.length === 0
@@ -6901,27 +6924,31 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
                   '<button type="button" onclick="subTechReturnDispatchOrder(\'' + escJs(o.id) + '\')" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-[#0F2B5B] border border-[#0F2B5B] font-black text-xs sm:text-sm">↩️ 退回派單</button>' +
                 '</div>' +
               '</div>')
-            : ('<div class="space-y-2 pt-1">' +
-                '<div class="grid grid-cols-2 gap-2">' +
-                  (inTodaySection
-                    ? '<button type="button" onclick="openOrderPreviewModal(\'' + escJs(o.id) + '\')" class="py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black text-sm">📄 出貨單</button>'
-                    : '<button type="button" onclick="toggleTechTodayInstall(\'' + escJs(o.id) + '\', ' + (!isToday) + ')" class="py-2.5 rounded-xl font-black text-sm transition ' + (isToday ? 'bg-sky-100 text-[#0F2B5B] border border-sky-400' : 'bg-[#0F2B5B] text-[#FFC800]') + '">' + (isToday ? '✅ 已在當日' : '📅 加入當日') + '</button>') +
-                  finishButton +
-                '</div>' +
-                '<details class="rounded-xl border border-slate-200 bg-slate-50">' +
-                  '<summary class="px-3 py-2 text-xs font-black text-slate-600 cursor-pointer select-none">⋯ 更多（修改、出貨單）</summary>' +
-                  '<div class="p-2.5 pt-0 space-y-2">' +
-
-                    '<div class="grid grid-cols-2 gap-2">' +
-                      '<button type="button" onclick="openTechModifyModal(\'' + escJs(o.id) + '\')" class="py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-[#0F2B5B] border border-amber-400 font-black text-xs">✏️ 修改／缺件</button>' +
-                      (inTodaySection
-                        ? '<button type="button" onclick="toggleTechTodayInstall(\'' + escJs(o.id) + '\', false)" class="py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-black text-xs">↩️ 移出當日安裝</button>'
-                        : '<button type="button" onclick="openOrderPreviewModal(\'' + escJs(o.id) + '\')" class="py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black text-xs">📄 預覽出貨單</button>') +
-                    '</div>' +
-                    '<div class="text-[11px] font-mono text-slate-400">單號 ' + escapeHtml(o.id) + '</div>' +
+            : (function() {
+                const assigned = !!o.dispatchedToTechId;
+                const slotText = [o.visitDate || o.todayInstallDate, o.visitTime].filter(Boolean).join(' ');
+                const escId = escJs(o.id);
+                return '<div class="space-y-2 pt-1">' +
+                  '<div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-bold text-slate-500">' +
+                    '<span>' +
+                      (assigned
+                        ? '🚚 已派給 <strong class="text-slate-700">' + escapeHtml(o.dispatchedToTechName || '師傅') + '</strong>' + (slotText ? ' · ' + escapeHtml(slotText) : '')
+                        : '📌 尚未派工') +
+                      ' <span class="font-mono text-slate-400">' + escapeHtml(o.id) + '</span>' +
+                    '</span>' +
+                    '<span class="inline-flex items-center gap-1.5 shrink-0">' +
+                      (assigned ? '<button type="button" onclick="fieldRelease(\'' + escId + '\',false)" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-black">收回</button>' : '') +
+                      '<button type="button" onclick="toggleTechTodayInstall(\'' + escId + '\', ' + (!isToday) + ')" class="px-2 py-0.5 rounded-lg font-black ' + (isToday ? 'bg-slate-200 hover:bg-slate-300 text-slate-700' : 'bg-[#0F2B5B] text-[#FFC800]') + '">' + (isToday ? '移出當日' : '＋當日') + '</button>' +
+                    '</span>' +
                   '</div>' +
-                '</details>' +
-              '</div>')) +
+                  '<div class="grid grid-cols-2 gap-1.5">' +
+                    '<button type="button" onclick="openOrderPreviewModal(\'' + escId + '\')" class="px-2 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-800 border border-sky-300 font-black text-xs whitespace-nowrap transition">📄 預覽出貨單</button>' +
+                    '<button type="button" onclick="fieldAssign(\'' + escId + '\',false)" class="px-2 py-2 rounded-xl bg-[#FFC800] hover:bg-amber-400 text-[#0F2B5B] font-black text-xs whitespace-nowrap transition">📅 調整排程</button>' +
+                    '<button type="button" onclick="fieldPhoto(\'' + escId + '\',false)" class="px-2 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs whitespace-nowrap transition">📷 拍照完成安裝</button>' +
+                    '<button type="button" onclick="openEditOrderModal(\'' + escId + '\')" class="px-2 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-[#0F2B5B] border border-amber-400 font-black text-xs whitespace-nowrap transition">✏️ 修改及缺件</button>' +
+                  '</div>' +
+                '</div>';
+              })()) +
           '</div>' +
         '</div>'
       );
@@ -6957,171 +6984,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
     let techEditingOrderId = null;
 
     function openTechModifyModal(orderId) {
-      const o = orders.find(x => x.id === orderId);
-      if (!o) return;
-      techEditingOrderId = orderId;
-      const viewCatalog=orderCatalog(o);
-      techOriginal=o;
-
-      const modelOpts = viewCatalog.models.map(m => '<option value="' + escapeHtml(m.name) + '" ' + (o.model === m.name ? 'selected' : '') + '>' + escapeHtml(m.name) + ' ($' + m.price.toLocaleString() + ')</option>').join('');
-      const colorOpts = viewCatalog.colors.map(c => '<option value="' + escapeHtml(c.name) + '" ' + (o.color === c.name ? 'selected' : '') + '>' + escapeHtml(c.name) + '</option>').join('');
-      const styleOpts = viewCatalog.styles.map(s => '<option value="' + escapeHtml(s.name) + '" ' + (o.style === s.name ? 'selected' : '') + '>' + escapeHtml(s.name) + ' (+$' + s.price.toLocaleString() + ')</option>').join('');
-      const legOpts = viewCatalog.legs.map(l => '<option value="' + escapeHtml(l.name) + '" ' + (o.leg === l.name ? 'selected' : '') + '>' + escapeHtml(l.name) + ' (+$' + l.price.toLocaleString() + ')</option>').join('');
-      const curChair = normalizeChairName(o.chairModel);
-      const chairOpts = '<option value="" ' + (!curChair ? 'selected' : '') + '>不選</option>' + viewCatalog.chairs.map(ch => '<option value="' + escapeHtml(ch.name) + '" ' + (curChair === ch.name ? 'selected' : '') + '>' + escapeHtml(ch.name) + ' (+$' + ch.price.toLocaleString() + ')</option>').join('');
-
-      const slotsCheckboxes = ['早', '中', '晚'].map(sl => {
-        const chk = Array.isArray(o.timeSlots) && o.timeSlots.includes(sl) ? 'checked' : '';
-        return '<label class="inline-flex items-center gap-1 px-2 py-1 rounded border bg-white text-xs font-bold cursor-pointer"><input type="checkbox" name="tm-slot" value="' + sl + '" ' + chk + ' /><span>' + sl + '</span></label>';
-      }).join('');
-
-      const missingList = Array.isArray(o.missingAccessories) ? o.missingAccessories : [];
-      const allAccItems = [...getAllKnownStdAccessories(o), ...(Array.isArray(o.addons) ? o.addons : [])];
-      const missingCheckboxes = allAccItems.map(acc => {
-        const isMiss = missingList.includes(acc);
-        return '<label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ' + (isMiss ? 'bg-rose-100 border-rose-400 text-rose-800' : 'bg-white border-slate-200 text-slate-700') + '"><input type="checkbox" name="tm-missing-acc" value="' + escapeHtml(acc) + '" ' + (isMiss ? 'checked' : '') + ' class="accent-rose-600" /><span>' + escapeHtml(acc) + (isMiss ? ' (缺件)' : '') + '</span></label>';
-      }).join('');
-
-      document.getElementById('tech-modify-body').innerHTML =
-        '<div class="p-3.5 rounded-xl bg-slate-100 border border-slate-300 space-y-1">' +
-          '<div class="flex items-center justify-between"><span class="text-xs font-black text-slate-500">🔒 客戶基本資料（僅供檢視，師傅不可修改）</span><span class="font-mono text-xs font-black text-[#0F2B5B]">' + escapeHtml(o.id) + '</span></div>' +
-          '<div class="text-sm font-black text-slate-900">姓名：' + escapeHtml(o.customerName) + ' ｜ 電話：' + escapeHtml(o.phone) + '</div>' +
-          '<div class="text-xs font-bold text-slate-700">地址：' + escapeHtml(o.address) + '</div>' +
-        '</div>' +
-        '<div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 space-y-1.5">' +
-          '<label class="block text-xs font-black text-[#0F2B5B]">🏢 樓層費更改（NT$）</label>' +
-          '<input id="tm-floor-fee" type="number" min="0" step="1" value="' + Number(o.floorFee || 0) + '" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-black text-sm bg-white" />' +
-        '</div>' +
-        '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">' +
-          '<label class="block text-xs font-black text-[#0F2B5B]">♻️ 舊機回收</label>' +
-          '<select id="tm-old-machine-recycle" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-black text-sm bg-white"><option value="無" ' + ((o.oldMachineRecycle || '無') === '無' ? 'selected' : '') + '>無</option><option value="有" ' + ((o.oldMachineRecycle || '無') === '有' ? 'selected' : '') + '>有</option></select>' +
-        '</div>' +
-        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
-          '<div><label class="block text-xs font-black mb-1">機型</label><select id="tm-model" class="w-full px-3 py-2 rounded-xl border font-bold bg-white">' + modelOpts + '</select></div>' +
-          '<div><label class="block text-xs font-black mb-1">主機顏色</label><select id="tm-color" class="w-full px-3 py-2 rounded-xl border font-bold bg-white">' + colorOpts + '</select></div>' +
-          '<div><label class="block text-xs font-black mb-1">款式</label><select id="tm-style" class="w-full px-3 py-2 rounded-xl border font-bold bg-white">' + styleOpts + '</select></div>' +
-          '<div><label class="block text-xs font-black mb-1">桌腳形式</label><select id="tm-leg" class="w-full px-3 py-2 rounded-xl border font-bold bg-white">' + legOpts + '</select></div>' +
-          '<div class="sm:col-span-2"><label class="block text-xs font-black mb-1">麻將椅</label><select id="tm-chair" class="w-full px-3 py-2 rounded-xl border font-bold bg-white">' + chairOpts + '</select></div>' +
-          '<div class="sm:col-span-2"><label class="block text-xs font-black mb-1">麻將顏色選擇（缺貨色已鎖定）</label><div id="tm-tiles-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div></div>' +
-        '</div>' +
-        '<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-2">' +
-          '<label class="inline-flex items-center gap-2 text-xs font-black text-[#0F2B5B] cursor-pointer"><input id="tm-spec-time" type="checkbox" ' + (o.isSpecificTime ? 'checked' : '') + ' /><span>★ 指定裝機時間</span></label>' +
-          '<div class="flex flex-wrap items-center gap-2">' +
-            '<input id="tm-install-date" type="date" value="' + escapeHtml(o.installDate || '') + '" class="px-2.5 py-1.5 rounded-lg border text-xs font-bold bg-white" />' +
-            slotsCheckboxes +
-            '<input id="tm-install-time" type="time" value="' + escapeHtml(o.installTime || '') + '" class="px-2 py-1 rounded-lg border text-xs font-bold bg-white" />' +
-            '<span>~</span>' +
-            '<input id="tm-install-end-time" type="time" value="' + escapeHtml(o.installEndTime || '') + '" class="px-2 py-1 rounded-lg border text-xs font-bold bg-white" />' +
-          '</div>' +
-        '</div>' +
-        '<div class="p-3.5 rounded-xl bg-rose-50/80 border-2 border-rose-300 space-y-2">' +
-          '<div class="text-xs font-black text-rose-800">⚠️ 附贈配件有缺件登記（勾選缺少的配件，管理員將收到通知並安排補寄）：</div>' +
-          '<div class="flex flex-wrap gap-1.5">' + missingCheckboxes + '</div>' +
-        '</div>' +
-        '<div><label class="block text-xs font-black mb-1">現場備註</label><textarea id="tm-notes" rows="2" class="w-full px-3 py-2 rounded-xl border font-bold">' + escapeHtml(o.notes || '') + '</textarea></div>';
-
-      const myTechKey = currentUser ? currentUser.techKey : (o.techKey || 'ajie');
-      const activeTiles = techTilesMap[myTechKey] || DEFAULT_TILES_23;
-      const curTiles = getOrderTilesArray(o);
-      document.getElementById('tm-tiles-container').innerHTML = curTiles.map((curVal, idx) => {
-        const opts = '<option value="">-- 未選擇 --</option>' + activeTiles.map(t => {
-          const val = t.num + '號 ' + t.name;
-          const isCur = curVal === val;
-          const dis = (!t.inStock && !isCur) ? ' disabled' : '';
-          return '<option value="' + escapeHtml(val) + '"' + (isCur ? ' selected' : '') + dis + '>' + escapeHtml(t.num + '. ' + t.name + (t.inStock ? '' : '（缺貨・已鎖定）')) + '</option>';
-        }).join('');
-        return '<div><label class="block text-[11px] font-black text-slate-600 mb-1">第 ' + (idx + 1) + ' 副顏色</label><select name="tm-tile-slot" class="w-full px-3 py-2 rounded-xl border font-bold bg-white">' + opts + '</select></div>';
-      }).join('');
-
-      const m = document.getElementById('tech-modify-modal');
-      m.classList.remove('hidden'); m.classList.add('flex');
-
-      const preview=document.createElement('div');
-      preview.className='sticky bottom-0 bg-amber-100 p-3 rounded-xl font-black';
-      byId('tech-modify-body').append(preview);
-      m.oninput=m.onchange=()=>{
-        try{
-          const val=k=>byId('tm-'+k).value;
-          const next={...techOriginal,model:val('model'),style:val('style'),leg:val('leg'),chairModel:val('chair'),color:val('color'),floorFee:Number(val('floor-fee'))};
-          preview.textContent='修改後總額試算 NT$ '+calculateOrderTotal(next,techOriginal).grandTotal.toLocaleString();
-        }catch(err){preview.textContent=err.message}
-      };
-      m.oninput();
+      return openEditOrderModal(orderId);
     }
 
-    async function saveTechModifiedOrder() {
-      if (!techEditingOrderId) return;
-      const idx = orders.findIndex(x => x.id === techEditingOrderId);
-      if (idx === -1) return;
-
-      const orig=techOriginal;if(!orig)return;
-      const selModel = document.getElementById('tm-model').value;
-      const selStyle = document.getElementById('tm-style').value;
-      const selLeg = document.getElementById('tm-leg').value;
-      const selChair = document.getElementById('tm-chair').value;
-      const selSlots = Array.from(document.querySelectorAll('input[name="tm-slot"]:checked')).map(el => el.value);
-      const selMissing = Array.from(document.querySelectorAll('input[name="tm-missing-acc"]:checked')).map(el => el.value);
-      const selTiles = Array.from(document.querySelectorAll('select[name="tm-tile-slot"]')).map(s => s.value);
-
-      let price;
-      const floorPrice=Number(byId('tm-floor-fee').value||0);
-      try{
-        checkFields('tech-modify-modal');
-        price=calculateOrderTotal({...techOriginal,model:selModel,style:selStyle,leg:selLeg,chairModel:selChair,color:byId('tm-color').value,floorFee:floorPrice},techOriginal);
-      }catch(err){showFailure(err,'請核對修改');return}
-
-
-      const updatedOrder = {
-        ...orig,
-
-        customerName: orig.customerName,
-        phone: orig.phone,
-        address: orig.address,
-        model: selModel,
-        color: document.getElementById('tm-color').value,
-        style: selStyle,
-        leg: selLeg,
-        chairModel: selChair,
-        tiles: selTiles,
-        tile1: selTiles[0] || '',
-        tile2: selTiles[1] || '',
-        ...price.stored,
-
-        isSpecificTime: document.getElementById('tm-spec-time').checked,
-        installDate: document.getElementById('tm-install-date').value,
-        timeSlots: selSlots,
-        installTime: document.getElementById('tm-install-time').value,
-        installEndTime: document.getElementById('tm-install-end-time').value,
-        floorFee: floorPrice,
-        ...(orig.floorFee>0 && floorPrice===0?{floorAddressSuffix:''}:{}),
-        oldMachineRecycle: document.getElementById('tm-old-machine-recycle')?.value || orig.oldMachineRecycle || '無',
-        missingAccessories: selMissing,
-        notes: document.getElementById('tm-notes').value.trim(),
-
-      };
-
-      if(hasLiftTable(updatedOrder) && orig.techKey!=='ajie')
-        return showAlertModal('請由門市改派','升降茶几由阿杰配送，請門市修改規格及派工。');
-      // 不讓一般修改順便回填舊單的報價、加價或電話索引。
-      const preserve = ['paySurcharge','phoneNormalized'];
-      if (specKey(updatedOrder) === specKey(orig)) preserve.push('quote','comboDiscount','appliedCombos');
-      try{validateOrder(updatedOrder)}catch(e){showFailure(e,'請核對修改');return}
-      for (const key of preserve) {
-        if (key in orig) updatedOrder[key] = orig[key];
-        else delete updatedOrder[key];
-      }
-      const minAllowedTotal = Number(orig.total || 0) - Number(orig.floorFee || 0) + floorPrice;
-      if(specKey(orig)!==specKey(updatedOrder) && Number(updatedOrder.total || 0) < minAllowedTotal)
-        return showAlertModal('降價請由門市處理','更改規格後的總金額比原本低，為確保帳款安全，降價或減配請通知門市管理員修改。');
-      if(specKey(orig)!==specKey(updatedOrder)&&!confirmPrice(orig,updatedOrder))return;
-      if(!await persistOrdersAndSync(updatedOrder,orig))return;
-      techOriginal=null;
-
-      renderTechWorkspace();
-      closeModal('tech-modify-modal');
-      queueDelivery(updatedOrder,'tech_edited_order');
-      showToast('訂購資訊與缺件紀錄已儲存');
-    }
+    function saveTechModifiedOrder() { return saveEditedOrder(); }
 
     function techMarkCompleted(id){fieldPhoto(id,false)}
     // ===== ajie.js — 只供阿杰主師傅使用，歷史資料不放進派工清單 =====
@@ -7280,6 +7146,7 @@ function filterAjieHistory(page = 1) {
     const order = visible[i];
     bar.querySelector('.aj-preview').onclick = () => openOrderPreviewModal(order.id,order);
     bar.querySelector('.aj-jpg').onclick = () => exportOrderAsImage(order.id,order);
+    bar.querySelector('.aj-edit').onclick = () => openEditOrderModal(order.id,order);
   });
   const pager = byId('aj-pages');
   pager.replaceChildren();
@@ -7308,7 +7175,7 @@ function ajieCard(o) {
     '<p><svg class="aj-ico" aria-hidden="true"><use href="#aji-phone"/></svg>'+e(o.phone||'未填電話')+'</p>'+
     '<p><svg class="aj-ico" aria-hidden="true"><use href="#aji-pin"/></svg>'+e(o.address||'未填地址')+'</p>'+
     fieldLink(o)+'<div class="aj-slip"><button type="button" class="aj-preview">預覽出貨單</button>'+
-    '<button type="button" class="aj-jpg">下載照片</button></div><details><summary>查看訂單明細</summary><dl>'+info+'</dl></details></article>';
+    '<button type="button" class="aj-jpg">下載照片</button><button type="button" class="aj-edit">修改資料</button></div><details><summary>查看訂單明細</summary><dl>'+info+'</dl></details></article>';
 }
 
 
