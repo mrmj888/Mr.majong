@@ -92,8 +92,8 @@ service cloud.firestore {
       function validTotal(d) {
         return d.total is number && d.total >= 0 && d.total <= 9007199254740991;
       }
-      // 大師傅開放修改所屬區域訂單的所有資料（保留基本資料型別與版本核對；小師傅仍僅能登記缺件）。
-      function masterFullUpdate(d) {
+      // 師傅（含大師傅與小師傅）開放修改自己權限範圍內訂單的所有資料（保留基本型別、版本核對與修改紀錄）。
+      function techFullUpdate(d) {
         return validTotal(d)
           && (!('id' in d) || d.id == orderId)
           && d.status in ['pending','completed','cancelled']
@@ -117,10 +117,8 @@ service cloud.firestore {
         let keys = d.diff(resource.data).affectedKeys().difference(['revision','updatedAt','updatedBy'].toSet());
         return keys.size() > 0 && mayRead()
           && d.updatedBy == request.auth.uid && d.updatedAt is int && d.revision is int
-          && d.revision == resource.data.get('revision',0) + 1 && (
-            (resource.data.status == 'pending' && keys.hasOnly(['missingAccessories']) && d.missingAccessories is list && d.missingAccessories.size() <= 50) ||
-            (me().techLevel == 'master' && masterFullUpdate(d))
-          );
+          && d.revision == resource.data.get('revision',0) + 1
+          && techFullUpdate(d);
       }
 
       allow read: if admin() || mayRead();

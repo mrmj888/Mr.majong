@@ -276,7 +276,8 @@
 #aj-nav{grid-template-columns:repeat(3,minmax(0,1fr));max-width:760px}
 #aj-nav button[hidden],#fv-popup:not([open]),.fv [hidden]{display:none!important}
 #aj-nav button{padding:6px 2px;font-size:14px}
-#aj-nav:has(#aj-tab-stock[hidden]) #aj-tab-repair{grid-column:3}
+#aj-nav:has(#aj-tab-stock[hidden]){grid-template-columns:repeat(4,minmax(0,1fr))}
+.aj-options:has(#aj-cancelled[hidden]){grid-template-columns:1fr}
 #view-tech #aj-jobs[hidden]{display:none!important}
 .fv{color:#123258;font-size:15px;font-weight:600;overflow-wrap:anywhere}
 .fv .panel,#fv-popup{border:1px solid #d8e1ef;border-radius:16px;background:white;padding:15px;margin:12px 0}
@@ -1610,7 +1611,7 @@
         </div>
         <section id="aj-history" class="aj-section" aria-labelledby="aj-tab-history" hidden>
           <div class="aj-panel">
-            <div class="aj-line"><h2>歷史訂單</h2><span class="aj-read">阿杰負責區域・可查詢與修改</span></div>
+            <div class="aj-line"><h2>歷史訂單</h2><span id="aj-history-scope" class="aj-read">阿杰負責區域・可查詢與修改</span></div>
             <div class="aj-month-row">
               <button type="button" aria-label="上個月" onclick="stepAjieMonth(-1)"><svg aria-hidden="true" viewBox="0 0 24 24" class="aj-ico"><use href="#aji-back"/></svg></button>
               <input aria-label="查詢月份" name="historyMonth" id="aj-month" type="month" min="1900-01" max="9999-12" onchange="loadAjieHistory()">
@@ -5086,6 +5087,7 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
         QUEUE:'LINE 暫存失敗，請管理員檢查容量後重新暫存。',
         BUSY:'系統忙碌，請稍後核對並重試。',
         PUSH:'師傅修改通知未確認，請檢查 LINE 群組。',
+        ADMIN_PUSH:'訂單已儲存，但管理員 LINE 通知未完整送達，請確認管理員已私訊綁定 LINE 帳號。',
         CONFIG:'請核對 Apps Script 指令碼屬性與部署版本。'
       };
       return hints[code] || '收件結果未確認，請先核對雲端紀錄，避免重複傳送。';
@@ -5153,7 +5155,8 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
           if(receipt.driveCount)parts.push('Drive 已存 '+receipt.driveCount+' 個檔案');
           if(receipt.stage==='queued')parts.push('已暫存，請至對應群組輸入「傳送填單」');
           if(receipt.stage==='refreshed')parts.push('待送填單已更新');
-          if(receipt.pushed)parts.push('LINE 已接受修改通知');
+          if(receipt.notifiedAdmins)parts.push('已通知 '+receipt.notifiedAdmins+' 位管理員');
+          else if(receipt.pushed)parts.push('LINE 已接受修改通知');
           if(receipt.warning)showAlertModal(parts.join(' · '),syncError(receipt.warning));
           else if(parts.length>1)showToast(parts.join(' · '));
         }catch(err){
@@ -5522,7 +5525,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
 
       if(!await persistOrdersAndSync(o))return;
       refreshAllViews();
-      showToast('已更新缺件登記並同步至資料庫');
+      if (!isAdmin()) queueDelivery(o, 'tech_edited_order');
+      showToast('已更新缺件登記並同步至資料庫' + (isAdmin() ? '' : '，並通知管理員'));
     }
 
     async function resolveMissingAccessories(orderId) {
@@ -5589,7 +5593,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
     // ===== edit.js =====
     // ==================== 更改客人資料與全規格訂單編輯 Modal ====================
     function openEditOrderModal(orderId, rowObj = null) {
-      if (!isAdmin() && !fieldMaster()) return;
+      if (!isAdmin() && currentUser?.role !== 'tech') return;
       const o = rowObj || orders.find(x => x.id === orderId) || (Array.isArray(ajieHistory?.rows) ? ajieHistory.rows.find(x => x.id === orderId) : null);
       if (!o) return;
       editingOrderId = o.id;
@@ -5796,7 +5800,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
     }
 
     async function saveEditedOrder() {
-      if ((!isAdmin() && !fieldMaster()) || !editingOrderId) return;
+      if ((!isAdmin() && currentUser?.role !== 'tech') || !editingOrderId) return;
       if(!adminOriginal)return showAlertModal('無法編輯','訂單已移出清單，請重新查詢。');
 
       const updatedAddr = document.getElementById('ed-address').value.trim();
@@ -5885,7 +5889,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       if(!isAdmin() && ajieHistory.ready){
         const hIdx = ajieHistory.rows.findIndex(x => x.id === newId);
         if(hIdx !== -1){
-          if(editDraft.techKey === 'ajie' && editDraft.status === ajieHistory.status) ajieHistory.rows[hIdx] = clone(editDraft);
+          const stillMine = editDraft.techKey === currentUser.techKey &&
+            (currentUser.techLevel !== 'sub' || editDraft.dispatchedToTechId === currentUser.id);
+          if(stillMine && editDraft.status === ajieHistory.status) ajieHistory.rows[hIdx] = clone(editDraft);
           else ajieHistory.rows.splice(hIdx, 1);
         }
         if(ajiePage === 'history') filterAjieHistory(ajieHistory.page);
@@ -5894,7 +5900,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       queueDelivery(editDraft, isAdmin() ? 'admin_edited_order' : 'tech_edited_order');
 
       closeModal('edit-order-modal');
-      showToast('✅ 已更新訂單 ' + newId + ' 的完整資料與規格！');
+      showToast('✅ 已更新訂單 ' + newId + ' 的完整資料' + (isAdmin() ? '與規格！' : '並通知管理員！'));
     }
 
     // ===== reconciliation.js =====
@@ -6819,8 +6825,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
     }
 
     function canChangeTechPayment(o) {
-      return !!o && currentUser?.role === 'tech' && currentUser.techLevel === 'master'
-        && !!currentUser.techKey && currentUser.techKey === o.techKey && o.status === 'pending';
+      return !!o && currentUser?.role === 'tech'
+        && !!currentUser.techKey && currentUser.techKey === o.techKey && o.status === 'pending'
+        && (currentUser.techLevel === 'master' || (currentUser.techLevel === 'sub' && o.dispatchedToTechId === currentUser.id));
     }
 
     async function techQuickSwitchPayment(orderId, newPay) {
@@ -6836,7 +6843,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         const {total,paySurcharge,formulaStr}=calculateOrderTotal(o,orig).stored;
         Object.assign(o,{total,paySurcharge,formulaStr});
         if(await persistOrdersAndSync(o,orig)){
-          showToast('已改為'+newPay+'，應收 NT$ '+o.total.toLocaleString());
+          showToast('已改為'+newPay+'，應收 NT$ '+o.total.toLocaleString()+'，並通知管理員');
           queueDelivery(o,'payment_changed');
         }
       }catch(err){showFailure(err)}finally{renderTechWorkspace()}
@@ -6919,9 +6926,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
                     }).join('') +
                   '</div>' +
                 '</details>' +
-                '<div class="grid grid-cols-2 gap-2">' +
-                  '<button type="button" onclick="openOrderPreviewModal(\'' + escJs(o.id) + '\')" class="py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black text-xs sm:text-sm">📄 預覽出貨單</button>' +
-                  '<button type="button" onclick="subTechReturnDispatchOrder(\'' + escJs(o.id) + '\')" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-[#0F2B5B] border border-[#0F2B5B] font-black text-xs sm:text-sm">↩️ 退回派單</button>' +
+                '<div class="grid grid-cols-3 gap-1.5">' +
+                  '<button type="button" onclick="openOrderPreviewModal(\'' + escJs(o.id) + '\')" class="px-2 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-800 border border-sky-300 font-black text-xs whitespace-nowrap transition">📄 預覽出貨單</button>' +
+                  '<button type="button" onclick="openEditOrderModal(\'' + escJs(o.id) + '\')" class="px-2 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-[#0F2B5B] border border-amber-400 font-black text-xs whitespace-nowrap transition">✏️ 修改資料</button>' +
+                  '<button type="button" onclick="subTechReturnDispatchOrder(\'' + escJs(o.id) + '\')" class="px-2 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-black text-xs whitespace-nowrap transition">↩️ 退回派單</button>' +
                 '</div>' +
               '</div>')
             : (function() {
@@ -7013,15 +7021,24 @@ function resetAjieWorkspace() {
 }
 function mountAjieWorkspace() {
   const ajie = isAjieMaster();
-  byId('aj-nav').hidden = currentUser?.role!=='tech';
-  for(const k of ['history','stock','bill'])byId('aj-tab-'+k).hidden=!ajie;
+  const isTech = currentUser?.role === 'tech';
+  byId('aj-nav').hidden = !isTech;
+  byId('aj-tab-history').hidden = !isTech;
+  for(const k of ['stock','bill'])byId('aj-tab-'+k).hidden=!ajie;
+  if (byId('aj-cancelled')) byId('aj-cancelled').hidden = !ajie;
+  if (byId('aj-history-scope')) {
+    byId('aj-history-scope').textContent = ajie
+      ? '阿杰負責區域・可查詢與修改'
+      : (currentUser?.techLevel === 'sub' ? '我負責的訂單・可查詢與修改' : '我的負責區域・可查詢與修改');
+  }
   byId('tech-export-original').hidden = ajie;
   // 保留單一組庫存按鈕，讓其他角色沿用原本的篩選工具。
   const host = byId(ajie ? 'aj-stock-host' : 'tech-original-stock');
   host.append(byId('tech-tiles-stock-section'), byId('tech-chairs-stock-section'));
   byId('tech-original-stock').hidden = ajie;
+  if (isTech) byId('aj-month').value = todayISO().slice(0,7);
   if (ajie) {
-    byId('aj-month').value = byId('aj-bill-month').value = todayISO().slice(0,7);
+    byId('aj-bill-month').value = todayISO().slice(0,7);
     updateAjiePeriod();
   }
   paintAjieTabs();
@@ -7034,7 +7051,7 @@ function paintAjieTabs() {
   }
 }
 function openAjiePage(name) {
-  if (currentUser?.role!=='tech'||(!isAjieMaster()&&!['jobs','calendar','repair'].includes(name)) || !ajieTabs.includes(name)) return;
+  if (currentUser?.role!=='tech'||(!isAjieMaster()&&!['jobs','calendar','repair','history'].includes(name)) || !ajieTabs.includes(name)) return;
   if (ajiePage === 'history' && name !== 'history') ++ajieHistory.request;
   ajiePage = name;
   paintAjieTabs();
@@ -7071,9 +7088,10 @@ function stepAjieMonth(offset) {
   loadAjieHistory();
 }
 async function loadAjieHistory(status = ajieHistory.status) {
-  if (!isAjieMaster() || ajiePage !== 'history' || !['completed','cancelled'].includes(status)) return;
+  if (currentUser?.role !== 'tech' || ajiePage !== 'history') return;
+  if (!isAjieMaster() || !['completed','cancelled'].includes(status)) status = 'completed';
   const request = ++ajieHistory.request, session = epoch;
-  const valid = () => request === ajieHistory.request && currentSession(session) && isAjieMaster() && ajiePage === 'history';
+  const valid = () => request === ajieHistory.request && currentSession(session) && currentUser?.role === 'tech' && ajiePage === 'history';
   const month = byId('aj-month').value, field = status === 'completed' ? 'completedDate' : 'cancelledDate';
   Object.assign(ajieHistory, {status,rows:[],page:1,ready:false,month});
   byId('aj-finished').setAttribute('aria-pressed',String(status==='completed'));
@@ -7097,7 +7115,7 @@ async function loadAjieHistory(status = ajieHistory.status) {
     } catch(err) {
       if (!valid()) return;
       if (String(err?.code).split('/').pop() !== 'failed-precondition') throw err;
-      // 沿用對帳的單日查詢，仍然限定阿杰的訂單。
+      // 沿用對帳的單日查詢，維持原本的師傅歸屬範圍。
       rows = [];
       for (const half of ['H1','H2']) {
         if (!valid()) return;
@@ -7109,7 +7127,9 @@ async function loadAjieHistory(status = ajieHistory.status) {
     if (!valid()) return;
     const unique = new Map();
     for (const row of rows) {
-      if (row.techKey === 'ajie' && row.status === status && String(row[field] || '').startsWith(month+'-')) unique.set(row.id,row);
+      const owned = row.techKey === currentUser.techKey &&
+        (currentUser.techLevel !== 'sub' || row.dispatchedToTechId === currentUser.id);
+      if (owned && row.status === status && String(row[field] || '').startsWith(month+'-')) unique.set(row.id,row);
     }
     ajieHistory.rows = [...unique.values()].sort((a,b) => String(b[field]).localeCompare(a[field]) || b.id.localeCompare(a.id));
     ajieHistory.ready = true;
@@ -7127,7 +7147,7 @@ async function loadAjieHistory(status = ajieHistory.status) {
   }
 }
 function filterAjieHistory(page = 1) {
-  if (!isAjieMaster() || !ajieHistory.ready || ajiePage !== 'history') return;
+  if (currentUser?.role !== 'tech' || !ajieHistory.ready || ajiePage !== 'history') return;
   const clean = v => String(v || '').normalize('NFKC').toLowerCase().replace(/\s/g,'').replace(/臺/g,'台');
   const kw = clean(byId('aj-key').value);
   const digits = /^[+()0-9-]+$/.test(kw) ? kw.replace(/\D/g,'') : '';
@@ -7180,8 +7200,9 @@ function ajieCard(o) {
 
 
 function currentAjieSlip(row) {
-  return isAjieMaster() && ajiePage==='history' && ajieHistory.ready &&
-    row.techKey==='ajie' && row.status===ajieHistory.status && ajieHistory.rows.includes(row);
+  return currentUser?.role === 'tech' && ajiePage==='history' && ajieHistory.ready &&
+    row.techKey===currentUser.techKey && (currentUser.techLevel !== 'sub' || row.dispatchedToTechId === currentUser.id) &&
+    row.status===ajieHistory.status && ajieHistory.rows.includes(row);
 }
 // v4 / 派工與完工。正式版以 Apps Script 回覆及 Firestore 訂閱為準。
 const fieldCol='mr_mahjong_field_repairs',fe=escapeHtml;
