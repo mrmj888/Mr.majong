@@ -17,7 +17,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <link rel="stylesheet" href="./assets/app.css?v=20261227a" />
+  <link rel="stylesheet" href="./assets/app.css?v=ops-28d" />
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -1118,18 +1118,27 @@
             <div class="p-4 sm:px-6 border-b border-amber-200/70">
               <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-[#FFC800] text-[#0F2B5B]">👑 最高權限專屬檢視</span>
               <h3 class="text-base sm:text-lg font-black text-[#0F2B5B] mt-1">🔐 已授權人員與權限管理</h3>
-              <p class="text-xs text-slate-500">可新增小師傅帳號或移出人員權限。密碼由 Firebase Auth 加密保護。</p>
+              <p class="text-xs text-slate-500">新增帳號、重設員工密碼或移出權限。</p>
             </div>
             <div class="p-4 sm:p-6 space-y-3">
               <section id="subtech-panel" class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2.5">
-                <h4 class="font-black text-[#0F2B5B]">新增小師傅帳號（派工與完工專用）</h4>
+                <h4 class="font-black text-[#0F2B5B]">新增人員帳號</h4>
                 <p id="subtech-status" role="status" class="text-sm font-bold text-slate-600"></p>
                 <div id="subtech-fields" class="space-y-2.5">
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <label class="block text-sm font-bold">小師傅姓名（顯示名稱）
+                    <label class="block text-sm font-bold">姓名（顯示名稱）
                       <input type="text" id="subtech-name" maxlength="20" class="w-full border rounded-xl p-2.5 mt-1 bg-white" placeholder="例如：阿倫、小明"></label>
-                    <label class="block text-sm font-bold">所屬主師傅線
+                    <label class="block text-sm font-bold">系統權限
+                      <select id="staff-role" onchange="renderSubTechSetup()" aria-describedby="subtech-status" class="w-full border rounded-xl p-2.5 mt-1 bg-white">
+                        <option value="">請選擇權限</option>
+                        <option value="admin">門市管理員</option>
+                        <option value="master">主師傅</option>
+                        <option value="sub">小師傅</option>
+                        <option value="super_admin">最高權限</option>
+                      </select></label>
+                    <label id="staff-route" hidden class="text-sm font-bold">派工路線
                       <select id="subtech-team" class="w-full border rounded-xl p-2.5 mt-1 bg-white">
+                        <option value="">請選擇路線</option>
                         <option value="ajie">阿杰線（北區／南區）</option>
                         <option value="aqi">阿齊線（台中／宜蘭）</option>
                         <option value="boss">老闆線</option>
@@ -1141,9 +1150,9 @@
                     <label class="block text-sm font-bold">登入密碼（至少 6 碼，可用純數字）
                       <input type="password" id="subtech-pass" autocomplete="new-password" class="w-full border rounded-xl p-2.5 mt-1 bg-white" placeholder="至少 6 碼，可用純數字"></label>
                   </div>
-                  <button type="button" onclick="addSubTech(false)" class="rounded-xl bg-emerald-600 text-white px-4 py-2 font-black">建立小師傅帳號並加入</button>
-                  <details class="pt-1"><summary class="cursor-pointer font-bold text-sm">此人已有 Firebase 登入帳號（用 UID 補登權限）</summary>
-                    <p class="text-xs text-slate-600 mt-1">請先在上方填好「小師傅姓名」與「所屬主師傅線」，再貼上已核對的 Firebase UID。填錯將授權其他帳號。</p>
+                  <button type="button" onclick="addSubTech(false)" class="rounded-xl bg-emerald-600 text-white px-4 py-2 font-black">建立帳號</button>
+                  <details id="staff-recover" hidden class="pt-1"><summary class="cursor-pointer font-bold text-sm">此人已有 Firebase 登入帳號（用 UID 補登權限）</summary>
+                    <p class="text-xs text-slate-600 mt-1">請先在上方填好「姓名」與「派工路線」，再貼上已核對的 Firebase UID。填錯將授權其他帳號。</p>
                     <input id="subtech-uid" aria-label="小師傅的 Firebase UID" class="w-full border rounded-xl p-2.5 mt-1.5 bg-white" placeholder="貼上已核對的 UID">
                     <button type="button" onclick="addSubTech(true)" class="mt-2 rounded-xl bg-[#0F2B5B] text-white px-4 py-2 font-black">用現有 UID 補登小師傅</button>
                   </details>
@@ -1153,7 +1162,7 @@
                 <table class="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
-                      <th class="py-2 px-3 font-black">User UID</th>
+
                       <th class="py-2 px-3 font-black">顯示名稱（店家簽名）</th>
                       <th class="py-2 px-3 font-black">系統權限</th>
                       <th class="py-2 px-3 font-black">派工路線 / 等級</th>
@@ -1504,7 +1513,7 @@
   </div>
 
   <!-- ==================== 7. 站內通知中心 Modal ==================== -->
-  <div id="notif-modal" class="fixed inset-0 bg-slate-900/75 z-[9500] hidden items-center justify-center p-3 sm:p-4 overflow-y-auto">
+  <div id="notif-modal" role="dialog" aria-modal="true" aria-label="通知中心" class="fixed inset-0 bg-slate-900/75 z-[9500] hidden items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full border-2 border-[#0F2B5B] shadow-2xl overflow-hidden my-auto">
       <div class="px-5 py-3.5 bg-[#0F2B5B] text-white flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
@@ -1520,18 +1529,23 @@
         </div>
         <button type="button" id="notif-mark-all-btn" onclick="markAllNotificationsRead()"
           class="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white transition">
-          ✓ 全部標為已讀
+          已載入的設為已讀
         </button>
       </div>
-      <div id="notif-list" class="p-4 space-y-2.5 max-h-[68vh] overflow-y-auto text-sm bg-slate-50/50"></div>
+      <div id="notif-list" tabindex="0" class="p-4 space-y-2.5 text-sm bg-slate-50/50"></div>
+      <div id="notif-foot">
+        <button type="button" onclick="byId('notif-list').scrollTop=0">回頂端</button>
+        <button type="button" id="notif-more" onclick="olderNotices()">載入更早通知</button>
+      </div>
     </div>
   </div>
 
-  <script src="./assets/js/core.js?v=20261227a"></script>
-  <script src="./assets/js/orders.js?v=20261227a"></script>
+  <script src="./assets/js/core.js?v=ops-28d"></script>
+  <script src="./assets/js/orders.js?v=ops-28d"></script>
   <script src="./assets/js/reports.js?v=20261227a"></script>
-  <script src="./assets/js/tech.js?v=20261227a"></script>
-  <script src="./assets/js/admin.js?v=20261228c"></script>
-  <script src="./assets/js/staff-reset.js?v=cf-2"></script>
+  <script src="./assets/js/tech.js?v=ops-28d"></script>
+  <script src="./assets/js/admin.js?v=ops-28d"></script>
+  <script src="./assets/js/staff-reset.js?v=ops-28d"></script>
 </body>
 </html>
+

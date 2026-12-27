@@ -31,3 +31,26 @@ for(const [mode,want] of Object.entries({ok:'complete',expired:'login',revoked:'
   assert(!log.join('').includes(body.password));
 }
 console.log('12 mocked workflow checks passed');
+
+const del=(data,token=true)=>new Request('https://local.test/deleteStaffAccount',req(data,token));
+const payload={uid:'recipient',role:'super_admin',name:'Demo',account:'demo',confirm:'DELETE'};
+assert.equal((await worker.fetch(del(payload),env)).status,503);
+env.DELETE_ENABLED='yes';
+for(const [mode,want] of Object.entries({ok:'deleted',self:'invalid',admin:'denied',wrong:'mismatch',changed:'mismatch',expired:'login',blocked:'wait',cleanup:'cleanup',fail:'unknown',noConfirm:'invalid'})){
+ let calls=[];
+ const fake=async(u,r)=>{
+   if(u.includes('firestore')){
+     if(r.method==='DELETE'){assert(u.includes('currentDocument.updateTime='));calls.push('profile');if(mode==='cleanup')throw Error();return Response.json({})}
+     return Response.json({updateTime:'2026-01-01T00:00:00Z',fields:{role:{stringValue:mode==='admin'&&u.endsWith('/actor')?'admin':'super_admin'},name:{stringValue:'Demo'}}})
+   }
+   if(u.endsWith(':lookup'))return Response.json({users:[{localId:'actor'},{localId:'recipient',email:'demo@mrmajong.local'}]});
+   if(u.endsWith(':delete')){assert.deepEqual(JSON.parse(r.body),{localId:'recipient'});calls.push('auth');if(mode==='fail')throw Error();return Response.json({})}
+   throw Error();
+ };
+ const api=Function('jwtVerify','fetch',src)(async()=>({payload:{sub:'actor',auth_time:Math.floor(Date.now()/1000)-(mode==='expired'?600:0),firebase:{sign_in_provider:'password'}}}),fake);
+ env.GUARD={idFromName:()=>0,get:()=>({fetch:async()=>({ok:mode!=='blocked'})})};
+ const response=await api.fetch(del({...payload,...({self:{uid:'actor'},wrong:{account:'wrong'},changed:{role:'tech'},noConfirm:{confirm:''}}[mode]||{})}),env);
+ assert.equal((await response.json()).code,want,mode);
+ assert.deepEqual(calls,['ok','cleanup'].includes(mode)?['auth','profile']:mode==='fail'?['auth']:[]);
+}
+console.log('11 deletion checks passed');

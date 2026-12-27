@@ -319,3 +319,12 @@
 .audit-overview-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:12px 14px;box-shadow:0 1px 3px rgba(15,43,91,.04)}
 .audit-overview-card:hover{border-color:#94a3b8}
 
+
+#notif-modal {z-index:10005;height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none;padding-block:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-bottom))}
+#notif-modal>div {display:flex;flex-direction:column;max-height:100%;min-height:0;margin:0}
+#notif-modal>div>div:not(#notif-list){flex:none;flex-wrap:wrap}
+#notif-list {min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;overflow-wrap:anywhere;-webkit-overflow-scrolling:touch}
+#notif-foot {display:flex;justify-content:space-between;border-top:1px solid #e2e8f0;padding:4px 12px;color:#0f2b5b;font-size:13px;font-weight:800}
+#notif-foot button{padding:10px 6px}
+#notif-foot button:disabled{color:#64748b}
+#notif-modal>div>div:not(#notif-list){touch-action:none}

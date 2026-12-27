@@ -902,31 +902,38 @@
       try{return validateOrder(payload)}catch(err){showFailure(err,'請核對填單資料');return null}
     }
 
+    let checkingPhone=false,approvedDuplicates=new Set();
     async function findDuplicatePendingOrders(phoneRaw) {
-      const norm = dialTW(phoneRaw);
-      if (!norm || norm.length < 8) return [];
-      const found = new Map();
-      orders.forEach(o => {
-        if (o && o.status === 'pending' && dialTW(o.phoneNormalized || o.phone) === norm) found.set(o.id, o);
-      });
-      if (!found.size && firestoreDb && isAdmin()) {
-        try {
-          const snap = await collection().where('phoneNormalized', '==', norm).limit(10).get(server);
-          snap.docs.forEach(d => {
-            const row = snapshotOrder(d);
-            if (row.status === 'pending') found.set(row.id, row);
-          });
-        } catch (err) {
-          console.warn('重複電話即時核對略過', err);
-        }
+      const norm=dialTW(phoneRaw);
+      if(!norm||norm.length<7||!firestoreDb||!isAdmin())throw Error('phone');
+      const rows=await getPages(collection().where('phoneNormalized','==',norm));
+      const matches=new Map();
+      for(const row of orders){
+        if(!row.phoneNormalized&&row.status==='pending'&&dialTW(row.phone)===norm)matches.set(row.id,row);
       }
-      return [...found.values()];
+      for(const row of rows){
+        if(row.status==='pending')matches.set(row.id,row);
+        else matches.delete(row.id);
+      }
+      return [...matches.values()];
     }
-
+    async function verifyPhone(phone){
+      if(checkingPhone)return null;
+      const e=epoch;checkingPhone=true;
+      const busy=showBusyOverlay('核對待安裝訂單…');
+      try{
+        const rows=await findDuplicatePendingOrders(phone);
+        return currentSession(e)?rows:null;
+      }catch{
+        if(currentSession(e))showAlertModal('暫停送單','未能完成電話核對，訂單尚未送出。請確認電話與連線後再試。');
+        return null;
+      }finally{checkingPhone=false;busy.close()}
+    }
     async function submitOrderForm(actionType) {
-      const draftOrder = buildDraftOrderPayload();
+      const draftOrder = buildDraftOrderPayload(),e=epoch;
       if (!draftOrder) return;
-      const dups = await findDuplicatePendingOrders(draftOrder.phone);
+      const dups=await verifyPhone(draftOrder.phone);
+      if(!dups)return;
       if (dups.length) {
         const listText = dups.slice(0, 5).map(o =>
           '• ' + o.id + '（' + (o.customerName || '未填姓名') + '・下單日 ' + (o.date || '未知') + '・NT$ ' + Number(o.total || 0).toLocaleString() + '）'
@@ -940,6 +947,8 @@
         );
         if (!ok) return;
       }
+      if(!currentSession(e))return;
+      approvedDuplicates=new Set(dups.map(o=>o.id));
       pendingDraftOrder = draftOrder;
       openDraftOrderPreviewModal(draftOrder);
     }
@@ -965,6 +974,12 @@
 
     async function confirmDraftOrderAndDispatch(actionType) {
       if(!pendingDraftOrder||syncBusy||!isAdmin())return;
+      const preview=pendingDraftOrder,latest=await verifyPhone(preview.phone);
+      if(!latest||preview!==pendingDraftOrder||syncBusy)return;
+      if(latest.some(o=>!approvedDuplicates.has(o.id))){
+        closeModal('preview-modal');pendingDraftOrder=null;
+        return showAlertModal('有新訂單','預覽期間新增了相同電話的待安裝單，請重新核對後送出。');
+      }
       const finalOrder={...pendingDraftOrder,createdAt:Date.now()};
       if(!await persistOrdersAndSync(finalOrder,null,true))return;
       pendingDraftOrder=null;

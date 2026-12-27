@@ -664,6 +664,7 @@ async function fieldSubmit(action){
    if(action==='finish'){assertInput(draft.photo,'請先補上完工照片');data.photo=draft.photo}
    if(action==='assign'||action==='repair'){
      Object.assign(data,{target:byId('fv-person').value,day:byId('fv-day').value,time:byId('fv-time').value,issue:byId('fv-issue')?.value.trim()||''});
+     assertInput(data.target&&fieldPeople().some(p=>p.uid===data.target),'請重新選擇有效的師傅');
      assertInput(action!=='repair'||data.issue,'請輸入故障說明');
      assertInput(realDate(data.day)&&data.day>=todayISO(),'請選擇今天或以後的日期');
      assertInput(!r||data.time,'請選擇維修到場時間');
