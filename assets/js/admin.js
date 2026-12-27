@@ -410,6 +410,7 @@ function removeUserAccess(uid){
                 const routeLabel = acc.role === 'tech' ? (({ajie:'阿杰線',aqi:'阿齊線',boss:'老闆'}[acc.techKey]||'未設定') + ' / ' + (acc.techLevel === 'sub' ? '小師傅' : '大師傅')) : '全店管理';
                 const canRemove = acc.uid !== currentUser.id && acc.role !== 'super_admin';
                 const actions = [];
+                if (canRemove) actions.push('<button type="button" onclick="openStaffReset(\'' + escJs(acc.uid) + '\')" class="px-2 py-1 rounded-lg bg-blue-100 hover:bg-blue-50 text-blue-700 font-black text-[11px] whitespace-nowrap">重設密碼</button>');
                 if (canRemove) actions.push('<button type="button" onclick="removeUserAccess(\'' + escJs(acc.uid) + '\')" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-50 text-rose-700 font-black text-[11px] whitespace-nowrap">移出權限</button>');
                 return (
                   '<tr>' +
