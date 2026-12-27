@@ -278,48 +278,62 @@ async function adminRepairs(button, exactOrderId=''){
 }
 
 function openChangePasswordModal(){
-  if(!currentUser||!firebaseAuth?.currentUser)return;
+  if(byId('cp-submit-btn').disabled)return;
+  byId('cp-account').value=byId('login-username').value.trim();
+  byId('cp-success').classList.add('hidden');
   for(const id of ['cp-old-pass','cp-new-pass','cp-confirm-pass'])if(byId(id))byId(id).value='';
   const errEl=byId('cp-error');
   if(errEl){errEl.textContent='';errEl.classList.add('hidden');}
   const m=byId('change-password-modal');
   if(m){m.classList.remove('hidden');m.classList.add('flex');}
-  byId('cp-old-pass')?.focus();
+  byId(byId('cp-account').value?'cp-old-pass':'cp-account').focus();
+}
+function cancelPasswordChange(){
+  if(byId('cp-submit-btn').disabled)return;
+  byId('cp-account').form.reset();
+  closeModal('change-password-modal');
 }
 async function submitChangePassword(ev){
   ev.preventDefault();
-  const user=firebaseAuth?.currentUser;
+  const name=byId('cp-account').value.trim();
   const errEl=byId('cp-error'),btn=byId('cp-submit-btn');
-  if(!user||!user.email||!btn||btn.disabled)return;
+  if(!btn||btn.disabled)return;
   const oldPass=byId('cp-old-pass').value;
   const newPass=byId('cp-new-pass').value;
   const confirmPass=byId('cp-confirm-pass').value;
   const showErr=msg=>{errEl.textContent=msg;errEl.classList.remove('hidden');};
   errEl.classList.add('hidden');
+  if(!name)return showErr('請輸入登入帳號。');
   if(!oldPass)return showErr('請輸入目前使用的密碼。');
   if(!validSubTechPassword(newPass))return showErr('新密碼至少要 8 碼，且必須包含英文與數字。');
   if(newPass!==confirmPass)return showErr('兩次輸入的新密碼不一樣，請重新確認。');
   if(newPass===oldPass)return showErr('新密碼不可與原本密碼相同。');
-  const session=epoch;
+  let app;
   btn.disabled=true;btn.textContent='更新中…';
   try{
-    const cred=window.firebase.auth.EmailAuthProvider.credential(user.email,oldPass);
-    await user.reauthenticateWithCredential(cred);
-    if(!currentSession(session))return;
+    const email=name.includes('@')?name:name.toLowerCase()+AUTH_EMAIL_DOMAIN;
+    app=window.firebase.initializeApp(CORE_FIREBASE_CONFIG,'self-change-'+Date.now());
+    const temp=app.auth();
+    await temp.setPersistence(window.firebase.auth.Auth.Persistence.NONE);
+    const {user}=await temp.signInWithEmailAndPassword(email,oldPass);
     await user.updatePassword(newPass);
-    if(!currentSession(session))return;
-    for(const id of ['cp-old-pass','cp-new-pass','cp-confirm-pass'])byId(id).value='';
+    byId('cp-account').form.reset();
     closeModal('change-password-modal');
-    showToast('✅ 密碼已更新！下次請用新密碼登入');
+    byId('login-username').value=name;
+    byId('login-password').value='';
+    byId('cp-success').classList.remove('hidden');
+    byId('login-password').focus();
   }catch(err){
-    if(!currentSession(session))return;
     const code=err?.code||'';
-    if(code==='auth/wrong-password'||code==='auth/invalid-credential'||code==='auth/invalid-login-credentials')showErr('目前密碼輸入錯誤，請重新確認。');
+    if(['auth/user-not-found','auth/invalid-email','auth/wrong-password','auth/invalid-credential','auth/invalid-login-credentials','auth/user-disabled'].includes(code))showErr('帳號或目前密碼有誤，請重新確認。');
     else if(code==='auth/weak-password')showErr('新密碼強度不足，請換一組更安全的密碼。');
     else if(code==='auth/too-many-requests')showErr('嘗試次數過多，請稍後幾分鐘再試。');
     else if(code==='auth/requires-recent-login')showErr('請先登出重新登入後再修改密碼。');
     else showErr('修改密碼失敗，請確認網路後再試。');
-  }finally{btn.disabled=false;btn.textContent='確認修改密碼';}
+  }finally{
+    if(app){try{await app.auth().signOut()}catch{}try{await app.delete()}catch{}}
+    btn.disabled=false;btn.textContent='確認修改密碼';
+  }
 }
 function removeUserAccess(uid){
   if(currentUser?.role!=='super_admin'||!uid||uid===currentUser.id)return;
@@ -410,6 +424,7 @@ function removeUserAccess(uid){
                 const routeLabel = acc.role === 'tech' ? (({ajie:'阿杰線',aqi:'阿齊線',boss:'老闆'}[acc.techKey]||'未設定') + ' / ' + (acc.techLevel === 'sub' ? '小師傅' : '大師傅')) : '全店管理';
                 const canRemove = acc.uid !== currentUser.id && acc.role !== 'super_admin';
                 const actions = [];
+                if (canRemove) actions.push('<button type="button" onclick="openStaffReset(\'' + escJs(acc.uid) + '\')" class="px-2 py-1 rounded-lg bg-blue-100 hover:bg-blue-50 text-blue-700 font-black text-[11px] whitespace-nowrap">重設密碼</button>');
                 if (canRemove) actions.push('<button type="button" onclick="removeUserAccess(\'' + escJs(acc.uid) + '\')" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-50 text-rose-700 font-black text-[11px] whitespace-nowrap">移出權限</button>');
                 return (
                   '<tr>' +
