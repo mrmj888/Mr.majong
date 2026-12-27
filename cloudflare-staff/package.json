@@ -1,0 +1,17 @@
+{
+  "name": "cf-release",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node test.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "jose": "6.3.1",
+    "wrangler": "4.177.0"
+  }
+}

@@ -1,8 +1,5 @@
-# 人員與權限 / 重設密碼
-
-開發版，請先在測試專案驗收。只適用 mrmajong.local 內部帳號。
-先核對專案與 GitHub Pages 來源。正式前端使用 asia-east1 的 resetStaffPassword，CSP 和函式 CORS 只列指定來源。測試環境須同步換成測試 Firebase 設定、網址和允許的網頁來源。
-使用 Node 22，在 functions 執行 npm ci，回專案根目錄執行 node tests/staff-reset.test.js。使用有權限的 Firebase CLI 執行 firebase deploy --only functions:staff-auth --project mr-majong 。這一步只在核准上線且確認計費方案後執行，先部署後端再更新前端。不要上傳服務帳號金鑰。執行身分需要 Firebase Auth 使用者管理和 Firestore 讀寫權限。
-確認 Firestore 規則禁止用戶端直接存取 staff_password_audit 與 staff_password_limits，且僅最高管理員能管理 mr_mahjong_users。
-以測試帳號驗證舊密碼失效、新密碼可登入、UID 和角色不變。已發出短效 ID token 可能仍有效到到期。
-每名操作人 30 秒一次。紀錄包含 actor、uid、at、status。complete 完成，mismatch 不符，pending 或 updating 待核對，check 查驗失敗，changed 已改但需確認撤銷，revoked 已撤銷但最終記錄待核對。未確認時先查 Firebase Auth 和稽核紀錄，避免重送。
+# 人員與權限 / Cloudflare 版本
+網站以 HTTPS 連到 mrmj-staff-auth 的 /resetStaffPassword，先 GET 確認服務開啟，再要求最高管理員驗證。GET 成功僅代表開關與憑證存在，不能代替 Firebase 實測。
+Worker 原始碼及測試在 cloudflare-staff。使用 Node 22 以上，在該目錄執行 npm ci 及 node test.mjs。前端模擬測試在專案根目錄安裝 jsdom@26 後執行 node tests/staff-cloudflare.cjs。
+先前 functions 目錄為未使用的 Firebase Functions 方案，請勿部署。Cloudflare 用 GOOGLE_SA 加密設定，GUARD 記錄操作及限速，RESET_ENABLED 預設 no。不得將憑證提交至版本庫。僅允許 https://mrmj888.github.io 來源。
+上線前核對 mr_mahjong_users 權限，使用隔離測試帳號驗證密碼變更、拒絕越權、UID 及角色不變與稽核結果。遇到不明結果不要重送。舊版短效登入憑證可能持續有效至到期。

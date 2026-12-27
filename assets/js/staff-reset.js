@@ -1,10 +1,20 @@
 'use strict';
-function openStaffReset(uid){
+async function openStaffReset(uid){
   const account=authorizedUsersDirectory.find(u=>u.uid===uid);
   const actor=firebaseAuth.currentUser,session=epoch;
   const allowed=()=>currentSession(session)&&currentUser.role==='super_admin'&&
     actor&&actor.uid===currentUser.id&&actor.uid!==uid&&firebaseAuth.currentUser===actor;
   if(!allowed()||!['admin','tech'].includes(account?.role)||document.getElementById('staff-reset'))return;
+  const endpoint='https://mrmj-staff-auth.qwe940315.workers.dev/resetStaffPassword';
+  try{
+    const status=await fetch(endpoint,{method:'GET',redirect:'error',cache:'no-store',
+      credentials:'omit',signal:AbortSignal.timeout(8000)});
+    if(!status.ok||(await status.json()).code!=='staff-reset-ready')throw Error('offline');
+  }catch{
+    if(allowed())showAlertModal('重設密碼暫未開放','目前無法連線至密碼重設服務，服務可能尚未啟用或網路中斷。未變更任何密碼。');
+    return;
+  }
+  if(!allowed()||document.getElementById('staff-reset'))return;
   const dialog=document.createElement('dialog');
   dialog.id='staff-reset';
   dialog.style.cssText='margin:auto;width:min(92vw,420px);padding:22px;border:0;border-radius:18px;color:#102c54;background:white;box-shadow:0 8px 65px #102c5455';
@@ -45,7 +55,7 @@ function openStaffReset(uid){
       if(!allowed())return dialog.close();
       err.textContent='正在重設，請勿重複提交。';
       sent=true;
-      const response=await fetch('https://asia-east1-mr-majong.cloudfunctions.net/resetStaffPassword',{
+      const response=await fetch(endpoint,{
         method:'POST',redirect:'error',cache:'no-store',credentials:'omit',
         headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
         body:JSON.stringify({uid,account:login,password}),signal:AbortSignal.timeout(35000)
@@ -66,3 +76,4 @@ function openStaffReset(uid){
   document.body.append(dialog);
   dialog.showModal();
 }
+
