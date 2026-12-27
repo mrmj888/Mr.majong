@@ -1,1 +1,30 @@
-{"name":"mrmj-staff-auth","account_id":"582913b2bc218298308bc2c82fea3026","main":"worker.js","compatibility_date":"2026-01-01","workers_dev":true,"preview_urls":false,"vars":{"RESET_ENABLED":"no"},"durable_objects":{"bindings":[{"name":"GUARD","class_name":"Guard"}]},"migrations":[{"tag":"v1","new_sqlite_classes":["Guard"]}]}
+{
+  "name": "mrmj-staff-auth",
+  "account_id": "582913b2bc218298308bc2c82fea3026",
+  "main": "worker.js",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "RESET_ENABLED": "no"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "GUARD",
+        "class_name": "Guard"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "Guard"
+      ]
+    }
+  ],
+  "compatibility_flags": [
+    "fetch_redirect_error"
+  ]
+}
