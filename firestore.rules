@@ -78,6 +78,43 @@ service cloud.firestore {
       allow create, update: if (admin() || tech()) && request.resource.data.orderId.matches('^[^/]+$') && linked(request.resource.data);
     }
 
+    // 站內即時通知中心（取代 LINE 通知）：依角色與歸屬隔離讀取，僅允許本人標記已讀。
+    match /mr_mahjong_notifications/{notifId} {
+      function myNotif() {
+        return (admin() && resource.data.targetChannel == 'admin')
+          || (tech() && (
+              resource.data.targetChannel == 'user:' + request.auth.uid
+              || (master() && resource.data.targetChannel == 'team:' + team())
+          ));
+      }
+      function validNotifCreate(d) {
+        return d.keys().hasOnly(['type','title','body','orderId','recordId','orderStatus','actorUid','actorName','targetChannel','createdAt','readBy'])
+          && d.actorUid == request.auth.uid
+          && d.actorName == me().name
+          && d.type in ['order_edited','payment_changed','missing_updated']
+          && d.title is string && d.title.size() > 0 && d.title.size() <= 120
+          && d.body is string && d.body.size() <= 1500
+          && d.orderId is string && d.orderId.size() <= 60
+          && d.recordId is string && d.recordId.size() <= 80
+          && d.orderStatus in ['pending','completed','cancelled']
+          && (d.targetChannel == 'admin' || d.targetChannel == 'team:' + team())
+          && d.createdAt is int
+          && d.readBy is list && d.readBy.size() == 0;
+      }
+      function markReadOnly() {
+        let d = request.resource.data;
+        let oldRead = resource.data.get('readBy', []);
+        return d.diff(resource.data).affectedKeys().hasOnly(['readBy'])
+          && d.readBy is list && d.readBy.size() <= 50
+          && d.readBy.hasAll(oldRead)
+          && d.readBy.toSet().difference(oldRead.toSet()).hasOnly([request.auth.uid]);
+      }
+      allow read: if myNotif();
+      allow create: if tech() && validNotifCreate(request.resource.data);
+      allow update: if myNotif() && markReadOnly();
+      allow delete: if superAdmin();
+    }
+
     match /mr_mahjong_orders/{orderId} {
       // 查詢端也要傳入相同的歸屬與狀態限制。
       function mayRead() {
@@ -92,11 +129,13 @@ service cloud.firestore {
       function validTotal(d) {
         return d.total is number && d.total >= 0 && d.total <= 9007199254740991;
       }
-      // 師傅（含大師傅與小師傅）開放修改自己權限範圍內訂單的所有資料（保留基本型別、版本核對與修改紀錄）。
+      // 師傅（含大師傅與小師傅）開放修改自己權限範圍內訂單的所有資料，
+      // 但「待安裝 → 已完工」必須走拍照完成安裝流程，不可直接透過修改視窗跳過拍照結案。
       function techFullUpdate(d) {
         return validTotal(d)
           && (!('id' in d) || d.id == orderId)
           && d.status in ['pending','completed','cancelled']
+          && !(resource.data.status == 'pending' && d.status == 'completed')
           && d.techKey in ['ajie','aqi','boss']
           && optStr(d, 'customerName', 100)
           && optStr(d, 'phone', 40)
