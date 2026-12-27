@@ -538,6 +538,7 @@ function newRequestId(){return Array.from(crypto.getRandomValues(new Uint8Array(
       if (!m) return;
       m.classList.add('hidden');
       m.classList.remove('flex');
+      if(id==='notif-modal')releaseNoticeScroll();
       if (id === 'confirm-modal' && typeof __confirmCancelResolver === 'function') {
         const cancel = __confirmCancelResolver;
         __confirmCancelResolver = null;
@@ -1420,6 +1421,7 @@ function showFailure(error,title='操作未完成'){
   showAlertModal(title,error?.code?'請確認連線、權限及索引後再試。錯誤代碼 '+error.code:error?.message||'請稍後重試。');
 }
 function stopFirestoreListeners(){
+  byId('staff-reset')?.close();
   for(const stop of stops.splice(0))stop();
   clearTimeout(window.__custSearchTimer);clearTimeout(window.__gridTimer);clearTimeout(window.__techTimer);
 }
@@ -1474,6 +1476,27 @@ async function startAuthorizedFirestoreListeners(restart=false){
   metaOriginal=meta.exists?meta.data():{};
   applyMetaSnapshotData(clone(metaOriginal));ensureProductIds();
   authorizedUsersDirectory=[];users.forEach(doc=>{const d=doc.data();authorizedUsersDirectory.push({uid:doc.id,name:d.name,role:d.role,techLevel:d.techLevel,techKey:d.techKey})});
+  if(directory)stops.push(directory.onSnapshot({includeMetadataChanges:true},snap=>{
+    if(!currentSession(e)||snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;
+    authorizedUsersDirectory=snap.docs.map(doc=>{const {name,role,techLevel,techKey}=doc.data();return {uid:doc.id,name,role,techLevel,techKey}});
+    if(currentUser.role==='super_admin')renderStaffDirectory();
+    const select=byId('fv-person');
+    if(select&&currentUser.role==='tech'&&currentUser.techLevel==='master'){
+      const chosen=select.value,people=fieldPeople();
+      select.replaceChildren(...people.map(p=>new Option(p.name,p.uid)));
+      if(!people.some(p=>p.uid===chosen))select.prepend(new Option('請重新選擇師傅',''));
+      select.value=people.some(p=>p.uid===chosen)?chosen:'';
+      if(byId('fv-agenda')&&fieldDraft)fieldAgenda();
+    }
+  },()=>{if(currentSession(e))showToast('名冊同步中斷，請重新整理')}));
+  stops.push(staff.doc(currentUser.id).onSnapshot({includeMetadataChanges:true},doc=>{
+    if(!currentSession(e)||doc.metadata.fromCache||doc.metadata.hasPendingWrites)return;
+    const next=doc.data();
+    if(!next||next.role!==currentUser.role||next.disabled===true||next.active===false||
+      (next.role==='tech'&&(next.techLevel!==currentUser.techLevel||next.techKey!==currentUser.techKey))){
+      logoutSystem();showAlertModal('權限已變更','請重新登入或聯絡最高管理員。');
+    }
+  },err=>{if(currentSession(e)&&err.code==='permission-denied')logoutSystem()}));
   if(!restart)resetOrderForm();
   const failure=err=>{if(currentSession(e)){liveReady=false;syncLabel('同步中斷',false);showFailure(err,'同步中斷，請重新整理')}};
   stops.push(metaRef().onSnapshot(s=>{
@@ -1934,7 +1957,19 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
     let notifInitialized = false;
     let notifKnownIds = new Set();
 
+    let noticePage=null,noticeLock=null;
+    function releaseNoticeScroll(){
+      if(!noticeLock)return;
+      const {x,y,css,overflow}=noticeLock;
+      noticeLock=null;
+      document.body.style.cssText=css;
+      document.documentElement.style.overflow=overflow;
+      window.scrollTo({left:x,top:y,behavior:'instant'});
+      byId('notif-bell-btn')?.focus({preventScroll:true});
+    }
     function resetNotifState() {
+      noticePage=null;
+      closeModal('notif-modal');
       notificationsList = [];
       notifFilterMode = 'all';
       notifInitialized = false;
@@ -1988,11 +2023,13 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
       } else {
         return;
       }
+      const page=noticePage={q,cursor:null,busy:false,more:false,error:false};
+      notificationsList=[];
       notifInitialized = false;
       notifKnownIds = new Set();
       stops.push(q.onSnapshot(snap => {
-        if (!currentSession(e)) return;
-        const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        if (!currentSession(e)||noticePage!==page) return;
+        const rows = snap.docs.map(d => ({ ...d.data(),id:d.id }))
           .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
         if (notifInitialized) {
           for (const item of rows) {
@@ -2004,12 +2041,18 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
         }
         notifKnownIds = new Set(rows.map(x => x.id));
         notifInitialized = true;
-        notificationsList = rows;
+        if(!page.paged&&!page.busy){
+          page.cursor=snap.docs.at(-1);
+          page.more=snap.docs.length===50;
+        }
+        page.error=false;
+        const retained=(page.paged||page.busy)?notificationsList.filter(n=>!notifKnownIds.has(n.id)):[];
+        notificationsList=rows.concat(retained);
         renderNotifBadge();
         const modal = byId('notif-modal');
         if (modal && !modal.classList.contains('hidden')) renderNotifList();
       }, err => {
-        console.warn('通知中心監聽尚未就緒', err);
+        if(noticePage===page){page.error=true;renderNoticeFoot()}
       }));
     }
 
@@ -2051,14 +2094,43 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
       await Promise.allSettled(channels.map(ch => col.add({ ...baseDoc, targetChannel: ch })));
     }
 
+    function renderNoticeFoot(){
+      const p=noticePage,b=byId('notif-more');
+      if(!b)return;
+      b.disabled=!p||p.busy||p.error||!p.more;
+      b.textContent=p?.error?'同步失敗，請重新整理':p?.busy?'讀取中…':p?.more?'載入更早通知':'已載入全部通知';
+    }
+    async function olderNotices(){
+      const p=noticePage;
+      if(!currentUser||!p?.cursor||p.busy||!p.more||p.error)return;
+      p.busy=true;renderNoticeFoot();
+      try{
+        const cursor=p.cursor;
+        const snap=await p.q.startAfter(cursor).get(server);
+        if(p!==noticePage)return;
+        p.paged=true;
+        const seen=new Set(notificationsList.map(n=>n.id));
+        for(const d of snap.docs)if(!seen.has(d.id))notificationsList.push({...d.data(),id:d.id});
+        p.cursor=snap.docs.at(-1);p.more=snap.docs.length===50;
+        renderNotifBadge();renderNotifList();
+      }catch{if(p===noticePage)showToast('舊通知讀取失敗，請重試')}
+      finally{p.busy=false;if(p===noticePage)renderNoticeFoot()}
+    }
     function openNotifModal() {
       if (!currentUser) return;
       renderNotifBadge();
-      renderNotifList();
       const m = byId('notif-modal');
       if (m) {
+        if(!noticeLock){
+          noticeLock={x:scrollX,y:scrollY,css:document.body.style.cssText,overflow:document.documentElement.style.overflow};
+          Object.assign(document.body.style,{position:'fixed',top:-scrollY+'px',left:-scrollX+'px',width:'100%',overflow:'hidden'});
+          document.documentElement.style.overflow='hidden';
+        }
+        setNotifFilter('all');
         m.classList.remove('hidden');
         m.classList.add('flex');
+        byId('notif-list').scrollTop=0;
+        m.querySelector('[aria-label="關閉通知中心"]').focus({preventScroll:true});
       }
     }
 
@@ -2066,10 +2138,11 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
       notifFilterMode = mode === 'unread' ? 'unread' : 'all';
       byId('notif-filter-all')?.classList.toggle('active', notifFilterMode === 'all');
       byId('notif-filter-unread')?.classList.toggle('active', notifFilterMode === 'unread');
-      renderNotifList();
+      renderNotifList();byId('notif-list').scrollTop=0;
     }
 
     function renderNotifList() {
+      renderNoticeFoot();
       const box = byId('notif-list');
       if (!box) return;
       const list = notifFilterMode === 'unread' ? notificationsList.filter(isNotifUnread) : notificationsList;
@@ -2107,7 +2180,7 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
           readBy: firebase.firestore.FieldValue.arrayUnion(currentUser.id)
         });
       } catch (err) {
-        console.warn('標記已讀略過', err);
+        if(notificationsList.includes(target)){target.readBy=target.readBy.filter(v=>v!==currentUser?.id);renderNotifBadge();renderNotifList();showToast('未能標為已讀，請重試')}
       }
     }
 
@@ -2116,20 +2189,21 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
       const unread = notificationsList.filter(isNotifUnread);
       if (!unread.length) return;
       const uid = currentUser.id;
-      unread.forEach(n => {
-        n.readBy = Array.isArray(n.readBy) ? [...new Set([...n.readBy, uid])] : [uid];
-      });
-      renderNotifBadge();
-      renderNotifList();
+      const page=noticePage;
       try {
-        const batch = firestoreDb.batch();
-        const col = firestoreDb.collection(NOTIF_COLLECTION);
-        unread.forEach(n => batch.update(col.doc(n.id), { readBy: firebase.firestore.FieldValue.arrayUnion(uid) }));
-        await batch.commit();
-        showToast('已全部標記為已讀');
-      } catch (err) {
-        console.warn('批次標記已讀失敗', err);
-      }
+        const col=firestoreDb.collection(NOTIF_COLLECTION);
+        for(let i=0;i<unread.length;i+=400){
+          if(!currentUser||uid!==currentUser.id||page!==noticePage)return;
+          const batch=firestoreDb.batch(),part=unread.slice(i,i+400);
+          part.forEach(n=>batch.update(col.doc(n.id),{readBy:firebase.firestore.FieldValue.arrayUnion(uid)}));
+          await batch.commit();
+          if(page!==noticePage)return;
+          const ids=new Set(part.map(n=>n.id));
+          notificationsList.forEach(n=>{if(ids.has(n.id)&&isNotifUnread(n))n.readBy=[...(n.readBy||[]),uid]});
+          renderNotifBadge();renderNotifList();
+        }
+        showToast('已將載入的通知設為已讀');
+      }catch{if(page===noticePage)showToast('部分通知未能標記，請重試')}
     }
 
     async function openOrderFromNotification(notifId) {

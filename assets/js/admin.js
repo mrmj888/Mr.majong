@@ -335,23 +335,55 @@ async function submitChangePassword(ev){
     btn.disabled=false;btn.textContent='確認修改密碼';
   }
 }
-function removeUserAccess(uid){
-  if(currentUser?.role!=='super_admin'||!uid||uid===currentUser.id)return;
-  const acc=authorizedUsersDirectory.find(u=>u.uid===uid);
-  if(!acc||acc.role==='super_admin')return;
-  const session=epoch;
-  openConfirmModal('⚠️ 移出系統權限','確定要將「'+(acc.name||uid)+'」從授權名單移出嗎？\n\n移出後：\n• 對方立即無法登入本系統。\n• 既有訂單紀錄不會受影響。\n• 日後若需恢復，可用此 UID 重新補登權限。','確認移出權限','bg-rose-600 text-white hover:bg-rose-700',async()=>{
-    if(!currentSession(session)||currentUser.role!=='super_admin')return;
-    const busy=showBusyOverlay('正在移除人員權限…');
-    try{
-      await firestoreDb.collection('mr_mahjong_users').doc(uid).delete();
-      if(!currentSession(session))return;
-      authorizedUsersDirectory=authorizedUsersDirectory.filter(u=>u.uid!==uid);
-      renderAdminControls();
-      showToast('已將 '+(acc.name||'')+' 移出授權名單');
-    }catch(err){if(currentSession(session))showFailure(err,'移出權限失敗');}
-    finally{busy.close();}
-  });
+function renderStaffDirectory(){
+      if (currentUser && currentUser.role === 'super_admin') {
+        renderSubTechSetup();
+        const tbody = document.getElementById('accounts-table-tbody');
+        if (tbody) {
+          tbody.innerHTML = authorizedUsersDirectory.length === 0
+            ? '<tr><td colspan="4" class="py-4 text-center text-slate-400 font-bold">載入人員名冊中...</td></tr>'
+            : authorizedUsersDirectory.map(acc => {
+                const roleLabel = acc.role === 'super_admin' ? '👑 最高權限' : (acc.role === 'admin' ? '📋 門市管理員' : acc.techLevel==='sub'?'🔧 小師傅':'🔧 主師傅');
+                const routeLabel = acc.role === 'tech' ? (({ajie:'阿杰線',aqi:'阿齊線',boss:'老闆'}[acc.techKey]||'未設定')) : '全店管理';
+                const canRemove = acc.uid !== currentUser.id;
+                const actions = [];
+                if (canRemove && acc.role!=='super_admin') actions.push('<button type="button" onclick="openStaffReset(\'' + escJs(acc.uid) + '\')" class="px-2 py-1 rounded-lg bg-blue-100 hover:bg-blue-50 text-blue-700 font-black text-[11px] whitespace-nowrap">重設密碼</button>');
+                if (canRemove) actions.push('<button type="button" onclick="removeUserAccess(\'' + escJs(acc.uid) + '\')" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-50 text-rose-700 font-black text-[11px] whitespace-nowrap">移出權限</button>');
+                if(canRemove)actions.push('<button type="button" onclick="openStaffDelete(\''+escJs(acc.uid)+'\')" class="px-2 py-1 rounded-lg bg-rose-600 text-white font-black text-[11px] whitespace-nowrap">永久刪除帳號</button>');
+                return (
+                  '<tr>' +
+
+                    '<td class="py-2 px-3 font-black text-[#0F2B5B] whitespace-nowrap">' + escapeHtml(acc.name || '') + '</td>' +
+                    '<td class="py-2 px-3 font-bold whitespace-nowrap">' + roleLabel + '</td>' +
+                    '<td class="py-2 px-3 font-bold text-slate-600 whitespace-nowrap">' + routeLabel + '</td>' +
+                    '<td class="py-2 px-3"><div class="flex flex-wrap gap-1.5">' + (actions.join('') || '<span class="text-slate-400">—</span>') + '</div></td>' +
+                  '</tr>'
+                );
+              }).join('');
+        }
+      }
+
+}
+async function removeUserAccess(uid){
+  const acc=authorizedUsersDirectory.find(u=>u.uid===uid),e=epoch;
+  if(!acc||currentUser?.role!=='super_admin'||uid===currentUser.id)return;
+  const actor=currentUser.id;
+  const ok=await confirmDialogAsync('移出'+(acc.role==='super_admin'?'最高管理員':'人員')+'權限',
+    '確定移除「'+acc.name+'」的 ERP 權限？登入帳號仍會保留，不能以同一帳號重建。若要連登入帳號一起刪除，請取消後選「永久刪除帳號」。',
+    '確認移出權限','bg-rose-600 text-white');
+  if(!ok||!currentSession(e))return;
+  const busy=showBusyOverlay('核對權限…');
+  try{
+    const staff=firestoreDb.collection('mr_mahjong_users');
+    await firestoreDb.runTransaction(async tx=>{
+      const me=await tx.get(staff.doc(actor)),target=await tx.get(staff.doc(uid));
+      if(!currentSession(e)||actor===uid||me.data()?.role!=='super_admin'||me.data()?.disabled===true||
+        me.data()?.active===false||!target.exists||target.data().role!==acc.role||target.data().name!==acc.name)throw Error('人員資料已變更');
+      tx.delete(target.ref);
+    });
+    if(currentSession(e))showToast('已移出 '+acc.name+' 的 ERP 權限，登入帳號仍保留');
+  }catch(err){if(currentSession(e))showFailure(err,'未能移出權限，請核對名冊')}
+  finally{busy.close()}
 }
     // ==================== 管理員後台渲染與儲存 ====================
     let adminStockTargetTech = 'ajie';
@@ -413,32 +445,7 @@ function removeUserAccess(uid){
       }
       renderAdminTileStockGrid();
 
-      if (currentUser && currentUser.role === 'super_admin') {
-        renderSubTechSetup();
-        const tbody = document.getElementById('accounts-table-tbody');
-        if (tbody) {
-          tbody.innerHTML = authorizedUsersDirectory.length === 0
-            ? '<tr><td colspan="4" class="py-4 text-center text-slate-400 font-bold">載入人員名冊中...</td></tr>'
-            : authorizedUsersDirectory.map(acc => {
-                const roleLabel = acc.role === 'super_admin' ? '👑 最高權限' : (acc.role === 'admin' ? '📋 門市管理員' : acc.techLevel==='sub'?'🔧 小師傅':'🔧 主師傅');
-                const routeLabel = acc.role === 'tech' ? (({ajie:'阿杰線',aqi:'阿齊線',boss:'老闆'}[acc.techKey]||'未設定')) : '全店管理';
-                const canRemove = acc.uid !== currentUser.id && acc.role !== 'super_admin';
-                const actions = [];
-                if (canRemove) actions.push('<button type="button" onclick="openStaffReset(\'' + escJs(acc.uid) + '\')" class="px-2 py-1 rounded-lg bg-blue-100 hover:bg-blue-50 text-blue-700 font-black text-[11px] whitespace-nowrap">重設密碼</button>');
-                if (canRemove) actions.push('<button type="button" onclick="removeUserAccess(\'' + escJs(acc.uid) + '\')" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-50 text-rose-700 font-black text-[11px] whitespace-nowrap">移出權限</button>');
-                return (
-                  '<tr>' +
-
-                    '<td class="py-2 px-3 font-black text-[#0F2B5B] whitespace-nowrap">' + escapeHtml(acc.name || '') + '</td>' +
-                    '<td class="py-2 px-3 font-bold whitespace-nowrap">' + roleLabel + '</td>' +
-                    '<td class="py-2 px-3 font-bold text-slate-600 whitespace-nowrap">' + routeLabel + '</td>' +
-                    '<td class="py-2 px-3"><div class="flex flex-wrap gap-1.5">' + (actions.join('') || '<span class="text-slate-400">—</span>') + '</div></td>' +
-                  '</tr>'
-                );
-              }).join('');
-        }
-      }
-
+      renderStaffDirectory();
       document.getElementById('admin-combo-rules-list').innerHTML = comboRules.map((rule, idx) =>
         '<div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-300 grid grid-cols-1 sm:grid-cols-5 gap-2 items-center">' +
           '<input type="text" value="' + escapeHtml(rule.name) + '" onchange="updateComboRule(' + idx + ',\'name\',this.value)" placeholder="優惠名稱" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border text-xs font-black bg-white" />' +
@@ -607,7 +614,7 @@ const staffChoices={
   sub:['小師傅','只處理派給自己的訂單。'],
   master:['主師傅','可管理所選路線的訂單並派工給小師傅。'],
   admin:['門市管理員','可管理全店訂單，無法管理人員權限。'],
-  super_admin:['最高權限','可管理全店資料、新增最高權限帳號及重設員工密碼。此帳號無法從名冊移除，請謹慎授權。']
+  super_admin:['最高權限','可管理全店資料、新增最高權限帳號及重設員工密碼。需由其他最高管理員移除，請謹慎授權。']
 };
 function renderSubTechSetup(){
   const select=byId('staff-role');
@@ -650,7 +657,7 @@ function addSubTech(existing){
   openConfirmModal('新增'+label+'：'+name,(existing?'請核對小師傅 UID：'+uid:'登入帳號：'+account)+(tech?'｜'+teamName:'')+'\n'+description,key==='super_admin'?'確認授予最高權限':'確認新增',key==='super_admin'?'bg-rose-600 text-white':'bg-emerald-600 text-white',async()=>{
     if(addingSubTech||!currentSession(session)||currentUser.role!=='super_admin')return;
     addingSubTech=true;
-    let temp,id=existing?uid:'';
+    let temp,created,committed=false,id=existing?uid:'';
     const password=byId('subtech-pass').value;
     byId('subtech-pass').value='';
     const release=showBusyOverlay('正在設定 '+name+' 的權限…');
@@ -665,7 +672,8 @@ function addSubTech(existing){
         const auth=temp.auth();
         await auth.setPersistence(window.firebase.auth.Auth.Persistence.NONE);
         if(!currentSession(session))return;
-        id=(await auth.createUserWithEmailAndPassword(account+AUTH_EMAIL_DOMAIN,password)).user.uid;
+        created=(await auth.createUserWithEmailAndPassword(account+AUTH_EMAIL_DOMAIN,password)).user;
+        id=created.uid;
       }
       const profile=tech?{name,role:'tech',techKey:team,techLevel:key}:{name,role:key};
       await firestoreDb.runTransaction(async tx=>{
@@ -674,21 +682,33 @@ function addSubTech(existing){
         if(snap.exists)throw Error('exists');
         tx.set(ref,profile);
       });
+      committed=true;
       if(!currentSession(session))return;
       if(!authorizedUsersDirectory.some(u=>u.uid===id))authorizedUsersDirectory.push({...profile,uid:id});
       byId('staff-role').value='';
       byId('subtech-name').value='';
       byId('subtech-account').value='';
       byId('subtech-uid').value='';
-      renderAdminControls();
-      showAlertModal('已新增'+label,name+(tech?' · '+teamName:'')+' 已可登入。'+(key==='sub'?'請主師傅重新登入後派單。':''));
+      renderStaffDirectory();
+      showAlertModal('已新增'+label,name+(tech?' · '+teamName:'')+' 已可登入。'+(key==='sub'?'主師傅名冊將自動更新。':''));
     }catch(err){
+      let note='';
+      if(created&&!committed){
+        note='登入帳號狀態待核對，請勿重複建帳。帳號：'+account;
+        try{
+          if(!currentSession(session)||['unavailable','deadline-exceeded','unknown','internal'].includes(err.code))throw Error();
+          const check=await firestoreDb.collection('mr_mahjong_users').doc(created.uid).get(server);
+          if(!check.exists&&!check.metadata.fromCache&&!check.metadata.hasPendingWrites&&temp.auth().currentUser?.uid===created.uid){
+            await created.delete();note='已撤回此次新建的登入帳號，可以重新建立。';
+          }
+        }catch{}
+      }
       if(!currentSession(session))return;
       const reason=err.message==='duplicate'?'已有同名員工，請核對名冊。':err.message==='exists'?'該 UID 已有員工權限，未覆蓋。':
         err.code==='auth/email-already-in-use'?account+' 已有登入帳號，請核對名冊或改用其他帳號。':
         err.message==='length'?'密碼至少 6 碼，可用純數字。':
         '請檢查登入權限、網路和密碼設定。'+(err.code||'');
-      showAlertModal('請核對 '+name+' 的帳號',reason+(!existing&&id?'\n登入帳號已建立，請先核對名冊與 Firebase 權限。':''));
+      showAlertModal('請核對 '+name+' 的帳號',reason+(note?'\n'+note:''));
     }finally{
       if(temp){try{await temp.auth().signOut()}catch(_){}try{await temp.delete()}catch(_){}}
       addingSubTech=false;release.close();
@@ -836,5 +856,6 @@ function addSubTech(existing){
         });
       }catch(err){showAlertModal('無法啟動登入','請確認網路可載入 Firebase 後重新整理。')}
     });
+
 
 
