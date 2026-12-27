@@ -8,7 +8,7 @@ Object.assign(w,{firebaseAuth:{currentUser:actor},firebase:{auth:{EmailAuthProvi
  assert.equal(url,'https://mrmj-staff-auth.qwe940315.workers.dev/resetStaffPassword');
  if(r.method==='GET'){
   gets++;assert(!r.body&&!r.headers);
-  return {ok:mode!=='offline',json:async()=>({code:'staff-reset-ready'})};
+  return {ok:mode!=='offline',json:async()=>({code:'staff-reset-ready',minLength:6})};
  }
  assert.equal(JSON.parse(r.body).uid,'test');assert(!r.body.includes('mockAdmin'));assert.equal(r.headers.Authorization,'Bearer mock');
  posts++;return {ok:mode==='complete',json:async()=>({code:mode})}
@@ -19,11 +19,11 @@ w.eval(require('fs').readFileSync('assets/js/staff-reset.js','utf8')+';window.op
  await w.openStaffReset('test');assert.equal(gets,1);assert.equal(w.document.forms.length,0);assert.match(msg,/未變更/);
  mode='mismatch';await w.openStaffReset('test');const f=w.document.forms[0],e=f.elements;
  const submit=()=>f.onsubmit({preventDefault(){}});
- e.login.value='demo';e.verify.value='mockAdmin';e.next.value='MockOnly12345';
+ e.login.value='demo';e.verify.value='mockAdmin';e.next.value='037592';
  await submit();assert.equal(posts,0);assert.match(f.querySelector('[role=alert]').textContent,/不同/);
  e.repeat.value=e.next.value;await submit();assert.equal(posts,1);assert.match(f.querySelector('[role=alert]').textContent,/核對/);
  assert.equal(e.verify.value+e.next.value+e.repeat.value,'');
- mode='complete';e.verify.value='mockAdmin';e.repeat.value=e.next.value='MockOnly12345';await submit();
+ mode='complete';e.verify.value='mockAdmin';e.repeat.value=e.next.value='037592';await submit();
  assert.equal(posts,2);assert.match(msg,/密碼已更新/);assert.equal(w.document.forms.length,0);
  console.log('staff UI checks passed')
 })().finally(()=>dom.window.close())

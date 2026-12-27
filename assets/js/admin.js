@@ -278,48 +278,62 @@ async function adminRepairs(button, exactOrderId=''){
 }
 
 function openChangePasswordModal(){
-  if(!currentUser||!firebaseAuth?.currentUser)return;
+  if(byId('cp-submit-btn').disabled)return;
+  byId('cp-account').value=byId('login-username').value.trim();
+  byId('cp-success').classList.add('hidden');
   for(const id of ['cp-old-pass','cp-new-pass','cp-confirm-pass'])if(byId(id))byId(id).value='';
   const errEl=byId('cp-error');
   if(errEl){errEl.textContent='';errEl.classList.add('hidden');}
   const m=byId('change-password-modal');
   if(m){m.classList.remove('hidden');m.classList.add('flex');}
-  byId('cp-old-pass')?.focus();
+  byId(byId('cp-account').value?'cp-old-pass':'cp-account').focus();
+}
+function cancelPasswordChange(){
+  if(byId('cp-submit-btn').disabled)return;
+  byId('cp-account').form.reset();
+  closeModal('change-password-modal');
 }
 async function submitChangePassword(ev){
   ev.preventDefault();
-  const user=firebaseAuth?.currentUser;
+  const name=byId('cp-account').value.trim();
   const errEl=byId('cp-error'),btn=byId('cp-submit-btn');
-  if(!user||!user.email||!btn||btn.disabled)return;
+  if(!btn||btn.disabled)return;
   const oldPass=byId('cp-old-pass').value;
   const newPass=byId('cp-new-pass').value;
   const confirmPass=byId('cp-confirm-pass').value;
   const showErr=msg=>{errEl.textContent=msg;errEl.classList.remove('hidden');};
   errEl.classList.add('hidden');
+  if(!name)return showErr('請輸入登入帳號。');
   if(!oldPass)return showErr('請輸入目前使用的密碼。');
-  if(!validSubTechPassword(newPass))return showErr('新密碼至少要 8 碼，且必須包含英文與數字。');
+  if(!validSubTechPassword(newPass))return showErr('新密碼至少 6 碼，可用純數字。');
   if(newPass!==confirmPass)return showErr('兩次輸入的新密碼不一樣，請重新確認。');
   if(newPass===oldPass)return showErr('新密碼不可與原本密碼相同。');
-  const session=epoch;
+  let app;
   btn.disabled=true;btn.textContent='更新中…';
   try{
-    const cred=window.firebase.auth.EmailAuthProvider.credential(user.email,oldPass);
-    await user.reauthenticateWithCredential(cred);
-    if(!currentSession(session))return;
+    const email=name.includes('@')?name:name.toLowerCase()+AUTH_EMAIL_DOMAIN;
+    app=window.firebase.initializeApp(CORE_FIREBASE_CONFIG,'self-change-'+Date.now());
+    const temp=app.auth();
+    await temp.setPersistence(window.firebase.auth.Auth.Persistence.NONE);
+    const {user}=await temp.signInWithEmailAndPassword(email,oldPass);
     await user.updatePassword(newPass);
-    if(!currentSession(session))return;
-    for(const id of ['cp-old-pass','cp-new-pass','cp-confirm-pass'])byId(id).value='';
+    byId('cp-account').form.reset();
     closeModal('change-password-modal');
-    showToast('✅ 密碼已更新！下次請用新密碼登入');
+    byId('login-username').value=name;
+    byId('login-password').value='';
+    byId('cp-success').classList.remove('hidden');
+    byId('login-password').focus();
   }catch(err){
-    if(!currentSession(session))return;
     const code=err?.code||'';
-    if(code==='auth/wrong-password'||code==='auth/invalid-credential'||code==='auth/invalid-login-credentials')showErr('目前密碼輸入錯誤，請重新確認。');
+    if(['auth/user-not-found','auth/invalid-email','auth/wrong-password','auth/invalid-credential','auth/invalid-login-credentials','auth/user-disabled'].includes(code))showErr('帳號或目前密碼有誤，請重新確認。');
     else if(code==='auth/weak-password')showErr('新密碼強度不足，請換一組更安全的密碼。');
     else if(code==='auth/too-many-requests')showErr('嘗試次數過多，請稍後幾分鐘再試。');
     else if(code==='auth/requires-recent-login')showErr('請先登出重新登入後再修改密碼。');
     else showErr('修改密碼失敗，請確認網路後再試。');
-  }finally{btn.disabled=false;btn.textContent='確認修改密碼';}
+  }finally{
+    if(app){try{await app.auth().signOut()}catch{}try{await app.delete()}catch{}}
+    btn.disabled=false;btn.textContent='確認修改密碼';
+  }
 }
 function removeUserAccess(uid){
   if(currentUser?.role!=='super_admin'||!uid||uid===currentUser.id)return;
@@ -600,7 +614,7 @@ function renderSubTechSetup(){
 // 僅適用新建小師傅帳號，既有 Firebase 帳號的登入密碼不在此處檢查。
 const validSubTechPassword = value => {
   const s = String(value || '');
-  return Array.from(s).length >= 8 && /[A-Za-z]/.test(s) && /\d/.test(s);
+  return Array.from(s).length >= 6;
 };
 let addingSubTech=false;
 function addSubTech(existing){
@@ -614,7 +628,7 @@ function addSubTech(existing){
   if(!['ajie','aqi','boss'].includes(team))return showToast('請選擇所屬主師傅線');
   if(existing&&!/^[a-zA-Z0-9_-]{1,128}$/.test(uid))return showToast('請核對 Firebase UID');
   if(!existing&&!/^[a-z0-9._-]{2,32}$/.test(account))return showToast('登入帳號請填 2～32 碼英文或數字');
-  if(!existing&&!validSubTechPassword(byId('subtech-pass').value))return showToast('密碼至少 8 碼，且需包含英文與數字');
+  if(!existing&&!validSubTechPassword(byId('subtech-pass').value))return showToast('密碼至少 6 碼，可用純數字');
   const teamName = TEAM_LABELS[team] || team;
   openConfirmModal('新增小師傅：' + name, (existing?'請確認這是 '+name+' 的 UID\n'+uid:'新登入帳號　'+account)+'\n加入'+teamName+'，只能處理派給自己的訂單。','確認新增','bg-emerald-600 text-white',async()=>{
     if(addingSubTech||!currentSession(session)||currentUser.role!=='super_admin')return;
@@ -654,7 +668,7 @@ function addSubTech(existing){
       if(!currentSession(session))return;
       const reason=err.message==='duplicate'?'已有同名員工，請核對名冊。':err.message==='exists'?'該 UID 已有員工權限，未覆蓋。':
         err.code==='auth/email-already-in-use'?account+' 已有登入帳號。請核對 Authentication 的 UID 後使用「用現有 UID 補登」。':
-        err.message==='length'?'密碼至少 8 碼，且需包含英文與數字。':
+        err.message==='length'?'密碼至少 6 碼，可用純數字。':
         '請檢查登入權限、網路和密碼設定。'+(err.code||'');
       showAlertModal('請核對 '+name+' 的帳號',reason+(!existing&&id?'\n登入帳號已建立，請核對名冊後使用現有 UID 補登權限。\n'+id:''));
     }finally{

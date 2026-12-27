@@ -144,6 +144,8 @@
           <span id="login-btn-text">安全登入系統</span>
           <svg class="w-5 h-5 text-[#FFC800]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
         </button>
+        <button type="button" onclick="openChangePasswordModal()" class="w-full py-2 text-sm font-black text-[#0F2B5B] hover:underline">修改密碼</button>
+        <p id="cp-success" role="status" class="hidden text-sm font-bold text-center text-emerald-700">密碼已更新，請用新密碼登入。</p>
       </form>
     </div>
   </div>
@@ -175,10 +177,7 @@
             class="px-2.5 py-1.5 rounded-xl text-xs font-black bg-white/15 hover:bg-white/10 text-white border border-white/10 transition whitespace-nowrap shrink-0">
             🔔<span class="hidden sm:inline"> 通知</span><span id="notif-badge" class="hidden notif-badge">0</span>
           </button>
-          <button type="button" onclick="openChangePasswordModal()" title="修改自己的登入密碼"
-            class="px-2.5 py-1.5 rounded-xl text-xs font-black bg-white/15 hover:bg-white/10 text-white border border-white/10 transition whitespace-nowrap shrink-0">
-            🔑 改密碼
-          </button>
+
           <button type="button" onclick="logoutSystem()" title="登出並清除此裝置的登入憑證"
             class="px-3 py-1.5 rounded-xl text-xs font-black bg-rose-600/90 hover:bg-rose-600 text-white transition whitespace-nowrap shrink-0">
             安全登出
@@ -1139,8 +1138,8 @@
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <label class="block text-sm font-bold">登入帳號（英文或數字）
                       <input type="text" id="subtech-account" autocomplete="off" class="w-full border rounded-xl p-2.5 mt-1 bg-white" placeholder="例如：alun、xiaoming"></label>
-                    <label class="block text-sm font-bold">登入密碼（至少 8 碼，含英文與數字）
-                      <input type="password" id="subtech-pass" autocomplete="new-password" class="w-full border rounded-xl p-2.5 mt-1 bg-white" placeholder="至少 8 碼，英文＋數字"></label>
+                    <label class="block text-sm font-bold">登入密碼（至少 6 碼，可用純數字）
+                      <input type="password" id="subtech-pass" autocomplete="new-password" class="w-full border rounded-xl p-2.5 mt-1 bg-white" placeholder="至少 6 碼，可用純數字"></label>
                   </div>
                   <button type="button" onclick="addSubTech(false)" class="rounded-xl bg-emerald-600 text-white px-4 py-2 font-black">建立小師傅帳號並加入</button>
                   <details class="pt-1"><summary class="cursor-pointer font-bold text-sm">此人已有 Firebase 登入帳號（用 UID 補登權限）</summary>
@@ -1468,21 +1467,25 @@
   </div>
 
   <!-- ==================== 6. 修改個人密碼 Modal ==================== -->
-  <div id="change-password-modal" class="fixed inset-0 bg-slate-900/75 z-[9600] hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full border-2 border-[#0F2B5B] shadow-2xl overflow-hidden">
+  <div id="change-password-modal" role="dialog" aria-modal="true" aria-label="修改密碼" class="fixed inset-0 bg-slate-900/75 z-[9600] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full border-2 border-[#0F2B5B] shadow-2xl overflow-hidden" style="max-height:90dvh;overflow-y:auto">
       <div class="px-5 py-3.5 bg-[#0F2B5B] text-white flex items-center justify-between">
         <span class="font-black text-base text-[#FFC800]">🔑 修改自己的登入密碼</span>
-        <button type="button" onclick="closeModal('change-password-modal')" class="text-slate-300 hover:text-white text-xl font-black px-2">&times;</button>
+        <button type="button" onclick="cancelPasswordChange()" class="text-slate-300 hover:text-white text-xl font-black px-2">&times;</button>
       </div>
       <form onsubmit="submitChangePassword(event)" class="p-5 space-y-3 text-sm">
+        <div>
+          <label for="cp-account" class="block text-xs font-black text-slate-700 mb-1">登入帳號</label>
+          <input id="cp-account" required autocomplete="username" autocapitalize="none" placeholder="請輸入登入帳號" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white" />
+        </div>
         <div>
           <label for="cp-old-pass" class="block text-xs font-black text-slate-700 mb-1">目前密碼</label>
           <input id="cp-old-pass" type="password" required autocomplete="current-password" placeholder="請輸入現在使用的密碼"
             class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white" />
         </div>
         <div>
-          <label for="cp-new-pass" class="block text-xs font-black text-slate-700 mb-1">新密碼（至少 8 碼，需含英文與數字）</label>
-          <input id="cp-new-pass" type="password" required autocomplete="new-password" placeholder="例如：ab123456"
+          <label for="cp-new-pass" class="block text-xs font-black text-slate-700 mb-1">新密碼（至少 6 碼，可用純數字）</label>
+          <input id="cp-new-pass" type="password" required autocomplete="new-password" placeholder="至少 6 碼，可用純數字"
             class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white" />
         </div>
         <div>
@@ -1490,9 +1493,10 @@
           <input id="cp-confirm-pass" type="password" required autocomplete="new-password" placeholder="請再輸入一次新密碼"
             class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white" />
         </div>
+        <p class="text-xs text-slate-600">忘記目前密碼？請聯絡最高管理員協助重設。</p>
         <p id="cp-error" role="alert" class="text-xs font-black text-rose-600 hidden"></p>
         <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-          <button type="button" onclick="closeModal('change-password-modal')" class="px-4 py-2 rounded-xl font-bold text-slate-600 bg-slate-200">取消</button>
+          <button type="button" onclick="cancelPasswordChange()" class="px-4 py-2 rounded-xl font-bold text-slate-600 bg-slate-200">取消</button>
           <button id="cp-submit-btn" type="submit" class="px-5 py-2 rounded-xl font-black bg-[#0F2B5B] text-[#FFC800]">確認修改密碼</button>
         </div>
       </form>
@@ -1527,7 +1531,7 @@
   <script src="./assets/js/orders.js?v=20261227a"></script>
   <script src="./assets/js/reports.js?v=20261227a"></script>
   <script src="./assets/js/tech.js?v=20261227a"></script>
-  <script src="./assets/js/admin.js?v=staff-reset-1"></script>
-  <script src="./assets/js/staff-reset.js?v=cf-1"></script>
+  <script src="./assets/js/admin.js?v=20261228c"></script>
+  <script src="./assets/js/staff-reset.js?v=cf-2"></script>
 </body>
 </html>

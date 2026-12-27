@@ -6,10 +6,13 @@ async function openStaffReset(uid){
     actor&&actor.uid===currentUser.id&&actor.uid!==uid&&firebaseAuth.currentUser===actor;
   if(!allowed()||!['admin','tech'].includes(account?.role)||document.getElementById('staff-reset'))return;
   const endpoint='https://mrmj-staff-auth.qwe940315.workers.dev/resetStaffPassword';
+  let six=false;
   try{
     const status=await fetch(endpoint,{method:'GET',redirect:'error',cache:'no-store',
       credentials:'omit',signal:AbortSignal.timeout(8000)});
-    if(!status.ok||(await status.json()).code!=='staff-reset-ready')throw Error('offline');
+    const policy=await status.json();
+    six=policy.minLength===6;
+    if(!status.ok||policy.code!=='staff-reset-ready')throw Error('offline');
   }catch{
     if(allowed())showAlertModal('重設密碼暫未開放','目前無法連線至密碼重設服務，服務可能尚未啟用或網路中斷。未變更任何密碼。');
     return;
@@ -24,7 +27,7 @@ async function openStaffReset(uid){
     <small>僅限內部登入帳號。請核對人員，重設後舊密碼將失效。</small>
     <label>對方登入帳號<input name="login" required maxlength="64" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="不含 @ 後綴"></label>
     <label>你的最高管理員密碼<input name="verify" type="password" required autocomplete="current-password"></label>
-    <label>員工新密碼<input name="next" type="password" required minlength="12" maxlength="128" autocomplete="new-password" placeholder="12 至 128 碼，包含英文及數字"></label>
+    <label>員工新密碼<input name="next" type="password" required minlength="${six?6:12}" maxlength="128" autocomplete="new-password" placeholder="${six?'6 至 128 碼，可用純數字':'12 至 128 碼，包含英文及數字'}"></label>
     <label>再次輸入員工新密碼<input name="repeat" type="password" required autocomplete="new-password"></label>
     <div role="alert" class="text-rose-700 text-sm my-2"></div>
     <div class="flex gap-2"><button type="button" class="p-3 rounded-xl bg-slate-100">取消</button><button type="submit" class="flex-1 p-3 rounded-xl bg-blue-600 text-white font-bold">確認重設密碼</button></div>
@@ -41,7 +44,7 @@ async function openStaffReset(uid){
     if(submit.disabled||!allowed())return;
     const f=form.elements,login=f.login.value.trim().toLowerCase(),password=f.next.value;
     if(!/^[a-z0-9._-]{1,64}$/.test(login))return err.textContent='請輸入不含 @ 後綴的內部帳號。';
-    if(password.length<12||password.length>128||!/[a-zA-Z]/.test(password)||!/[0-9]/.test(password))return err.textContent='新密碼需 12 至 128 碼並含英文和數字。';
+    if(six?(Array.from(password).length<6||password.length>128):(password.length<12||password.length>128||!/[a-zA-Z]/.test(password)||!/[0-9]/.test(password)))return err.textContent=six?'新密碼需 6 至 128 碼，可用純數字。':'新密碼需 12 至 128 碼並含英文和數字。';
     if(password!==f.repeat.value)return err.textContent='兩次新密碼不同。';
     if(password===f.verify.value)return err.textContent='不可使用你自己的密碼。';
     submit.disabled=cancel.disabled=true;

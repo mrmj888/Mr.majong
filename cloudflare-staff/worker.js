@@ -27,7 +27,7 @@ export default {async fetch(req,env){
   if(req.headers.get('Origin')!==origin)return send('denied',403);
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
   if(!env.GOOGLE_SA||env.RESET_ENABLED!=='yes')return send('offline',503);
-  if(req.method==='GET')return send('staff-reset-ready');
+  if(req.method==='GET')return Response.json({code:'staff-reset-ready',minLength:6},{headers});
   if(req.method!=='POST'||!/^application\/json\b/i.test(req.headers.get('content-type')||''))return send('invalid',400);
   const token=/^Bearer (\S+)$/.exec(req.headers.get('Authorization')||'')?.[1];
   if(!token)return send('login',401);
@@ -41,7 +41,7 @@ export default {async fetch(req,env){
   const body=await req.json().catch(()=>null);
   const {uid,account,password}=body||{};
   if(!validUid(uid)||uid===id.sub||typeof account!=='string'||!/^[a-z0-9._-]{1,64}$/.test(account)||
-    typeof password!=='string'||password.length<12||password.length>128||!/[A-Za-z]/.test(password)||!/[0-9]/.test(password))return send('invalid',400);
+    typeof password!=='string'||Array.from(password).length<6||password.length>128)return send('invalid',400);
   const profile=async uid=>(await google('https://firestore.googleapis.com/v1/projects/'+project+'/databases/(default)/documents/mr_mahjong_users/'+uid,{headers:{Authorization:'Bearer '+token}})).fields;
   let stage='gate',guard,ref;
   try{

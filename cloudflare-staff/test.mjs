@@ -14,7 +14,7 @@ assert.equal((await start()).status,204);
 assert.equal((await start()).status,429);
 console.log('5 boundary checks passed');
 const src=fs.readFileSync('worker.js','utf8').replace(/^import .*$/m,'').replace(/^const keys=.*$/m,'const keys=null;').replace('async function adminToken(secret)','async function adminToken(secret){return "mock"} async function unused(secret)').replace('export default','return').replace('export class Guard','class Guard');
-const body={uid:'recipient',password:'TestOnly2026!',account:'demo'};
+const body={uid:'recipient',password:'037592',account:'demo'};
 for(const [mode,want] of Object.entries({ok:'complete',expired:'login',revoked:'login',wrong:'mismatch',admin:'denied',self:'invalid',weak:'invalid',protected:'mismatch',disabled:'mismatch',timeout:'unknown',blocked:'wait',error:'unavailable'})){
   const at=Math.floor(Date.now()/1000),log=[],calls=[];
   const fake=async(u,r)=>{
@@ -25,7 +25,7 @@ for(const [mode,want] of Object.entries({ok:'complete',expired:'login',revoked:'
   };
   const api=Function('jwtVerify','fetch',src)(async()=>({payload:{sub:'actor',auth_time:at-(mode==='expired'?600:0),firebase:{sign_in_provider:'password'}}}),fake);
   env.GUARD={idFromName:()=>0,get:()=>({fetch:async(u,r)=>{if(mode==='error')throw Error();log.push(r.body);return {ok:mode!=='blocked'}}})};
-  const r=await api.fetch(req({...body,...({wrong:{account:'another'},self:{uid:'actor'},weak:{password:'weak'}}[mode]||{})},true),env);
+  const r=await api.fetch(req({...body,...({wrong:{account:'another'},self:{uid:'actor'},weak:{password:'03759'}}[mode]||{})},true),env);
   assert.equal((await r.json()).code,want,mode);
   assert.equal(calls.length,['ok','timeout'].includes(mode)?1:0);
   assert(!log.join('').includes(body.password));
