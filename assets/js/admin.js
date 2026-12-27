@@ -305,7 +305,7 @@ async function submitChangePassword(ev){
   errEl.classList.add('hidden');
   if(!name)return showErr('請輸入登入帳號。');
   if(!oldPass)return showErr('請輸入目前使用的密碼。');
-  if(!validSubTechPassword(newPass))return showErr('新密碼至少要 8 碼，且必須包含英文與數字。');
+  if(!validSubTechPassword(newPass))return showErr('新密碼至少 6 碼，可用純數字。');
   if(newPass!==confirmPass)return showErr('兩次輸入的新密碼不一樣，請重新確認。');
   if(newPass===oldPass)return showErr('新密碼不可與原本密碼相同。');
   let app;
@@ -614,7 +614,7 @@ function renderSubTechSetup(){
 // 僅適用新建小師傅帳號，既有 Firebase 帳號的登入密碼不在此處檢查。
 const validSubTechPassword = value => {
   const s = String(value || '');
-  return Array.from(s).length >= 8 && /[A-Za-z]/.test(s) && /\d/.test(s);
+  return Array.from(s).length >= 6;
 };
 let addingSubTech=false;
 function addSubTech(existing){
@@ -628,7 +628,7 @@ function addSubTech(existing){
   if(!['ajie','aqi','boss'].includes(team))return showToast('請選擇所屬主師傅線');
   if(existing&&!/^[a-zA-Z0-9_-]{1,128}$/.test(uid))return showToast('請核對 Firebase UID');
   if(!existing&&!/^[a-z0-9._-]{2,32}$/.test(account))return showToast('登入帳號請填 2～32 碼英文或數字');
-  if(!existing&&!validSubTechPassword(byId('subtech-pass').value))return showToast('密碼至少 8 碼，且需包含英文與數字');
+  if(!existing&&!validSubTechPassword(byId('subtech-pass').value))return showToast('密碼至少 6 碼，可用純數字');
   const teamName = TEAM_LABELS[team] || team;
   openConfirmModal('新增小師傅：' + name, (existing?'請確認這是 '+name+' 的 UID\n'+uid:'新登入帳號　'+account)+'\n加入'+teamName+'，只能處理派給自己的訂單。','確認新增','bg-emerald-600 text-white',async()=>{
     if(addingSubTech||!currentSession(session)||currentUser.role!=='super_admin')return;
@@ -668,7 +668,7 @@ function addSubTech(existing){
       if(!currentSession(session))return;
       const reason=err.message==='duplicate'?'已有同名員工，請核對名冊。':err.message==='exists'?'該 UID 已有員工權限，未覆蓋。':
         err.code==='auth/email-already-in-use'?account+' 已有登入帳號。請核對 Authentication 的 UID 後使用「用現有 UID 補登」。':
-        err.message==='length'?'密碼至少 8 碼，且需包含英文與數字。':
+        err.message==='length'?'密碼至少 6 碼，可用純數字。':
         '請檢查登入權限、網路和密碼設定。'+(err.code||'');
       showAlertModal('請核對 '+name+' 的帳號',reason+(!existing&&id?'\n登入帳號已建立，請核對名冊後使用現有 UID 補登權限。\n'+id:''));
     }finally{
