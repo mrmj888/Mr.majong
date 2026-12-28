@@ -16,7 +16,7 @@ const Ops=(()=>{
    d.querySelector('button').onclick=()=>d.close();d.onclose=()=>d.remove();document.body.append(d);d.showModal();return d;
  };
  function reset(){
-   viewToken++;tasks=[];gen++;clearTimeout(saveTimer);dirty=false;pendingDraft=null;scan=[];locks={};active='';ready=false;loading=false;loginCursor=null;
+   viewToken++;tasks=[];draftList=[];slot=known="";gen++;clearTimeout(saveTimer);dirty=false;pendingDraft=null;scan=[];locks={};active='';ready=false;loading=false;loginCursor=null;
    for(const d of document.querySelectorAll('dialog.opdialog'))d.close();
    for(const id of ['opbody','opnav','draftbar','accounts-table-tbody'])byId(id)?.replaceChildren();
  }
@@ -70,21 +70,60 @@ const Ops=(()=>{
      showToast('月結狀態已更新');
    }catch(err){showFailure(err)}
  }
+ let slot='',known='',draftList=[],chain=Promise.resolve();
+ const draftRef=()=>col('drafts').doc(currentUser.id);
+ const cacheKey=()=> 'mr.pending.'+currentUser.id;
+ function unpack(d){
+   const items=d?.slots||{};
+   if(d?.draft&&!items.legacy)items.legacy=d;
+   return Object.fromEntries(Object.entries(items).filter(([id,v])=>v?.draft&&Date.now()-v.at<7*86400000));
+ }
  function bar(t){
    const b=byId('draftbar');if(!b)return;
-   b.innerHTML='<span>'+escape(t)+'</span>'+(pendingDraft?btn('恢復草稿','restore()')+btn('捨棄','discard()'):'');
+   b.innerHTML='<span>'+escape(t)+'</span>'+btn('草稿清單','listDrafts()')+btn('另開新單','newDraft()');
  }
- const draftRef=()=>col('drafts').doc(currentUser.id);
+ function fresh(){slot=crypto.randomUUID();known='';pendingDraft=null}
  async function loadDraft(e){
-   const token=++gen;
+   fresh();const token=++gen;
    bar('正在查詢個人草稿…');
    try{
      const s=await draftRef().get(server);
      if(token!==gen||!currentSession(e))return;
-     const d=s.data();
-     if(d&&Date.now()-d.at<7*86400000){pendingDraft=d;bar('未送出草稿 · '+time(d.at))}
-     else{if(d)await draftRef().delete();if(token===gen){bar('填單時自動儲存個人草稿');if(dirty)save()}}
-   }catch{if(token===gen)bar('草稿讀取失敗，請先確認連線')}
+     const items=unpack(s.data());
+     let local;
+     try{local=JSON.parse(sessionStorage.getItem(cacheKey()))}catch{}
+     if(local?.draft&&Date.now()-local.at<7*86400000&&!Object.values(items).some(x=>x.rev===local.rev)){
+       pendingDraft=local;bar('此分頁有尚未上傳的草稿');
+       if(!dirty&&confirm('恢復上次未上傳的填單？')){restore();dirty=true;save();return}
+     }
+     const count=Object.keys(items).length;
+     if(!dirty)bar(count?'有 '+count+' 份個人草稿，繼續填寫將另存新單':'自動保存個人草稿 · 保留 7 天');
+   }catch{if(token===gen)bar('草稿查詢失敗，請檢查連線')}
+ }
+ async function listDrafts(){
+   const e=epoch;
+   try{
+     if(dirty)save();await chain;
+     const snap=await draftRef().get(server);
+     if(!currentSession(e))return;
+     draftList=Object.entries(unpack(snap.data())).sort((a,b)=>b[1].at-a[1].at);
+     const d=dialog('個人草稿',msg('保留七天。其他裝置有新變更時會另存副本。')+draftList.map(([id,x],i)=>row(time(x.at),x.fields?.['in-customer-name']||'未命名',btn('恢復','pick('+i+')')+btn('刪除','pick('+i+',true)'))).join(''));
+     d.id='draft-picker';
+   }catch{showToast('無法取得草稿，請重試')}
+ }
+ async function pick(i,remove=false){
+   const [key,x]=draftList[i],e=epoch;
+   if(!confirm(remove?'刪除指定草稿？':'以此草稿取代目前表單？'))return;
+   byId('draft-picker')?.close();
+   if(remove){
+     try{await removeSlot(key,x.rev||'',e);if(currentSession(e)){if(slot===key)fresh();bar('已刪除指定草稿')}}catch{showToast('內容已更新或網路中斷，請重新核對')}
+     return;
+   }
+   clearTimeout(saveTimer);gen++;dirty=false;slot=key;known=x.rev||'';pendingDraft=x;restore();
+ }
+ function newDraft(){
+   if(!confirm('目前已儲存的草稿會保留。另開新單？'))return;
+   if(dirty)save();gen++;fresh();resetOrderForm();bar('新草稿 · 請填寫資料');
  }
  function values(){
    const fields={};
@@ -94,13 +133,30 @@ const Ops=(()=>{
    }
    return fields;
  }
+ function capture(){
+   if(!dirty||!isAdmin()||!can('create'))return;
+   const d={at:Date.now(),rev:crypto.randomUUID(),fields:values(),draft:clone(orderDraft),shipping:shippingOverride??null};
+   try{sessionStorage.setItem(cacheKey(),JSON.stringify(d))}catch{}
+   return d;
+ }
  function save(){
    clearTimeout(saveTimer);
-   if(!dirty||pendingDraft||!isAdmin()||!can('create'))return;
-   const token=gen;
-   const data={at:Date.now(),fields:values(),draft:clone(orderDraft),shipping:shippingOverride||null};
+   const data=capture();if(!data)return;
+   if(!slot)fresh();
+   const token=gen,e=epoch,ref=draftRef(),id=slot,base=known;
    dirty=false;bar('草稿儲存中…');
-   draftRef().set(data).then(()=>{if(token===gen&&!dirty)bar('草稿已儲存 · '+time(data.at))}).catch(()=>{if(token===gen){dirty=true;bar('草稿未儲存，請確認網路')}});
+   chain=chain.then(async()=>{
+     if(!currentSession(e))return;
+     const current=token===gen?slot:id,expected=token===gen?known:base;
+     const saved=await firestoreDb.runTransaction(async tx=>{
+       const s=await tx.get(ref),slots=unpack(s.data());
+       const key=(slots[current]?.rev||'')===expected?current:crypto.randomUUID();
+       slots[key]=data;tx.set(ref,{slots});return key;
+     });
+     if(!currentSession(e))return;
+     try{if(JSON.parse(sessionStorage.getItem(cacheKey()))?.rev===data.rev)sessionStorage.removeItem(cacheKey())}catch{}
+     if(token===gen){slot=saved;known=data.rev;if(!dirty)bar(saved!==current?'其他裝置已修改，另存副本':'草稿已儲存 · '+time(data.at))}
+   }).catch(()=>{if(token===gen){dirty=true;bar('草稿未上傳，請保留分頁並檢查網路')}});
  }
  function restore(){
    if(!pendingDraft||!isAdmin()||!can('create')||(dirty&&!confirm('用草稿取代目前填單內容？')))return;
@@ -114,16 +170,28 @@ const Ops=(()=>{
    if(Number(fields['in-discount-amount']))byId('discount-input-panel').classList.remove('hidden');
    bar('已恢復，請核對日期、售價與運費');dirty=false;
  }
+ async function removeSlot(id,rev,e){
+   if(!id||!currentSession(e))return;
+   const ref=draftRef();
+   await firestoreDb.runTransaction(async tx=>{
+     const snap=await tx.get(ref),slots=unpack(snap.data());
+     if(!slots[id])return;
+     assertInput((slots[id].rev||'')===rev,'草稿已由其他裝置修改');
+     delete slots[id];tx.set(ref,{slots});
+   });
+ }
  function discard(force=false){
    if(!currentUser||!can('create')||!isAdmin()||(!force&&!confirm('捨棄這份草稿？')))return;
-   clearTimeout(saveTimer);gen++;pendingDraft=null;const token=gen;
-   draftRef().delete().then(()=>{if(gen===token&&!dirty)bar('填單時自動儲存個人草稿')}).catch(()=>{if(gen===token)bar('上次草稿清除失敗')});
-   if(force)dirty=false;else if(dirty)save();
+   const id=slot,rev=known,e=epoch;
+   clearTimeout(saveTimer);gen++;dirty=false;fresh();
+   try{sessionStorage.removeItem(cacheKey())}catch{}
+   chain=chain.then(()=>removeSlot(id,rev,e)).catch(()=>{if(currentSession(e))bar('保留了其他版本，請核對草稿清單')});
+   bar('填單時自動儲存個人草稿');
  }
  function watch(ev){
    if(!currentUser||!isAdmin()||activeTabName!=='create'||!can('create')||ev.target.closest('#draftbar')||!ev.target.closest('#view-create'))return;
    if(ev.type==='click'&&(!ev.target.closest('button')||/resetOrderForm|submitOrderForm|setCreateStep/.test(ev.target.closest('button').getAttribute('onclick')||'')))return;
-   dirty=true;clearTimeout(saveTimer);saveTimer=setTimeout(save,750);
+   dirty=true;clearTimeout(saveTimer);queueMicrotask(capture);saveTimer=setTimeout(save,450);
  }
  for(const ev of ['input','change','click'])document.addEventListener(ev,watch,true);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
@@ -290,29 +358,31 @@ const Ops=(()=>{
    });
    if(!item||!currentSession(e))return;
    try{
-     const data=await deliveryPayload(order,manual?'drive_only':item.event,item.mode);
+     const driveOnly=manual||(!isAdmin()&&(currentUser.techLevel==='sub'||order.status!=='pending'||item.event==='drive_only'));
+     const ev=driveOnly?'drive_only':!isAdmin()&&order.paymentRevision===order.revision?'payment_changed':item.event;
+     const data=await deliveryPayload(order,ev,item.mode);
+     if(manual&&isAdmin()){data.lookupEvent=item.event;data.lookupOwner=item.owner}
      if(!currentSession(e))return;
      const receipt=await postWebhook(e,gdriveWebhookUrl,data);
-     if(!currentSession(e))return;
      if(receipt.warning||!receipt.driveCount)throw Error('未確認備份');
      await firestoreDb.runTransaction(async tx=>{const s=await tx.get(ref);if(s.data()?.runner===runner)tx.delete(ref)});
-     safeStorage.setItem('mrDriveOK',String(Date.now()));
-     showToast(order.id+' · 雲端已存 '+receipt.driveCount+' 個檔案');
-   }catch(err){
      if(!currentSession(e))return;
+     safeStorage.setItem('mrDriveOK',String(Date.now()));
+     showToast(order.id+' · 雲端已存 '+receipt.driveCount+' 個檔案');return true;
+   }catch(err){
      await firestoreDb.runTransaction(async tx=>{const s=await tx.get(ref);if(s.data()?.runner===runner)tx.update(ref,{state:'review',at:Date.now(),message:'未確認結果，請先查 Drive 再補傳'})}).catch(()=>{});
-     showAlertModal('備份結果待核對',order.id+' · 請至設定 → 營運中心 → 備份重傳，先確認 Drive 是否已有檔案。');
+     if(currentSession(e))showAlertModal('備份結果待核對',order.id+(isAdmin()?' · 請至設定 → 營運中心 → 備份重傳':' · 請開啟我的備份與異常回報'));
    }
  }
- function dispatch(order,event){
+ function dispatch(order,event,queued=false){
    const mode=event==='drive_only'&&gdriveUploadMode==='off'?'both':gdriveUploadMode;
    if(mode==='off')return;
    if(!validHook(gdriveWebhookUrl)){if(event==='drive_only')showToast('請先設定備份網址');return}
-   const e=epoch,o=clone(order),ref=event==='drive_only'?col('backups').doc():col('backups').doc(jobId(o,event));
+   const e=epoch,o=clone(order),ref=event==='drive_only'&&!queued?col('backups').doc():col('backups').doc(jobId(o,event));
    const task=async()=>{
      if(!currentSession(e))return;
      try{
-       if(event==='drive_only')await ref.set(job(o,event,mode));
+       if(event==='drive_only'&&!queued)await ref.set(job(o,event,mode));
        if(currentSession(e))await upload(ref,o);
      }catch{if(currentSession(e))showAlertModal('備份待核對','請檢查備份重傳清單與連線。')}
    };
@@ -323,15 +393,49 @@ const Ops=(()=>{
    const c=col('backups');
    return (isAdmin()?c:c.where('owner','==',currentUser.id)).get(server);
  }
+ async function classify(d,state,message){
+   await firestoreDb.runTransaction(async tx=>{
+     const snap=await tx.get(d.ref);
+     if(snap.exists&&sortedJSON(snap.data())===sortedJSON(d.data()))tx.update(d.ref,{state,message,at:Date.now()});
+   });
+ }
  async function resume(e){
    if(!validHook(gdriveWebhookUrl)||gdriveUploadMode==='off')return;
    const data=await getTasks();
    for(const d of data.docs){
      if(!currentSession(e))return;
-     const v=d.data();if(v.owner!==currentUser.id||v.state!=='queued')continue;
-     const s=await collection().doc(v.orderId).get(server);
-     if(s.exists&&currentSession(e)&&Number(s.data().revision||0)===v.revision)await upload(d.ref,snapshotOrder(s));
+     const v=d.data();
+     try{
+       if(v.state==='running'&&Date.now()-v.at>=180000){
+         await classify(d,'review','上次傳輸中斷，請核對回執');continue;
+       }
+       if(v.state!=='queued'||v.owner!==currentUser.id)continue;
+       const snap=await collection().doc(v.orderId).get(server);
+       if(!currentSession(e))return;
+       if(!snap.exists||Number(snap.data().revision||0)!==v.revision){
+         await classify(d,'review','訂單版本不符，請核對最新出貨單');continue;
+       }
+       await upload(d.ref,snapshotOrder(snap));
+     }catch{if(currentSession(e))await classify(d,'review','讀取失敗，請管理員核對').catch(()=>{})}
    }
+ }
+ async function techJobs(){
+   if(currentUser?.role!=='tech')return;
+   const e=epoch,d=dialog('我的備份與異常回報',msg('正在查詢…'));
+   try{
+     const snap=await getTasks();
+     if(!currentSession(e)||!d.open)return;
+     const box=d.querySelector('section');box.innerHTML=msg(snap.size?'不確定是否送達時請先核對，回報會顯示在管理員備份待辦。':'目前沒有備份待辦');
+     for(const doc of snap.docs){
+       const v=doc.data(),el=document.createElement('div');
+       el.innerHTML=row(v.orderId+' · v'+v.revision,v.message||(v.state==='running'&&Date.now()-v.at<180000?'傳輸中':'待確認'));
+       box.append(el);
+       if(v.state==='running'&&Date.now()-v.at<180000)continue;
+       const button=document.createElement('button');button.className='opbtn';button.textContent='回報管理員';
+       button.onclick=async()=>{try{button.disabled=true;await classify(doc,'review','師傅已回報，請核對備份');button.textContent='請重新整理核對處理狀態'}catch{button.disabled=false;showToast('回報失敗，請聯絡門市')}};
+       el.append(button);
+     }
+   }catch{d.querySelector('section').textContent='讀取失敗，請聯絡門市'}
  }
  async function retry(i,clear=false){
    const d=tasks[i],e=epoch;
@@ -347,7 +451,13 @@ const Ops=(()=>{
        });
      }else{
        if(!s.exists)throw Error('請核對改單後的新單號');
-       if(Number(s.data().revision||0)!==d.data().revision)await dispatch(snapshotOrder(s),'drive_only');
+       if(Number(s.data().revision||0)!==d.data().revision){
+         const o=snapshotOrder(s),ref=col('backups').doc();
+         await ref.set(job(o,'drive_only',gdriveUploadMode==='off'?'both':gdriveUploadMode));
+         if(await upload(ref,o,true))await firestoreDb.runTransaction(async tx=>{
+           const prev=await tx.get(d.ref);if(prev.exists&&sortedJSON(prev.data())===sortedJSON(d.data()))tx.delete(d.ref);
+         });
+       }
        else await upload(d.ref,snapshotOrder(s),true);
      }
    }catch(err){showFailure(err)}finally{if(currentSession(e)&&active==='jobs')show('jobs')}
@@ -367,21 +477,24 @@ const Ops=(()=>{
      if(key==='issues'){
        out.innerHTML='<h3>訂單異常與舊電話整理</h3>'+msg('依建單月份檢查逾期、未派工、缺件、金額、聯絡資料與缺少日期等項目。')+'<input id="opscan" type="month" value="'+todayISO().slice(0,7)+'" onchange="Ops.clearScan()">'+btn('開始核對','checkOrders()','primary')+'<div id="oprows"></div>';
      }
-     if(key==='updates')out.innerHTML='<h3>網站版本</h3>'+row('2026.12.28 · 02','新增營運中心、個人草稿、人員權限、月結、異常核對、通知搜尋、雲端重傳與逐筆異動紀錄。')+row('2026.12.28 · 01','通知滑動修正、名冊同步、建帳回復與重複電話檢查。')+row('2026.12.27','員工密碼管理與最高權限驗證。');
+     if(key==='updates')out.innerHTML='<h3>網站版本</h3>'+row('2026.12.28 · 03','備份回執、異常回報、多份草稿、派工月結與通知歷史改進。')+row('2026.12.28 · 02','新增營運中心、個人草稿、人員權限、月結、異常核對、通知搜尋、雲端重傳與逐筆異動紀錄。')+row('2026.12.28 · 01','通知滑動修正、名冊同步、建帳回復與重複電話檢查。')+row('2026.12.27','員工密碼管理與最高權限驗證。');
      if(key==='jobs'){
        const snap=await getTasks();if(!current())return;
        tasks=[...snap.docs].sort((a,b)=>b.data().at-a.data().at);
        out.innerHTML='<h3>雲端備份待辦 · '+tasks.length+'</h3>'+msg('關閉網頁後待辦保留。原操作人下次登入會接續未開始的傳輸。結果不明或版本不同請先核對，避免重複上傳。')+btn('重新整理',"show('jobs')")+tasks.map((d,i)=>{
          const a=d.data(),busy=a.state==='running'&&Date.now()-a.at<180000;
-         return row(a.orderId+' · v'+a.revision,time(a.at)+' · '+(busy?'傳輸中':a.state==='queued'?'等待傳送':'結果待核對'),busy?'':btn('補傳最新版','retry('+i+')')+btn('已核對','retry('+i+',true)'));
+         return row(a.orderId+' · v'+a.revision,time(a.at)+' · '+(a.message?a.message+' · ':'')+(busy?'傳輸中':a.state==='queued'?'等待傳送':'結果待核對'),busy?'':btn('補傳最新版','retry('+i+')')+btn('已核對','retry('+i+',true)'));
        }).join('');
      }
      if(key==='health'){
        const probe=async path=>{try{const r=await fetch(endpoint+path,{credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(7000)});return r.ok&&(await r.json()).code===(path==='deleteStaffAccount'?'staff-delete-ready':'staff-reset-ready')?'可連線':'未啟用'}catch{return '無法確認'}};
        const [reset,del,db,jobs]=await Promise.all([probe('resetStaffPassword'),probe('deleteStaffAccount'),metaRef().get(server).then(()=>true,()=>false),getTasks().then(x=>x.size,()=>null)]);
        if(!current())return;
+       let health=null;
+       if(validHook(gdriveWebhookUrl))try{health=await postWebhook(e,gdriveWebhookUrl,{event:'ops_health'})}catch{}
+       if(!current())return;
        const last=Number(safeStorage.getItem('mrDriveOK'));
-       out.innerHTML='<h3>服務狀態</h3>'+btn('重新檢查',"show('health')")+row('Firebase',db?'伺服器讀取成功':'無法連線')+row('Cloudflare','密碼重設 · '+reset+' ｜ 永久刪除 · '+del)+row('Google Drive',validHook(gdriveWebhookUrl)?'已設定 · 本裝置最近備份成功 '+time(last)+' · 待核對 '+(jobs??'未知'):'尚未設定')+row('LINE','尚無獨立健康檢查端點，請由機器人確認收訊')+'<h3>Firebase 用量</h3>'+msg('以下是目前頁面載入量，專案實際讀寫次數請開啟 Firebase 用量頁核對。')+row('本次載入','訂單 '+orders.length+' 筆 · 通知 '+notificationsList.length+' 則 · 人員 '+authorizedUsersDirectory.length+' 位')+(orders.length>=500?msg('目前已載入至少 500 張訂單，建議縮小查詢範圍。'):'')+'<a class="opbtn" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/mr-majong/firestore/usage">查看專案讀寫用量 ↗</a>';
+       out.innerHTML='<h3>服務狀態</h3>'+btn('重新檢查',"show('health')")+row('Firebase',db?'伺服器讀取成功':'無法連線')+row('Cloudflare','密碼重設 · '+reset+' ｜ 永久刪除 · '+del)+row('Google Drive',validHook(gdriveWebhookUrl)?(health?.drive?'伺服器可讀資料夾':health?'無法讀取資料夾':'檢查未完成')+' · 本裝置最近成功 '+time(last)+' · 待核對 '+(jobs??'未知'):'尚未設定')+row('LINE',health?.line?'機器人 API 可連線，未測試訊息送達':health?'機器人 API 未通過':'檢查未完成')+'<h3>Firebase 用量</h3>'+msg('以下是目前頁面載入量，專案實際讀寫次數請開啟 Firebase 用量頁核對。')+row('本次載入','訂單 '+orders.length+' 筆 · 通知 '+notificationsList.length+' 則 · 人員 '+authorizedUsersDirectory.length+' 位')+(orders.length>=500?msg('目前已載入至少 500 張訂單，建議縮小查詢範圍。'):'')+'<a class="opbtn" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/mr-majong/firestore/usage">查看專案讀寫用量 ↗</a>';
      }
    }catch(err){if(current())out.innerHTML=msg('讀取失敗，請確認連線與權限。'+(err.code||''))}
  }
@@ -401,11 +514,16 @@ const Ops=(()=>{
    allRead=true;const b=byId('opall');b.disabled=true;
    try{
      while(currentSession(e)&&p===noticePage&&p.more&&p.cursor){
-       const before=p.cursor;await olderNotices();
+       const before=p.cursor;await olderNotices(true);
        if(p.cursor===before)throw Error('failed');
      }
-     if(currentSession(e)&&p===noticePage){renderNotifBadge();renderNotifList()}
-   }catch{if(currentSession(e))showToast('尚未讀完，請重試')}finally{b.disabled=false;allRead=false}
+
+   }catch{if(currentSession(e))showToast('尚未讀完，請重試')}finally{b.disabled=false;allRead=false;if(currentSession(e)&&p===noticePage){renderNotifBadge();renderNotifList()}}
+
  }
- return {can,start,reset,month,show,go,checkOrders,fixPhones,clearScan,issueRender,staff,resolveCase,moreLogin,ticket,locked,guard,save,restore,discard,warn,strength,reason,dispatch,enqueue,details,filter,allNotices};
+ function searchNotices(){
+   renderNotifList();
+   if(noticePage?.more)allNotices();
+ }
+ return {retry,listDrafts,pick,newDraft,searchNotices,techJobs,can,start,reset,month,show,go,checkOrders,fixPhones,clearScan,issueRender,staff,resolveCase,moreLogin,ticket,locked,guard,save,restore,discard,warn,strength,reason,dispatch,enqueue,details,filter,allNotices};
 })();

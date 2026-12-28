@@ -189,7 +189,7 @@
         const {total,paySurcharge,formulaStr}=calculateOrderTotal(o,orig).stored;
         Object.assign(o,{total,paySurcharge,formulaStr});
         if(await persistOrdersAndSync(o,orig,false,'payment_changed')){
-          showToast('已改為'+newPay+'，應收 NT$ '+o.total.toLocaleString()+'，並通知管理員');
+          showToast('已改為'+newPay+'，應收 NT$ '+o.total.toLocaleString()+'');
           queueDelivery(o,'payment_changed');
         }
       }catch(err){showFailure(err)}finally{renderTechWorkspace()}
@@ -662,6 +662,13 @@ async function fieldSubmit(action){
  const data={event:'field_v4',action,kind:r?'repair':'install',orderId:o.id,revision:Number(o.revision||0)};
  try{
    assertInput(Ops.can('edit'),'尚未開放修改權限');
+   fieldBusy=true;
+   {
+     const lockSnap=await firestoreDb.collection('mr_ops').doc('locks').get(server);
+     const latest=lockSnap.data()||{};
+     assertInput(currentSession(e)&&fieldDraft===draft,'登入或操作已變動，請重新確認');
+     assertInput(!Ops.locked(o,latest)&&!Ops.locked({date:todayISO()},latest),'月份已鎖定，請聯絡最高管理員');
+   }
    assertInput(!Ops.locked(o)&&!Ops.locked({date:todayISO()}),'月份已鎖定，請聯絡最高管理員');
    if(action==='finish'){assertInput(draft.photo,'請先補上完工照片');data.photo=draft.photo}
    if(action==='assign'||action==='repair'){

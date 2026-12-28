@@ -1419,7 +1419,8 @@ function syncLabel(text,ok=true){
 }
 function showFailure(error,title='操作未完成'){
   console.warn(title,error);
-  showAlertModal(title,error?.code?'請確認連線、權限及索引後再試。錯誤代碼 '+error.code:error?.message||'請稍後重試。');
+  const hints={'permission-denied':'資料庫拒絕操作。請核對角色、派單歸屬和月份，若多張訂單都失敗請回報管理員。',unavailable:'連線中斷，請先重新查單確認結果。',aborted:'有人同時修改，請重新查單。','failed-precondition':'資料狀態或查詢條件不符，請通知管理員檢查。',unauthenticated:'登入已過期，請重新登入。','deadline-exceeded':'等候逾時，請先查單確認是否已儲存。'};
+  showAlertModal(title,error?.code?(hints[error.code]||'操作失敗，請回報管理員。')+' ('+error.code+')':error?.message||'請稍後重試。');
 }
 function stopFirestoreListeners(){
   byId('staff-reset')?.close();
@@ -1675,6 +1676,7 @@ async function persistOrdersAndSync(change,original=recordMap.get(change.id),cre
   if(syncBusy){showToast('上一筆仍在儲存，請稍後再試');return false}
   syncBusy=true;
   const release=showBusyOverlay('正在核對訂單並儲存…');
+  let stage='檢查帳號與輸入';
   try{
     assertInput(currentUser&&firestoreDb,'請先登入。');
     assertInput(creating?isAdmin():!!original,'找不到原始訂單，請重新查詢。');
@@ -1689,7 +1691,7 @@ async function persistOrdersAndSync(change,original=recordMap.get(change.id),cre
     }
     const saved=await firestoreDb.runTransaction(async tx=>{
       assertInput(currentSession(e),'登入狀態已變更。');
-      await Ops.guard(tx,original,proposed);
+      stage='檢查月結狀態';await Ops.guard(tx,original,proposed);stage='核對原單及單號';
       const col=collection();
       let raw;
       if(!creating){
@@ -1711,10 +1713,8 @@ async function persistOrdersAndSync(change,original=recordMap.get(change.id),cre
         }
       }
       assertInput(currentSession(e),'登入狀態已變更。');
+      stage='提交訂單、異動紀錄與備份待辦';
       const row={...proposed,id,revision:Number(original?.revision||0)+1,updatedAt:Date.now(),updatedBy:currentUser.id};
-      if(validHook(gdriveWebhookUrl)&&gdriveUploadMode!=='off'){
-        if(creating||event)Ops.enqueue(tx,row,creating?'order_created':event);
-      }
       let auditText = '';
       let techRealKeys = [];
       if (isAdmin()) {
@@ -1734,6 +1734,8 @@ async function persistOrdersAndSync(change,original=recordMap.get(change.id),cre
         tx.set(col.doc(id),{...raw,...Object.fromEntries(changed)});
       }
 
+      const action=creating?'order_created':event||'drive_only';
+      if(validHook(gdriveWebhookUrl)&&gdriveUploadMode!=='off')Ops.enqueue(tx,row,action);
       if(!creating){
         auditText=buildAuditChangesText(original,row);
         tx.set(firestoreDb.collection('mr_mahjong_audit').doc(id+'_v'+row.revision),
@@ -1753,15 +1755,18 @@ async function persistOrdersAndSync(change,original=recordMap.get(change.id),cre
       recordMap.delete(savedRow.id);refreshMemory();
     }else mergeOrdersIntoMemory([savedRow]);
     if(!creating && currentUser?.role==='tech' && savedTechKeys.length){
-      sendTechEditNotification(savedRow, savedTechKeys, savedAuditText);
+      sendTechEditNotification(savedRow,savedTechKeys,savedAuditText).catch(()=>{
+        if(currentSession(e))showAlertModal('訂單已存，通知未確認',savedRow.id+' · 請直接聯絡管理員確認，無須重複儲存訂單。');
+      });
     }
+    if(!creating&&!event&&gdriveUploadMode!=='off'&&validHook(gdriveWebhookUrl))Ops.dispatch(savedRow,'drive_only',true);
     syncLabel('已儲存');return true;
   }catch(err){
     if(currentSession(e)){
       if(!creating&&isAdmin())recheckOrder(original.id,e);
       syncLabel('儲存未完成',false);
       if(activeTabName==='orders'||activeTabName==='tech')refreshAllViews();
-      showFailure(err,'儲存未完成，請核對後重試');
+      showFailure(err,'儲存未完成 · '+stage);
     }
     return false;
   }finally{syncBusy=false;release.close()}
@@ -2027,7 +2032,7 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
         modalBadge.classList.toggle('hidden', unread === 0);
       }
       const markAllBtn = byId('notif-mark-all-btn');
-      if (markAllBtn) markAllBtn.disabled = unread === 0;
+      if (markAllBtn) markAllBtn.disabled = !unread||!!noticePage?.more||!!noticePage?.error;
     }
 
     function startNotificationListener(e) {
@@ -2068,6 +2073,7 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
         page.error=false;
         const retained=(page.paged||page.busy)?notificationsList.filter(n=>!notifKnownIds.has(n.id)):[];
         notificationsList=rows.concat(retained);
+        if(page.more&&!page.auto&&!snap.metadata?.fromCache){page.auto=true;setTimeout(()=>{if(noticePage===page)Ops.allNotices()},0)}
         renderNotifBadge();
         const modal = byId('notif-modal');
         if (modal && !modal.classList.contains('hidden')) renderNotifList();
@@ -2111,7 +2117,16 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
         channels.push('team:' + currentUser.techKey);
       }
       const col = firestoreDb.collection(NOTIF_COLLECTION);
-      await Promise.allSettled(channels.map(ch => col.add({ ...baseDoc, targetChannel: ch })));
+      const e=epoch,batchId=col.doc().id;
+      for(let i=0;i<2;i++){
+        if(!currentSession(e))return;
+        const batch=firestoreDb.batch();
+        channels.forEach((ch,k)=>batch.set(col.doc(batchId+'_'+k),{...baseDoc,targetChannel:ch}));
+        try{await batch.commit();return}catch(err){
+          if(i||!['unavailable','aborted','deadline-exceeded'].includes(err.code))throw err;
+          await new Promise(resolve=>setTimeout(resolve,850));
+        }
+      }
     }
 
     function renderNoticeFoot(){
@@ -2120,7 +2135,7 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
       b.disabled=!p||p.busy||p.error||!p.more;
       b.textContent=p?.error?'同步失敗，請重新整理':p?.busy?'讀取中…':p?.more?'載入更早通知':'已載入全部通知';
     }
-    async function olderNotices(){
+    async function olderNotices(quiet=false){
       const p=noticePage;
       if(!currentUser||!p?.cursor||p.busy||!p.more||p.error)return;
       p.busy=true;renderNoticeFoot();
@@ -2132,7 +2147,7 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
         const seen=new Set(notificationsList.map(n=>n.id));
         for(const d of snap.docs)if(!seen.has(d.id))notificationsList.push({...d.data(),id:d.id});
         p.cursor=snap.docs.at(-1);p.more=snap.docs.length===50;
-        renderNotifBadge();renderNotifList();
+        if(!quiet){renderNotifBadge();renderNotifList()}
       }catch{if(p===noticePage)showToast('舊通知讀取失敗，請重試')}
       finally{p.busy=false;if(p===noticePage)renderNoticeFoot()}
     }
@@ -2206,6 +2221,7 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
 
     async function markAllNotificationsRead() {
       if (!currentUser || !firestoreDb) return;
+      if(noticePage?.more||noticePage?.error)return showToast('請等待全部通知載入，或按重新讀取');
       const unread = notificationsList.filter(isNotifUnread);
       if (!unread.length) return;
       const uid = currentUser.id;

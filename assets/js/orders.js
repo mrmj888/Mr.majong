@@ -1472,6 +1472,7 @@
     }
     function syncError(code) {
       const hints = {
+        LOCKED:'訂單月份已鎖定，請聯絡最高管理員。',
         OPEN_REPAIR:'此單已有維修單，請直接調整排程。',CLASH:'該師傅在這個時間已有工作，請改選時段。',
         PRIVATE:'裝機照片資料夾必須關閉連結公開分享。',DATE:'請核對日期與顧客指定的安裝時間。',
         FIRESTORE:'雲端更新失敗，請核對服務帳號寫入權限及最新訂單。',
@@ -1874,7 +1875,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       if(!await persistOrdersAndSync(o,undefined,false,isAdmin()?'':'tech_edited_order'))return;
       refreshAllViews();
       if (!isAdmin()) queueDelivery(o, 'tech_edited_order');
-      showToast('已更新缺件登記並同步至資料庫' + (isAdmin() ? '' : '，並通知管理員'));
+      showToast('已更新缺件登記並同步至資料庫');
     }
 
     async function resolveMissingAccessories(orderId) {
@@ -2262,6 +2263,6 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       queueDelivery(editDraft, isAdmin() ? 'admin_edited_order' : 'tech_edited_order');
 
       closeModal('edit-order-modal');
-      showToast('✅ 已更新訂單 ' + newId + ' 的完整資料' + (isAdmin() ? '與規格！' : '並通知管理員！'));
+      showToast('✅ 已更新訂單 ' + newId + ' 的完整資料' + (isAdmin() ? '與規格！' : '，請核對通知狀態'));
     }
 

@@ -1,0 +1,94 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function profile(uid) {
+      return get(/databases/$(database)/documents/mr_mahjong_users/$(uid)).data;
+    }
+    function me() { return profile(request.auth.uid); }
+    function enabledStaff(){return signedIn() && activeStaff(me());}
+    function activeStaff(u){return u.get('disabled',false) == false && u.get('active',true) == true;}
+    function canOp(key){let u=me();return activeStaff(u) && (u.role == 'super_admin' || u.get('rights',{}).get(key,true) == true);}
+    function admin() { return enabledStaff() && me().role in ['super_admin','admin']; }
+    function superAdmin() { return enabledStaff() && me().role == 'super_admin'; }
+    function tech() { return enabledStaff() && isTech(me()); }
+    function isTech(u){return u.role == 'tech' && u.get('techLevel','') in ['master','sub'] && u.get('techKey','') in ['ajie','aqi','boss'];}
+    function staff(){let u=me(); return activeStaff(u) && (u.role in ['super_admin','admin'] || isTech(u));}
+    match /mr_drafts/{id} { allow read,write: if admin() && request.auth.uid == id && canOp("create"); }
+    match /mr_ops/{id} {
+      allow get: if staff() && id in ['locks','schema'];
+      allow write: if superAdmin() && id == 'locks';
+    }
+    match /mr_backups/{id} {
+      allow read,delete: if admin() || (tech() && resource.data.owner == request.auth.uid);
+      allow create: if staff() && request.resource.data.owner == request.auth.uid && request.resource.data.state == 'queued' && request.resource.data.keys().hasOnly(['owner','orderId','revision','state','at','mode','event']);
+      allow update: if (admin() || (tech() && resource.data.owner == request.auth.uid)) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','at','message','runner']);
+    }
+    match /mr_mahjong_audit/{slot} {
+      function linked(a) {
+        let path = /databases/$(database)/documents/mr_mahjong_orders/$(a.orderId);
+        let after = getAfter(path).data;
+        return a.keys().hasOnly(['orderId','revision','actor','uid','at','changes'])
+          && a.uid == request.auth.uid && a.actor == me().name
+          && a.revision is int && a.at is int && a.changes is string && a.changes.size() <= 250000
+          && (slot == a.orderId + '_' + string(a.revision % 20) || slot == a.orderId + '_v' + string(a.revision))
+          && after.revision == a.revision && after.updatedAt == a.at && after.updatedBy == a.uid
+          && (!exists(path) || get(path).data.get('revision',0) + 1 == a.revision);
+      }
+      allow read: if admin() && canOp('audit');
+      allow create, update: if (!exists(/databases/$(database)/documents/mr_mahjong_audit/$(slot)) || slot == request.resource.data.orderId + '_' + string(request.resource.data.revision % 20)) && staff() && request.resource.data.orderId.matches('^[^/]+$') && linked(request.resource.data);
+    }
+    match /mr_mahjong_orders/{orderId} {
+      function validTotal(d) { return d.total is number && d.total >= 0 && d.total <= 9007199254740991; }
+      function team(){return me().techKey;}
+      function optStr(d,k,maxLen){return !(k in d) || d[k] == null || (d[k] is string && d[k].size() <= maxLen);}
+      function optList(d,k,maxLen){return !(k in d) || d[k] == null || (d[k] is list && d[k].size() <= maxLen);}
+      function assigned(u){
+        let o=resource.data;
+        return isTech(u) && o.techKey==u.techKey && (u.techLevel=='master' || o.dispatchedToTechId==request.auth.uid) &&
+          (o.status in ['pending','completed'] || (u.techLevel=='master' && u.techKey=='ajie' && o.status=='cancelled'));
+      }
+      function mayRead(){return enabledStaff() && assigned(me());}
+      function techFullUpdate(d) {
+        return validTotal(d)
+          && (!('id' in d) || d.id == orderId)
+          && d.status in ['pending','completed','cancelled']
+          && !(resource.data.status == 'pending' && d.status == 'completed')
+          && d.techKey in ['ajie','aqi','boss']
+          && optStr(d, 'customerName', 100)
+          && optStr(d, 'phone', 40)
+          && optStr(d, 'address', 300)
+          && optStr(d, 'notes', 1000)
+          && optStr(d, 'installDate', 20)
+          && optStr(d, 'installTime', 10)
+          && optStr(d, 'installEndTime', 10)
+          && optList(d, 'timeSlots', 3)
+          && optList(d, 'tiles', 22)
+          && optList(d, 'missingAccessories', 50)
+          && (!('oldMachineRecycle' in d) || d.oldMachineRecycle == null || d.oldMachineRecycle in ['有','無',''])
+          && (!('isSpecificTime' in d) || d.isSpecificTime is bool)
+          && (!('paymentRevision' in d) || d.paymentRevision == null || d.paymentRevision is int);
+      }
+      function techUpdate() {
+        let d = request.resource.data;
+        let keys = d.diff(resource.data).affectedKeys().difference(['revision','updatedAt','updatedBy'].toSet());
+        return keys.size() > 0 && assigned(me())
+          && d.updatedBy == request.auth.uid && d.updatedAt is int && d.revision is int
+          && d.revision == resource.data.get('revision',0) + 1
+          && techFullUpdate(d);
+      }
+      allow read: if admin() || mayRead();
+      function openPeriod(d) {
+        let path = /databases/$(database)/documents/mr_ops/locks;
+        let key = d.get('status','') == 'completed' ? 'completedDate' : (d.get('status','') == 'cancelled' ? 'cancelledDate' : 'date');
+        let date = d.get(key,'') is string && d.get(key,'') != '' ? d[key] : d.get('date','');
+        return !exists(path) || !(date is string) || !date.matches('[0-9]{4}-[0-9]{2}-.*') || !get(path).data.get(date.split('-')[0] + '-' + date.split('-')[1],false);
+      }
+      function cancellation() {
+        return request.resource.data.get('status','') != 'cancelled' || resource.data.get('status','') == 'cancelled' || (canOp('cancel') && request.resource.data.get('cancelReason','') is string && request.resource.data.get('cancelReason','').size() > 0);
+      }
+      allow create: if admin() && canOp('create') && openPeriod(request.resource.data) && validTotal(request.resource.data) && request.resource.data.get('status','') != 'cancelled';
+      allow update: if openPeriod(resource.data) && openPeriod(request.resource.data) && canOp('edit') && cancellation() && (me().role in ['admin','super_admin'] ? validTotal(request.resource.data) : techUpdate());
+    }
+  }
+}

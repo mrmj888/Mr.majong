@@ -363,3 +363,7 @@
 #opsearch input{flex:1 1 115px;min-width:0;padding:6px}
 #notif-modal #notif-list{min-height:48px}
 @media(max-height:460px){#notif-modal>div>div:not(#notif-list){padding:4px 8px}#opsearch>div{flex-wrap:nowrap}#opsearch input{width:85px}#opsearch button{padding:6px;font-size:11px}#notif-foot button{padding:4px}}
+#draftbar {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+#draftbar>span {flex:1 1 170px}
+#draft-picker .oprow {flex-wrap:wrap}
+#view-tech>.opbtn{min-height:44px}
