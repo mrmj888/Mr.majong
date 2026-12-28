@@ -291,6 +291,11 @@ const Ops=(()=>{
    if(o.status==='cancelled'&&!o.cancelReason)list.push('缺少取消原因');
    if(o.status==='pending'&&o.installDate&&o.installDate<todayISO())list.push('超過預定日期');
    if(o.status==='pending'&&!o.dispatchedToTechId)list.push('未派工');
+   if(o.status==='pending'&&o.dispatchedToTechId){
+     if(o.isSpecificTime&&((o.installDate&&o.installDate!==o.visitDate)||(o.installTime&&o.installTime!==o.visitTime)))list.push('派工與指定時間不同，請核對');
+     const who=authorizedUsersDirectory.find(x=>x.uid===o.dispatchedToTechId);
+     if(root()&&authorizedUsersDirectory.length&&(!who||who.disabled||who.active===false||who.techKey!==o.techKey))list.push('請核對派工人員或路線');
+   }
    if(!Number.isFinite(o.total)||o.total<0)list.push('金額需核對');
    if(o.missingAccessories?.length)list.push('尚有缺件');
    return list;
@@ -440,7 +445,7 @@ const Ops=(()=>{
        const v=doc.data(),el=document.createElement('div');
        el.innerHTML=row(v.orderId+' · v'+v.revision,v.message||(v.state==='running'&&Date.now()-v.at<180000?'傳輸中':'待確認'));
        box.append(el);
-       if(v.state==='running'&&Date.now()-v.at<180000)continue;
+       if((v.state==='running'&&Date.now()-v.at<180000)||String(v.message||'').startsWith('Drive 已存'))continue;
        const button=document.createElement('button');button.className='opbtn';button.textContent='回報管理員';
        button.onclick=async()=>{try{button.disabled=true;await classify(doc,'review','師傅已回報，請核對備份');button.textContent='請重新整理核對處理狀態'}catch{button.disabled=false;showToast('回報失敗，請聯絡門市')}};
        const again=document.createElement('button');again.className='opbtn primary';again.textContent='補傳備份';
@@ -508,7 +513,7 @@ const Ops=(()=>{
        tasks=[...snap.docs].sort((a,b)=>b.data().at-a.data().at);
        out.innerHTML='<h3>雲端備份待辦 · '+tasks.length+'</h3>'+msg('關閉網頁後待辦保留。原操作人下次登入會接續未開始的傳輸。結果不明或版本不同請先核對，避免重複上傳。')+btn('重新整理',"show('jobs')")+tasks.map((d,i)=>{
          const a=d.data(),busy=a.state==='running'&&Date.now()-a.at<180000;
-         return row(a.orderId+' · v'+a.revision,time(a.at)+' · '+(a.message?a.message+' · ':'')+(busy?'傳輸中':a.state==='queued'?'等待傳送':'結果待核對'),busy?'':btn('補傳最新版','retry('+i+')')+btn('已核對','retry('+i+',true)'));
+         return row(a.orderId+' · v'+a.revision,time(a.at)+' · '+(a.message?a.message+' · ':'')+(busy?'傳輸中':a.state==='queued'?'等待傳送':'結果待核對'),busy?'':(String(a.message||'').startsWith('Drive 已存')?'':btn('補傳最新版','retry('+i+')'))+btn('已核對','retry('+i+',true)'));
        }).join('');
      }
      if(key==='health'){
