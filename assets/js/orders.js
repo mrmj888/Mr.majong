@@ -1795,7 +1795,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
                   ? '<div class="mt-2.5 pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">' +
                       '<div class="flex items-center gap-1.5">' +
                         '<label class="text-[11px] font-black text-slate-600 whitespace-nowrap">代墊金額 NT$</label>' +
-                        '<input id="adv-pay-' + safeDomId + '" type="number" min="0" step="10" value="' + Number(o.missingAdvanceAmount || 0) + '" class="w-24 px-2 py-1 rounded-lg border border-slate-300 text-xs font-black bg-white" />' +
+                        '<input id="adv-pay-' + safeDomId + '" type="number" min="0" step="1" aria-label="本次新增代墊" value="0" class="w-24 px-2 py-1 rounded-lg border border-slate-300 text-xs font-black bg-white" />' +
                         '<span class="text-[11px] font-bold text-slate-500">處理人：' + escapeHtml(currentUser ? currentUser.name : '管理員') + '</span>' +
                       '</div>' +
                       '<button type="button" onclick="resolveMissingAccessories(\'' + escJs(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white">✅ 缺配件補寄完成（一鍵核銷）</button>' +
@@ -1889,10 +1889,17 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       const handler = currentUser ? currentUser.name : '管理員';
       const resolvedItems = (o.missingAccessories || []).join('、');
       o.missingAccessories = [];
-      o.missingAdvanceAmount = advAmt;
+      const prior=Number(o.missingAdvanceAmount??0);
+      if(!resolvedItems||!Number.isSafeInteger(prior+advAmt)||prior<0)return showToast('請重新核對缺件和前次代墊');
+      const ledger=advanceEntries(o);
+      if(ledger.reduce((n,x)=>n+x.amount,0)!==prior)return showToast('歷次代墊合計不符，請先核對');
+      ledger.push({day:y+'-'+m+'-'+d,handler,items:resolvedItems,amount:advAmt});
+      o.advanceLedger=ledger;
+      o.advanceMonths=[...new Set(ledger.map(x=>x.day.slice(0,7)))];
+      o.missingAdvanceAmount = prior+advAmt;
       o.missingResolvedBy = handler;
       o.missingResolvedDate = y + '-' + m + '-' + d;
-      o.missingResolvedInfo = y + '/' + m + '/' + d + ' 已由【' + handler + '】補寄完成（' + resolvedItems + '）' +
+      o.missingResolvedInfo = (o.missingResolvedInfo ? o.missingResolvedInfo+' ｜ ' : prior?'前期代墊 NT$ '+prior+' ｜ ':'') + y + '/' + m + '/' + d + ' 已由【' + handler + '】補寄完成（' + resolvedItems + '）' +
         (advAmt > 0 ? '｜代墊金額：NT$ ' + advAmt.toLocaleString() : '');
       if(!await persistOrdersAndSync(o))return;
       refreshAllViews();
@@ -2233,6 +2240,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       if (!isAdmin() && adminOriginal.status === 'pending' && newStatus === 'completed') {
         showAlertModal('請使用拍照完成安裝', '待安裝訂單必須點卡片上的「拍照完成安裝」上傳現場照片才會結案，不能在修改視窗直接改成已完工。');
         return;
+      }
+      if(newStatus==='pending'&&adminOriginal.dispatchedToTechId&&editDraft.techKey===adminOriginal.techKey&&
+          (!!editDraft.isSpecificTime!==!!adminOriginal.isSpecificTime||editDraft.isSpecificTime&&(['installDate','installTime','installEndTime'].some(k=>(editDraft[k]||'')!==(adminOriginal[k]||''))||sortedJSON(editDraft.timeSlots||[])!==sortedJSON(adminOriginal.timeSlots||[])))){
+        if(!isAdmin())return showAlertModal('需要重新派工','請主師傅先收回派工，再修改指定時間，避免月曆仍顯示原時段。');
+        if(!confirm('指定時段已變更，儲存後將解除原派工。請通知原師傅並重新派工。'))return;
+        Object.assign(editDraft,{dispatchedToTechId:'',dispatchedToTechName:'',dispatchedByTechName:'',dispatchedDate:'',visitDate:'',visitTime:'',visitSlot:'',isTodayInstall:false,todayInstallDate:''});
       }
       if(editDraft.techKey!==adminOriginal.techKey)Object.assign(editDraft,{dispatchedToTechId:'',dispatchedToTechName:'',dispatchedByTechName:'',dispatchedDate:'',visitDate:'',visitTime:'',visitSlot:'',isTodayInstall:false,todayInstallDate:''});
       transitionOrder(editDraft,newStatus);

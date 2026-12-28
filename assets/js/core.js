@@ -1576,7 +1576,7 @@ async function syncAdminOrdersForTab({month}={}){
   const seq=++reportSeq;
   byId('report-info').textContent='正在核對 '+month+' 的訂單…';
   try{
-    const sets=await Promise.all([...['date','completedDate','missingResolvedDate'].map(k=>getPages(monthQuery(collection(),k,month))),getPages(collection().where('missingAccessories','>',[]))]);
+    const sets=await Promise.all([getPages(collection().where('advanceMonths','array-contains',month)),...['date','completedDate','missingResolvedDate'].map(k=>getPages(monthQuery(collection(),k,month))),getPages(collection().where('missingAccessories','>',[]))]);
     if(seq!==reportSeq)return false;
     reportRows=[...new Map(sets.flat().map(o=>[o.id,o])).values()].filter(activeRecord);
     reportMonth=month;
@@ -2032,7 +2032,7 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
         modalBadge.classList.toggle('hidden', unread === 0);
       }
       const markAllBtn = byId('notif-mark-all-btn');
-      if (markAllBtn) markAllBtn.disabled = !unread||!!noticePage?.more||!!noticePage?.error;
+      if (markAllBtn) markAllBtn.disabled = !unread&&!noticePage?.more;
     }
 
     function startNotificationListener(e) {
@@ -2073,7 +2073,7 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
         page.error=false;
         const retained=(page.paged||page.busy)?notificationsList.filter(n=>!notifKnownIds.has(n.id)):[];
         notificationsList=rows.concat(retained);
-        if(page.more&&!page.auto&&!snap.metadata?.fromCache){page.auto=true;setTimeout(()=>{if(noticePage===page)Ops.allNotices()},0)}
+        // Older pages are fetched only on request.
         renderNotifBadge();
         const modal = byId('notif-modal');
         if (modal && !modal.classList.contains('hidden')) renderNotifList();
@@ -2221,7 +2221,10 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
 
     async function markAllNotificationsRead() {
       if (!currentUser || !firestoreDb) return;
-      if(noticePage?.more||noticePage?.error)return showToast('請等待全部通知載入，或按重新讀取');
+      const initialPage=noticePage;
+      if(initialPage?.more&&!initialPage.error)await Ops.allNotices();
+      if(initialPage!==noticePage||!currentUser)return;
+      if((initialPage?.more||initialPage?.error)&&!confirm('歷史尚未讀完，只標記已載入的通知？'))return;
       const unread = notificationsList.filter(isNotifUnread);
       if (!unread.length) return;
       const uid = currentUser.id;
@@ -2291,19 +2294,9 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
     async function jumpToAdminOrder(orderId) {
       if (!isAdmin() || !orderId) return;
       switchTab('orders');
-      if (!recordMap.has(orderId) && firestoreDb) {
-        try {
-          const doc = await collection().doc(orderId).get(server);
-          if (doc.exists) mergeOrdersIntoMemory([snapshotOrder(doc)]);
-        } catch (err) {
-          console.warn('讀取指定訂單失敗', err);
-        }
-      }
-      const inp = byId('order-search-input');
-      if (inp) inp.value = orderId;
-      currentStatusFilter = 'all';
-      if (typeof setOrderStatusFilter === 'function') setOrderStatusFilter('all');
-      else renderOrdersGrid();
+      if(byId('admin-find').disabled)return showToast('正在查詢，請稍後再點通知');
+      byId('order-search-input').value=orderId;
+      await searchCustomerOrdersOnDemand(orderId);
     }
 
     // ==================== 網路斷線橫幅 ＋ 誤關網頁防呆 ====================
@@ -2312,7 +2305,7 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
       const banner = byId('offline-banner');
       if (banner) banner.classList.toggle('hidden', !offline);
       if (offline && currentUser) syncLabel('無網路連線', false);
-      else if (!offline && currentUser && liveReady) syncLabel('已同步');
+      else if (!offline && currentUser && liveReady) syncLabel('已連線 · 備份另查');
       if (typeof syncStickyHeaderOffset === 'function') syncStickyHeaderOffset();
     }
 

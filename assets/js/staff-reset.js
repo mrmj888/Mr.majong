@@ -9,6 +9,7 @@ async function openStaffReset(uid,deleting=false){
   const endpoint='https://mrmj-staff-auth.qwe940315.workers.dev/'+(deleting?'deleteStaffAccount':'resetStaffPassword');
   let six=false;
   try{
+    if(deleting&&account.role==='tech'){try{await checkAssignments(uid)}catch(e){return showAlertModal('請核對派工',e.code?'無法確認未完成派工，請稍後再試':e.message)}if(!allowed())return}
     const status=await fetch(endpoint,{method:'GET',redirect:'error',cache:'no-store',
       credentials:'omit',signal:AbortSignal.timeout(8000)});
     const policy=await status.json();

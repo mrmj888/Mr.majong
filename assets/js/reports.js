@@ -44,6 +44,13 @@
         assertInput(Number.isSafeInteger(sum[key]),'對帳金額超過可計算範圍。');
       }
     }
+    function advanceEntries(o){
+      if(Array.isArray(o.advanceLedger))return o.advanceLedger;
+      if(!o.missingResolvedInfo&&!o.missingAdvanceAmount)return [];
+      return [{day:o.missingResolvedDate||o.completedDate||o.date||'',handler:o.missingResolvedBy||'',items:o.missingResolvedInfo||'舊單代墊',amount:Number(o.missingAdvanceAmount||0)}];
+    }
+    function monthAdvances(o,ym){return advanceEntries(o).filter(x=>x.day.startsWith(ym))}
+    function monthMoney(o,ym){return monthAdvances(o,ym).reduce((v,x)=>v+x.amount,0)}
     function reconDetails(o,index) {
       const method=reconPayment(o.payment);
       const gross=Number(o.total);
@@ -54,7 +61,8 @@
       const seat=normalizeChairName(o.chairModel)||(o.addons?.includes('麻將椅')?'麻將椅':'');
       const accessories=[reconLighting(o),seat].filter(Boolean).join('/');
       const address=appendFloorSuffixToAddress(o.address,o.floorAddressSuffix);
-      const notes=[o.notes,o.kinmenNoWarranty?'金門不保固':''].filter(Boolean).join(' / ');
+      const crossZero=o.techKey==='ajie'&&!bossSelf(o)&&install===0&&detectRegionAndTech(o.address).techKey==='aqi';
+      const notes=[crossZero?'跨區裝機費 0 元':'',o.notes,o.kinmenNoWarranty?'金門不保固':''].filter(Boolean).join(' / ');
       return {seq:index+1,date:o.completedDate,customer:o.customerName||'',phone:String(o.phone||''),
         address,gross,install,floor,chair,method,noncash,net:gross-install-floor-chair-noncash,
         tech:getCompletedInstallerName(o),accessories,notes};
@@ -296,7 +304,7 @@
       const {rows, totals, headings, groupHeadings, summary, subtotal, finalLabel} = table;
       const lines = [headings, ...rows.map(row=>reconColumns.map(([k])=>{
           if(k==='date')return row.date.slice(5,7)+'/'+row.date.slice(8)+'/'+row.date.slice(2,4);
-          if(['install','floor','chair','noncash'].includes(k) && row[k]===0)return '';
+          if(['floor','chair','noncash'].includes(k) && row[k]===0)return '';
           return row[k];
         })),
         reconColumns.map(([k],i)=>i===0 ? subtotal : reconMoney.includes(k) ? totals[k] : ''),
@@ -351,7 +359,7 @@
           if(key==='date')return num(r,4,Math.round(Date.parse(v+'T00:00:00Z')/86400000)+25569);
           if(key==='noncash')return num(r,5,v,'IF(O'+n+'="現金",0,F'+n+')');
           if(key==='net')return num(r,6,v,'F'+n+'-SUM(G'+n+':J'+n+')');
-          if(reconMoney.includes(key))return num(r,key==='gross'?6:5,v);
+          if(reconMoney.includes(key))return num(r,key==='gross'||key==='install'?6:5,v);
           return text(r,key==='customer'?3:key==='notes'?9:2,v);
         });
         const height=Math.min(400,Math.max(...reconColumns.map(([k,,w])=>lines(o[k],w-2)))*19+2);
@@ -551,11 +559,11 @@
 
         const refDate = o.missingResolvedDate || o.completedDate || o.date || '';
         if (!targetMonth) return true;
-        return hasUnresolved||refDate.startsWith(targetMonth);
+        return hasUnresolved||monthAdvances(o,targetMonth).length>0;
       });
 
       const unresolvedList = relevantOrders.filter(o => Array.isArray(o.missingAccessories) && o.missingAccessories.length > 0);
-      const advanceForMonth=o=>String(o.missingResolvedDate||o.completedDate||o.date||'').startsWith(targetMonth)?Number(o.missingAdvanceAmount||0):0;
+      const advanceForMonth=o=>monthMoney(o,targetMonth);
       const totalAdvanceAmt=relevantOrders.reduce((sum,o)=>sum+advanceForMonth(o),0);
 
       if (pendingBadge) pendingBadge.textContent = '待補寄 ' + unresolvedList.length + ' 單';
@@ -575,9 +583,10 @@
           : '<span class="px-2 py-0.5 rounded text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300">✅ 已補寄核銷</span>' +
             (o.missingResolvedInfo ? '<div class="text-[11px] text-slate-600 font-bold mt-1">' + escapeHtml(o.missingResolvedInfo) + '</div>' : '');
 
-        const handlerLabel = o.missingResolvedBy ? escapeHtml(o.missingResolvedBy) : (isUnresolved ? '待處理' : '—');
+        const last=monthAdvances(o,targetMonth).at(-1);
+        const handlerLabel = last?.handler ? escapeHtml(last.handler) : (isUnresolved ? '待處理' : '—');
         const dateMatch = String(o.missingResolvedInfo || '').match(/(\d{4}\/\d{2}\/\d{2})/);
-        const resolvedDateStr = dateMatch ? dateMatch[1] : (o.completedDate || '—');
+        const resolvedDateStr = escapeHtml(last?.day||'—');
 
         return (
           '<tr class="hover:bg-rose-50/40">' +

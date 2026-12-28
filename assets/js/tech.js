@@ -667,9 +667,9 @@ async function fieldSubmit(action){
      const lockSnap=await firestoreDb.collection('mr_ops').doc('locks').get(server);
      const latest=lockSnap.data()||{};
      assertInput(currentSession(e)&&fieldDraft===draft,'登入或操作已變動，請重新確認');
-     assertInput(!Ops.locked(o,latest)&&!Ops.locked({date:todayISO()},latest),'月份已鎖定，請聯絡最高管理員');
+     assertInput((action==='repair'||!Ops.locked(o,latest))&&!Ops.locked({date:todayISO()},latest),'月份已鎖定，請聯絡最高管理員');
    }
-   assertInput(!Ops.locked(o)&&!Ops.locked({date:todayISO()}),'月份已鎖定，請聯絡最高管理員');
+   assertInput((action==='repair'||!Ops.locked(o))&&!Ops.locked({date:todayISO()}),'月份已鎖定，請聯絡最高管理員');
    if(action==='finish'){assertInput(draft.photo,'請先補上完工照片');data.photo=draft.photo}
    if(action==='assign'||action==='repair'){
      Object.assign(data,{target:byId('fv-person').value,day:byId('fv-day').value,time:byId('fv-time').value,issue:byId('fv-issue')?.value.trim()||''});
@@ -767,7 +767,7 @@ async function fieldReport(){
   if(!currentSession(e)||seq!==reportSeq4)return;
   const all=[...new Map([...fieldJobs(),...done].map(o=>[o.id,o])).values()],missing=all.filter(o=>o.missingAccessories?.length);
   const counts=new Map();for(const o of missing)for(const item of new Set(o.missingAccessories))counts.set(item,(counts.get(item)||0)+1);
-  const resolved=all.filter(o=>(o.missingResolvedInfo||o.missingAdvanceAmount)&&String(o.missingResolvedDate||o.completedDate||o.date||'').startsWith(ym));
+  const resolved=all.filter(o=>monthAdvances(o,ym).length);
   const stats=new Map(fieldPeople().map(p=>[p.uid,{name:p.name,install:0,repair:0,todo:0}]));
   function add(o,k){const task=k==='todo',name=task?o.dispatchedToTechName:getCompletedInstallerName(o),id=(task?o.dispatchedToTechId:o.completedByTechId)||'legacy-'+name;
    if(!stats.has(id))stats.set(id,{name:name||'待確認',install:0,repair:0,todo:0});stats.get(id)[k]++}
@@ -776,7 +776,7 @@ async function fieldReport(){
   for(const o of fieldAll())if(o.dispatchedToTechId&&fieldDate(o).startsWith(ym))add(o,'todo');
   el.innerHTML='<div class="panel"><div class="bar"><h2>缺配件統計</h2>'+fb4('重新整理','fieldReport()')+'</div><small>跨月未補寄 · '+missing.length+' 單（同一品項每單計一次）</small>'+([...counts].map(([k,v])=>fe(k)+' × '+v).join('　')||'無缺件')+
    '<details class="row"><summary>待補寄明細</summary>'+missing.map(o=>'<p>'+fe(o.customerName)+' · '+fe(o.id)+' · '+fe(o.missingAccessories.join('、'))+'</p>').join('')+'</details>'+
-   '<details class="row"><summary>'+ym+' 補寄 '+resolved.length+' 單 · 代墊 $'+resolved.reduce((n,o)=>n+Number(o.missingAdvanceAmount||0),0).toLocaleString()+'</summary>'+resolved.map(o=>'<p>'+fe([o.customerName,o.id,o.missingResolvedInfo,o.missingResolvedBy,o.missingAdvanceAmount].join(' · '))+'</p>').join('')+'</details></div>'+
+   '<details class="row"><summary>'+ym+' 補寄 '+resolved.length+' 單 · 代墊 $'+resolved.reduce((n,o)=>n+monthMoney(o,ym),0).toLocaleString()+'</summary>'+resolved.map(o=>'<p>'+fe([o.customerName,o.id,...monthAdvances(o,ym).map(x=>x.day+' '+x.handler+' '+x.items+' $'+x.amount)].join(' · '))+'</p>').join('')+'</details></div>'+
    '<div class="panel"><h2>'+ym+' 師傅工作統計</h2><small>按實際完工人歸屬，待執行按排定月份。對帳期間只影響上方 Excel。</small>'+[...stats].map(([id,s])=>'<div class="row"><div class="bar"><b>'+fe(s.name)+'</b>'+(fieldPeople().some(p=>p.uid===id)?fb4('查看排程',"fieldPerson('"+escJs(id)+"')"):'')+'</div><p>裝機 '+s.install+'　維修 '+s.repair+'　待執行 '+s.todo+'</p></div>').join('')+'</div>'
  }catch(err){if(currentSession(e)&&seq===reportSeq4)el.textContent='統計讀取失敗，請核對維修權限與連線。'}
 }
@@ -790,7 +790,7 @@ function fieldPerson(id){
 async function fieldReportOrders(q,ym,e){
  try{
   const sets=await Promise.all([getPages(monthQuery(q,'completedDate',ym),e),
-    getPages(monthQuery(q,'missingResolvedDate',ym),e),getPages(q.where('missingAccessories','>',[]),e)]);
+    getPages(q.where('advanceMonths','array-contains',ym),e),getPages(monthQuery(q,'missingResolvedDate',ym),e),getPages(q.where('missingAccessories','>',[]),e)]);
   return [...new Map(sets.flat().map(o=>[o.id,o])).values()]
  }catch(err){
   if(!String(err.code).includes('failed-precondition'))throw err;

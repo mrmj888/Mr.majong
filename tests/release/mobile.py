@@ -29,11 +29,28 @@ with sync_playwright() as pw:
   assert p.evaluate("byId('notif-list').scrollTop===0")
   p.evaluate("closeModal('notif-modal')")
   assert p.evaluate('scrollY===900')
+  p.evaluate("""()=>{
+    const base={techKey:'ajie',payment:'現金',completedDate:'2026-12-14',total:15000,addons:[],chairModel:'無',model:'升降茶几'};
+    const rows=['台中市北屯區','宜蘭縣宜蘭市','苗栗縣苗栗市','雲林縣斗六市','南投縣南投市','彰化縣彰化市'].map(address=>({...base,address}));
+    const table=reconTable(rows,'12月');
+    if(table.rows.some(x=>x.install!==0||x.net!==15000||!x.notes.includes('跨區裝機費 0 元')))throw Error('cross region');
+    const pack=xlsxPackBlob;
+    try {
+      xlsxPackBlob=(_,xml)=>xml;
+      const xml=buildReconXlsxBlob(null,table);
+      if(!xml.includes('<c r="G2" s="6"><v>0</v></c>'))throw Error('fee display');
+    } finally {xlsxPackBlob=pack}
+    const legacy={missingAdvanceAmount:300,missingResolvedDate:'2026-11-30'};
+    const both={advanceLedger:[...advanceEntries(legacy),{day:'2026-12-01',amount:500}]};
+    if(monthMoney(both,'2026-11')!==300||monthMoney(both,'2026-12')!==500)throw Error('ledger');
+    if(reconDetails({...base,address:'新北市板橋區'},0).install!==3000)throw Error('normal fee');
+  }""")
   p.evaluate("""async()=>{
    let cb;const docs=Array.from({length:92},(_,i)=>({id:'n'+i,data:()=>({title:'mock',createdAt:500-i})}));
    const q={where(){return this},orderBy(){return this},limit(){return this},onSnapshot(fn){cb=fn;fn({docs:docs.slice(0,50)})},startAfter(doc){return {get:async()=>({docs:docs.slice(docs.indexOf(doc)+1)})}}};
    firestoreDb={collection:()=>q};
    if(typeof Ops.retry!=='function')throw Error('missing retry handler');startNotificationListener(epoch);await new Promise(r=>setTimeout(r,50));
+   if(notificationsList.length!==50)throw Error('page limit');await Ops.allNotices();
    if(notificationsList.length!==92)throw Error('history');
    cb({docs:[{id:'new',data:()=>({title:'t',createdAt:501})},...docs.slice(0,49)]});
    if(new Set(notificationsList.map(x=>x.id)).size!==93)throw Error('merge');

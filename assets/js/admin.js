@@ -380,6 +380,12 @@ function renderStaffDirectory(){
       }
 
 }
+async function checkAssignments(uid){
+  for(const c of [collection(),firestoreDb.collection('mr_mahjong_field_repairs')]){
+    const open=await c.where('dispatchedToTechId','==',uid).where('status','==','pending').limit(1).get(server);
+    if(open.docs.length)throw Error('仍有派工 '+open.docs[0].id+'，請先收回或轉派所有未結案工作。');
+  }
+}
 async function removeUserAccess(uid){
   const acc=authorizedUsersDirectory.find(u=>u.uid===uid),e=epoch;
   if(!acc||currentUser?.role!=='super_admin'||uid===currentUser.id)return;
@@ -390,6 +396,7 @@ async function removeUserAccess(uid){
   if(!ok||!currentSession(e))return;
   const busy=showBusyOverlay('核對權限…');
   try{
+    if(acc.role==='tech')await checkAssignments(uid);
     const staff=firestoreDb.collection('mr_mahjong_users');
     await firestoreDb.runTransaction(async tx=>{
       const me=await tx.get(staff.doc(actor)),target=await tx.get(staff.doc(uid));
