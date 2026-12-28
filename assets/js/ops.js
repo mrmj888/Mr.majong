@@ -433,7 +433,19 @@ const Ops=(()=>{
        if(v.state==='running'&&Date.now()-v.at<180000)continue;
        const button=document.createElement('button');button.className='opbtn';button.textContent='回報管理員';
        button.onclick=async()=>{try{button.disabled=true;await classify(doc,'review','師傅已回報，請核對備份');button.textContent='請重新整理核對處理狀態'}catch{button.disabled=false;showToast('回報失敗，請聯絡門市')}};
-       el.append(button);
+       const again=document.createElement('button');again.className='opbtn primary';again.textContent='補傳備份';
+       again.onclick=async()=>{
+         if(!currentSession(e)||!can('edit')||!confirm('請確認 Drive 尚未存檔。只補傳本版本，不重送 LINE。'))return;
+         button.disabled=again.disabled=true;
+         try{
+           const latest=await collection().doc(v.orderId).get(server);
+           if(!currentSession(e))return;
+           if(!latest.exists||latest.data().revision!==v.revision||latest.data().updatedBy!==currentUser.id)throw Error('版本或操作人已變更，請回報管理員');
+           if(await upload(doc.ref,snapshotOrder(latest),true)){el.replaceChildren(document.createTextNode('已確認備份'));return}
+           showToast('請重新查詢備份狀態');
+         }catch{showToast('無法補傳此版本，請回報管理員')}finally{button.disabled=again.disabled=false}
+       };
+       el.append(button,again);
      }
    }catch{d.querySelector('section').textContent='讀取失敗，請聯絡門市'}
  }
@@ -494,7 +506,7 @@ const Ops=(()=>{
        if(validHook(gdriveWebhookUrl))try{health=await postWebhook(e,gdriveWebhookUrl,{event:'ops_health'})}catch{}
        if(!current())return;
        const last=Number(safeStorage.getItem('mrDriveOK'));
-       out.innerHTML='<h3>服務狀態</h3>'+btn('重新檢查',"show('health')")+row('Firebase',db?'伺服器讀取成功':'無法連線')+row('Cloudflare','密碼重設 · '+reset+' ｜ 永久刪除 · '+del)+row('Google Drive',validHook(gdriveWebhookUrl)?(health?.drive?'伺服器可讀資料夾':health?'無法讀取資料夾':'檢查未完成')+' · 本裝置最近成功 '+time(last)+' · 待核對 '+(jobs??'未知'):'尚未設定')+row('LINE',health?.line?'機器人 API 可連線，未測試訊息送達':health?'機器人 API 未通過':'檢查未完成')+'<h3>Firebase 用量</h3>'+msg('以下是目前頁面載入量，專案實際讀寫次數請開啟 Firebase 用量頁核對。')+row('本次載入','訂單 '+orders.length+' 筆 · 通知 '+notificationsList.length+' 則 · 人員 '+authorizedUsersDirectory.length+' 位')+(orders.length>=500?msg('目前已載入至少 500 張訂單，建議縮小查詢範圍。'):'')+'<a class="opbtn" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/mr-majong/firestore/usage">查看專案讀寫用量 ↗</a>';
+       out.innerHTML='<h3>服務狀態</h3>'+btn('重新檢查',"show('health')")+row('Firebase',db?'伺服器讀取成功':'無法連線')+row('Cloudflare','密碼重設 · '+reset+' ｜ 永久刪除 · '+del)+row('Google Drive',validHook(gdriveWebhookUrl)?(health?.drive?'伺服器可讀資料夾':health?'無法讀取資料夾':'檢查未完成')+' · 本裝置最近成功 '+time(last)+' · 待核對 '+(jobs??'未知'):'尚未設定')+row('LINE',health?.line?'機器人 API 可連線，未測試訊息送達':health?'機器人 API 未通過':'檢查未完成')+'<h3>Firebase 官方用量</h3>'+msg('以下是目前頁面載入量，專案實際讀寫次數請開啟 Firebase 用量頁核對。')+row('本次載入','訂單 '+orders.length+' 筆 · 通知 '+notificationsList.length+' 則 · 人員 '+authorizedUsersDirectory.length+' 位')+(orders.length>=500?msg('目前已載入至少 500 張訂單，建議縮小查詢範圍。'):'')+'<a class="opbtn" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/mr-majong/firestore/usage">查看專案讀寫用量 ↗</a>';
      }
    }catch(err){if(current())out.innerHTML=msg('讀取失敗，請確認連線與權限。'+(err.code||''))}
  }
