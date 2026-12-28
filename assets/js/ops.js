@@ -1,0 +1,411 @@
+'use strict';
+const Ops=(()=>{
+ const root=()=>currentUser?.role==='super_admin', can=k=>!!currentUser&&(root()||currentUser.rights?.[k]!==false);
+ const col=n=>firestoreDb.collection('mr_'+n),escape=v=>escapeHtml(String(v??'')),time=n=>n?new Date(n).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}):'—';
+ const roles={admin:'門市管理員',master:'主師傅',sub:'小師傅',super_admin:'最高權限'};
+ const rights={create:'建單',edit:'修改訂單',cancel:'取消及改單號',settings:'商品與系統設定',audit:'修改紀錄',reports:'報表頁面',export:'報表匯出'};
+ const rail=['health','issues','jobs','months','access','updates'];
+ const titles=['服務與用量','訂單異常','備份重傳','月結鎖定','登入與帳號','更新紀錄'];
+ let active='',scan=[],loginCursor=null,pendingDraft=null,dirty=false,saveTimer,gen=0,locks={},loading=false,ready=false;
+ const endpoint='https://mrmj-staff-auth.qwe940315.workers.dev/';
+ const btn=(name,fn,cls='')=>'<button type="button" class="opbtn '+cls+'" onclick="Ops.'+fn+'">'+escape(name)+'</button>';
+ const row=(a,b,c='')=>'<div class="oprow"><div><b>'+escape(a)+'</b><p>'+escape(b)+'</p></div>'+c+'</div>';
+ const msg=t=>'<p class="opmsg">'+escape(t)+'</p>';
+ const dialog=(title,html)=>{
+   const d=document.createElement('dialog');d.className='opdialog';d.innerHTML='<header><b>'+escape(title)+'</b><button type="button" aria-label="關閉">×</button></header><section>'+html+'</section>';
+   d.querySelector('button').onclick=()=>d.close();d.onclose=()=>d.remove();document.body.append(d);d.showModal();return d;
+ };
+ function reset(){
+   viewToken++;tasks=[];gen++;clearTimeout(saveTimer);dirty=false;pendingDraft=null;scan=[];locks={};active='';ready=false;loading=false;loginCursor=null;
+   for(const d of document.querySelectorAll('dialog.opdialog'))d.close();
+   for(const id of ['opbody','opnav','draftbar','accounts-table-tbody'])byId(id)?.replaceChildren();
+ }
+ function logLogin(restored){
+   const u=currentUser,device=/iPhone|iPad/.test(navigator.userAgent)?'iPhone / iPad':/Android/.test(navigator.userAgent)?'Android':/Windows/.test(navigator.userAgent)?'Windows':'其他瀏覽器';
+   const k='mr.seen.'+u.id,unusual=!safeStorage.getItem(k);
+   const kind=restored?'恢復登入':'密碼登入';
+   col('login').add({uid:u.id,name:u.name,device,kind,unusual,at:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>safeStorage.setItem(k,'1')).catch(()=>{if(currentUser===u)showToast('登入紀錄未能儲存')});
+ }
+ function start(restored){
+   const e=epoch;
+   logLogin(restored);
+   stops.push(col('ops').doc('locks').onSnapshot({includeMetadataChanges:true},s=>{
+     if(!currentSession(e)||s.metadata.fromCache)return;
+     locks=s.data()||{};ready=true;if(active==='months')show('months');
+   },()=>{if(currentSession(e)){ready=false;showToast('無法確認月結鎖定狀態')}}));
+   if(isAdmin()){
+     byId('tab-btn-settlement').classList.toggle('hidden',!can('reports'));
+     byId('tab-btn-create').classList.toggle('hidden',!can('create'));
+     for(const el of document.querySelectorAll('[data-admin-btn]')){
+       const key=el.dataset.adminBtn;
+       el.classList.toggle('hidden',key==='accounts'?!root():key==='audit_log'?!can('audit'):key==='ops'?false:!can('settings'));
+     }
+     if(can('create'))loadDraft(e);
+     if(!can('create'))switchTab('orders');
+   }
+   resume(e).catch(()=>{if(currentSession(e))showToast('待傳工作讀取失敗')});
+ }
+ function locked(o,map=locks){
+   if(!o)return false;
+   const day=(o.status==='completed'?o.completedDate:o.status==='cancelled'?o.cancelledDate:null)||o.date;
+   return !!map[String(day).slice(0,7)];
+ }
+ async function guard(tx,before,after){
+   const snap=await tx.get(col('ops').doc('locks')),map=snap.data()||{};
+   assertInput(!locked(before,map)&&!locked(after,map),'此單涉及已鎖定月份，請先核對月結。');
+ }
+ async function month(){
+   if(!root()||!ready)return;
+   const id=byId('opmonth').value,e=epoch;
+   if(!realDate(id+'-01'))return showToast('請選擇月份');
+   const val=!locks[id];
+   if(!await confirmDialogAsync((val?'鎖定':'解除鎖定')+' '+id,'以完工日、取消日或其餘訂單的建單日歸月。鎖定後此月份不能在網站建單、改單或完工，未完工訂單也會受影響。','確認','bg-rose-600 text-white')||!currentSession(e))return;
+   try{
+     await firestoreDb.runTransaction(async tx=>{
+       const ref=col('ops').doc('locks'),s=await tx.get(ref);
+       assertInput(currentSession(e)&&root()&&!!s.data()?.[id]!==val,'狀態已變更');
+       tx.set(ref,{[id]:val},{merge:true});
+       tx.set(col('cases').doc(),{kind:'月結',note:id+(val?' 已鎖定':' 已解除'),actor:currentUser.name,at:Date.now()});
+     });
+     showToast('月結狀態已更新');
+   }catch(err){showFailure(err)}
+ }
+ function bar(t){
+   const b=byId('draftbar');if(!b)return;
+   b.innerHTML='<span>'+escape(t)+'</span>'+(pendingDraft?btn('恢復草稿','restore()')+btn('捨棄','discard()'):'');
+ }
+ const draftRef=()=>col('drafts').doc(currentUser.id);
+ async function loadDraft(e){
+   const token=++gen;
+   bar('正在查詢個人草稿…');
+   try{
+     const s=await draftRef().get(server);
+     if(token!==gen||!currentSession(e))return;
+     const d=s.data();
+     if(d&&Date.now()-d.at<7*86400000){pendingDraft=d;bar('未送出草稿 · '+time(d.at))}
+     else{if(d)await draftRef().delete();if(token===gen){bar('填單時自動儲存個人草稿');if(dirty)save()}}
+   }catch{if(token===gen)bar('草稿讀取失敗，請先確認連線')}
+ }
+ function values(){
+   const fields={};
+   for(const el of byId('view-create').querySelectorAll('input[id],select[id],textarea[id]')){
+     if(!/^(in-|chk-|sel-|parallel-leg-price|paste-template-input)/.test(el.id)||['password','file'].includes(el.type))continue;
+     fields[el.id]=el.type==='checkbox'?el.checked:el.value;
+   }
+   return fields;
+ }
+ function save(){
+   clearTimeout(saveTimer);
+   if(!dirty||pendingDraft||!isAdmin()||!can('create'))return;
+   const token=gen;
+   const data={at:Date.now(),fields:values(),draft:clone(orderDraft),shipping:shippingOverride||null};
+   dirty=false;bar('草稿儲存中…');
+   draftRef().set(data).then(()=>{if(token===gen&&!dirty)bar('草稿已儲存 · '+time(data.at))}).catch(()=>{if(token===gen){dirty=true;bar('草稿未儲存，請確認網路')}});
+ }
+ function restore(){
+   if(!pendingDraft||!isAdmin()||!can('create')||(dirty&&!confirm('用草稿取代目前填單內容？')))return;
+   const {draft,fields,shipping}=pendingDraft;
+   for(const [id,v] of Object.entries(fields)){
+     const el=byId(id);if(!el||!byId('view-create').contains(el)||!(id in values()))continue;
+     if(el.type==='checkbox')el.checked=v;else el.value=v;
+   }
+   orderDraft=clone(draft);shippingOverride=shipping;pendingDraft=null;
+   handleSpecificTimeToggle();handleFloorFeeChange(byId('sel-floor-fee').value);handleAddressInput();renderOrderFormControls();
+   if(Number(fields['in-discount-amount']))byId('discount-input-panel').classList.remove('hidden');
+   bar('已恢復，請核對日期、售價與運費');dirty=false;
+ }
+ function discard(force=false){
+   if(!currentUser||!can('create')||!isAdmin()||(!force&&!confirm('捨棄這份草稿？')))return;
+   clearTimeout(saveTimer);gen++;pendingDraft=null;const token=gen;
+   draftRef().delete().then(()=>{if(gen===token&&!dirty)bar('填單時自動儲存個人草稿')}).catch(()=>{if(gen===token)bar('上次草稿清除失敗')});
+   if(force)dirty=false;else if(dirty)save();
+ }
+ function watch(ev){
+   if(!currentUser||!isAdmin()||activeTabName!=='create'||!can('create')||ev.target.closest('#draftbar')||!ev.target.closest('#view-create'))return;
+   if(ev.type==='click'&&(!ev.target.closest('button')||/resetOrderForm|submitOrderForm|setCreateStep/.test(ev.target.closest('button').getAttribute('onclick')||'')))return;
+   dirty=true;clearTimeout(saveTimer);saveTimer=setTimeout(save,750);
+ }
+ for(const ev of ['input','change','click'])document.addEventListener(ev,watch,true);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+ window.addEventListener('pagehide',save);
+ function reason(){
+   return new Promise(resolve=>{
+     const d=dialog('取消原因','<form><label>請選擇原因<select required><option value="">請選擇</option>'+['客戶取消','重複建單','改單重開','付款問題','配送限制','其他'].map(x=>'<option>'+x+'</option>').join('')+'</select></label><label>補充說明（其他必填）<input maxlength="180"></label><button class="opbtn primary">確認取消訂單</button></form>');
+     d.addEventListener('close',()=>resolve(''));
+     d.querySelector('form').onsubmit=ev=>{ev.preventDefault();const v=d.querySelector('select').value,n=d.querySelector('input').value.trim();if(v==='其他'&&!n)return d.querySelector('input').focus();resolve(v+(n?' · '+n:''));d.close()};
+   });
+ }
+ let viewToken=0,loginKind=false;
+ function strength(v){return Array.from(v||'').length>=12&&/[A-Za-z]/.test(v)&&/\d/.test(v)}
+ function warn(){
+   const el=byId('opstrong');
+   if(el)el.hidden=byId('staff-role').value!=='super_admin'||strength(byId('subtech-pass').value);
+ }
+ async function staff(uid){
+   const e=epoch;if(!root()||uid===currentUser.id)return;
+   try{
+     const ref=firestoreDb.collection('mr_mahjong_users').doc(uid),old=(await ref.get(server)).data();
+     if(!old||!currentSession(e)||!root())return;
+     const key=old.role==='tech'?old.techLevel:old.role;
+     const isOff=old.disabled===true||old.active===false;
+     const d=dialog('編輯人員與權限','<form><label>姓名<input required maxlength="20" name="staffName"></label><label>角色<select name="role">'+Object.entries(roles).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label><label id="opteam">派工路線<select name="team"><option value="">選擇路線</option><option value="ajie">阿杰</option><option value="aqi">阿齊</option><option value="boss">老闆</option></select></label><label><input type="checkbox" name="off">暫停 ERP 權限</label><fieldset><legend>可用功能</legend>'+Object.entries(rights).map(([k,v])=>'<label data-right="'+k+'"><input name="'+k+'" type="checkbox">'+v+'</label>').join('')+'</fieldset><p>報表與匯出為網站操作限制，能查閱訂單者仍可看到訂單金額。權限異動後需重新登入。</p><p role="alert"></p><button class="opbtn primary">儲存變更</button></form>');
+     const f=d.querySelector('form'),a=f.elements,out=f.querySelector('[role=alert]');
+     a.staffName.value=old.name;a.role.value=key;a.team.value=old.techKey||'';a.off.checked=isOff;
+     for(const k of Object.keys(rights))a[k].checked=old.rights?.[k]!==false;
+     const paint=()=>{
+       const tech=['master','sub'].includes(a.role.value);
+       byId('opteam').hidden=!tech;a.team.required=tech;
+       f.querySelector('fieldset').hidden=a.role.value==='super_admin';
+       f.querySelectorAll('[data-right]').forEach(el=>el.hidden=tech&&!['edit','export','cancel'].includes(el.dataset.right));
+     };
+     a.role.onchange=paint;paint();
+     f.onsubmit=async ev=>{
+       ev.preventDefault();if(!root()||!currentSession(e))return;
+       const k=a.role.value,name=a.staffName.value.trim(),off=a.off.checked,tech=['master','sub'].includes(k);
+       if(!name||!Object.hasOwn(roles,k))return out.textContent='請確認姓名與角色';
+       if(!confirm('確認將 '+old.name+' 設為「'+name+' · '+roles[k]+' · '+(off?'停權':'啟用')+'」？'+(k==='super_admin'?'此角色可以管理所有人員及訂單。':'')))return;
+       const patch={name,role:tech?'tech':k,techKey:tech?a.team.value:'',techLevel:tech?k:'',disabled:off,active:!off,rights:k==='super_admin'?{}:Object.fromEntries(Object.keys(rights).map(r=>[r,a[r].checked]))};
+       f.querySelector('button').disabled=true;
+       try{
+         if((await ref.parent.where('name','==',name).limit(2).get(server)).docs.some(x=>x.id!==uid))throw Error('姓名已被使用');
+         await firestoreDb.runTransaction(async tx=>{
+           const fresh=await tx.get(ref);
+           assertInput(currentSession(e)&&root()&&uid!==currentUser.id&&fresh.exists&&sortedJSON(old)===sortedJSON(fresh.data()),'資料已變更，請關閉重開');
+           tx.update(ref,patch);
+           tx.set(col('cases').doc(),{kind:'人員變更',note:old.name+' → '+name+' · '+roles[k]+(off?' · 停權':' · 啟用'),actor:currentUser.name,at:Date.now()});
+         });
+         d.close();showToast('人員資料已更新');
+       }catch(err){out.textContent=err.code?'更新失敗，請確認權限與連線':err.message}
+       finally{f.querySelector('button').disabled=false}
+     };
+   }catch(err){showFailure(err)}
+ }
+ async function ticket(account,name){
+   const ref=col('cases').doc();
+   await ref.set({kind:'待核對建帳',note:name+' · '+account,at:Date.now(),actor:currentUser.name});
+   return ref;
+ }
+ async function resolveCase(id){
+   if(!root()||!confirm('確定已核對登入帳號與人員名冊？'))return;
+   try{await col('cases').doc(id).update({kind:'已核對建帳',actor:currentUser.name,at:Date.now()});show('access')}catch(err){showFailure(err)}
+ }
+ const opbody=()=>byId('opbody');
+ async function access(more=false){
+   if(!root()||active!=='access')return;
+   const id=viewToken;
+   let query=col('login').orderBy('at','desc').limit(30);
+   if(more&&loginCursor)query=query.startAfter(loginCursor);
+   const [sessions,cases]=await Promise.all([query.get(server),more?null:col('cases').orderBy('at','desc').limit(60).get(server)]);
+   if(viewToken!==id||!root())return;
+   loginCursor=sessions.docs.at(-1);
+   if(!more){
+     const staff=authorizedUsersDirectory;
+     const issues=staff.filter(u=>!u.name||!['tech','admin','super_admin'].includes(u.role)||staff.some(v=>v.uid!==u.uid&&v.name===u.name)||(u.role==='tech'&&(!u.techKey||!u.techLevel)));
+     opbody().innerHTML='<h3>帳號異常核對</h3>'+msg('檢查同名、角色、派工路線與本版建帳中斷。舊有孤立帳號請至 Firebase 核對。')+issues.map(u=>row(u.name||'未命名','請確認人員資料')).join('')+'<div id="case-open"></div><details><summary>近期管理操作</summary>'+cases.docs.map(d=>{const a=d.data();return row(a.kind+' · '+a.actor,a.note+' · '+time(a.at))}).join('')+'</details><h3>登入紀錄</h3>'+msg('記錄成功登入及恢復工作階段。首次使用此瀏覽器或清除快取會顯示提醒。')+'<div id="logrows"></div>';
+     col('cases').where('kind','==','待核對建帳').get(server).then(r=>{
+       if(viewToken!==id||!root())return;
+       byId('case-open').innerHTML=r.docs.map(d=>row(d.data().note,time(d.data().at),btn('已核對',"resolveCase('"+escJs(d.id)+"')"))).join('')||msg('目前沒有未完成的建帳紀錄');
+     }).catch(()=>{if(id===viewToken)showToast('建帳紀錄讀取失敗')});
+   }
+   byId('opmore')?.remove();
+   byId('logrows').insertAdjacentHTML('beforeend',sessions.docs.map(d=>{const x=d.data();return row(x.name+' · '+x.kind+(x.unusual?' · 新瀏覽器提醒':''),time(x.at?.toMillis?.())+' · '+x.device)}).join('')+(sessions.size===30?'<div id="opmore">'+btn('更早紀錄','moreLogin()')+'</div>':msg('已載入全部登入紀錄')));
+ }
+ async function moreLogin(){if(loginKind)return;loginKind=true;try{await access(true)}catch(err){showFailure(err)}finally{loginKind=false}}
+ function anomalies(o){
+   const list=[],digits=dialTW(o.phone);
+   if(!o.customerName?.trim()||!o.address?.trim())list.push('姓名或地址不完整');
+   if(digits.length<7)list.push('電話不足 7 碼');
+   else if(o.phoneNormalized!==digits)list.push('電話索引待補正');
+   if(o.status==='completed'&&!o.completedDate)list.push('缺少完工日期');
+   if(o.status==='cancelled'&&!o.cancelReason)list.push('缺少取消原因');
+   if(o.status==='pending'&&o.installDate&&o.installDate<todayISO())list.push('超過預定日期');
+   if(o.status==='pending'&&!o.dispatchedToTechId)list.push('未派工');
+   if(!Number.isFinite(o.total)||o.total<0)list.push('金額需核對');
+   if(o.missingAccessories?.length)list.push('尚有缺件');
+   return list;
+ }
+ let issuesPage=0;
+ function issueRender(page=0){
+   issuesPage=page;
+   const start=page*25,items=scan.slice(start,start+25),count=scan.filter(s=>s.fix).length;
+   byId('oprows').innerHTML=msg('異常 '+scan.length+' 筆 · 可補正電話索引 '+count+' 筆')+(count&&root()?btn('補正電話索引（每次最多 50 筆）','fixPhones()'):'')+items.map(({id,problems},i)=>row(id,problems.join('、'),btn('查看','go('+Number(start+i)+')'))).join('')+(page>0?btn('上一頁','issueRender('+(page-1)+')'):'')+(scan.length>start+25?btn('下一頁','issueRender('+(page+1)+')'):'');
+ }
+ async function checkOrders(){
+   if(!isAdmin()||loading)return;
+   const ym=byId('opscan').value,t=viewToken,e=epoch;
+   if(!realDate(ym+'-01'))return showToast('請選擇建單月份');
+   loading=true;byId('oprows').textContent='核對中…';
+   try{
+     const q=monthQuery(collection(),'date',ym);
+     let cursor;scan=[];
+     do{
+       const snap=await (cursor?q.startAfter(cursor):q).limit(200).get(server);
+       if(!currentSession(e)||t!==viewToken)return;
+       for(const d of snap.docs){
+         const o=d.data(),problems=anomalies(o);
+         if(problems.length)scan.push({id:d.id,problems,fix:problems.includes('電話索引待補正')&&!locked(o)&&/^[+0-9()\s-]+(?:(?:分機|轉|#|ext\.?|x)\s*\d+)?$/i.test(String(o.phone).normalize('NFKC'))});
+       }
+       cursor=snap.size===200?snap.docs.at(-1):null;
+     }while(cursor);
+     issueRender();
+   }catch{if(t===viewToken)byId('oprows').textContent='查詢失敗，請確認連線與權限'}finally{loading=false}
+ }
+ async function fixPhones(){
+   const e=epoch,t=viewToken,batch=scan.filter(a=>a.fix).slice(0,50);
+   if(!root()||!ready||loading||!batch.length||!confirm('將重新核對 '+batch.length+' 筆，僅補正搜尋索引，不更動原電話、金額或已鎖月份。'))return;
+   loading=true;
+   const busy=showBusyOverlay('補正電話索引…');let done=0;
+   try{
+     for(const x of batch){
+       if(!currentSession(e)||!root()||t!==viewToken)break;
+       const ok=await firestoreDb.runTransaction(async tx=>{
+         const r=collection().doc(x.id),s=await tx.get(r),o=s.data();
+         if(!o||!currentSession(e)||!root()||!anomalies(o).includes('電話索引待補正')||!/^[+0-9()\s-]+(?:(?:分機|轉|#|ext\.?|x)\s*\d+)?$/i.test(String(o.phone).normalize('NFKC')))return false;
+         await guard(tx,o,o);
+         tx.update(r,{phoneNormalized:dialTW(o.phone)});
+         return true;
+       });
+       if(ok)done++;
+     }
+   }catch(err){showFailure(err,'部分未完成，請重新查詢')}finally{busy.close();loading=false;if(t===viewToken){showToast('已補正 '+done+' 筆');checkOrders()}}
+ }
+ function go(i){if(isAdmin()&&scan[i])jumpToAdminOrder(scan[i].id)}
+ function job(order,event,mode){
+   return {owner:currentUser.id,orderId:order.id,revision:Number(order.revision||0),state:'queued',at:Date.now(),mode,event};
+ }
+ const jobId=(order,event)=>order.id+'_'+(order.revision||0)+'_'+event;
+ function enqueue(tx,order,event){
+   if(!validHook(gdriveWebhookUrl)||gdriveUploadMode==='off')return;
+   tx.set(col('backups').doc(jobId(order,event)),job(order,event,gdriveUploadMode));
+ }
+ async function upload(ref,order,manual=false){
+   const e=epoch;
+   if(!currentUser||!validHook(gdriveWebhookUrl))throw Error('請先設定雲端備份網址');
+   const runner=crypto.randomUUID();
+   const item=await firestoreDb.runTransaction(async tx=>{
+     const snap=await tx.get(ref),v=snap.data();
+     if(!currentSession(e)||!v||v.orderId!==order.id||v.revision!==Number(order.revision||0)||(!manual&&v.owner!==currentUser.id))return;
+     if(v.state==='running'&&Date.now()-v.at<180000||!manual&&v.state!=='queued')return;
+     tx.update(ref,{state:'running',at:Date.now(),runner});return v;
+   });
+   if(!item||!currentSession(e))return;
+   try{
+     const data=await deliveryPayload(order,manual?'drive_only':item.event,item.mode);
+     if(!currentSession(e))return;
+     const receipt=await postWebhook(e,gdriveWebhookUrl,data);
+     if(!currentSession(e))return;
+     if(receipt.warning||!receipt.driveCount)throw Error('未確認備份');
+     await firestoreDb.runTransaction(async tx=>{const s=await tx.get(ref);if(s.data()?.runner===runner)tx.delete(ref)});
+     safeStorage.setItem('mrDriveOK',String(Date.now()));
+     showToast(order.id+' · 雲端已存 '+receipt.driveCount+' 個檔案');
+   }catch(err){
+     if(!currentSession(e))return;
+     await firestoreDb.runTransaction(async tx=>{const s=await tx.get(ref);if(s.data()?.runner===runner)tx.update(ref,{state:'review',at:Date.now(),message:'未確認結果，請先查 Drive 再補傳'})}).catch(()=>{});
+     showAlertModal('備份結果待核對',order.id+' · 請至設定 → 營運中心 → 備份重傳，先確認 Drive 是否已有檔案。');
+   }
+ }
+ function dispatch(order,event){
+   const mode=event==='drive_only'&&gdriveUploadMode==='off'?'both':gdriveUploadMode;
+   if(mode==='off')return;
+   if(!validHook(gdriveWebhookUrl)){if(event==='drive_only')showToast('請先設定備份網址');return}
+   const e=epoch,o=clone(order),ref=event==='drive_only'?col('backups').doc():col('backups').doc(jobId(o,event));
+   const task=async()=>{
+     if(!currentSession(e))return;
+     try{
+       if(event==='drive_only')await ref.set(job(o,event,mode));
+       if(currentSession(e))await upload(ref,o);
+     }catch{if(currentSession(e))showAlertModal('備份待核對','請檢查備份重傳清單與連線。')}
+   };
+   deliveryChain=deliveryChain.then(task,task);return deliveryChain;
+ }
+ let tasks=[];
+ async function getTasks(){
+   const c=col('backups');
+   return (isAdmin()?c:c.where('owner','==',currentUser.id)).get(server);
+ }
+ async function resume(e){
+   if(!validHook(gdriveWebhookUrl)||gdriveUploadMode==='off')return;
+   const data=await getTasks();
+   for(const d of data.docs){
+     if(!currentSession(e))return;
+     const v=d.data();if(v.owner!==currentUser.id||v.state!=='queued')continue;
+     const s=await collection().doc(v.orderId).get(server);
+     if(s.exists&&currentSession(e)&&Number(s.data().revision||0)===v.revision)await upload(d.ref,snapshotOrder(s));
+   }
+ }
+ async function retry(i,clear=false){
+   const d=tasks[i],e=epoch;
+   if(!d||!isAdmin()||active!=='jobs'||!confirm(clear?'已核對 Drive，從待辦移除？不刪訂單及檔案。':'確認 Drive 尚未備份？僅補傳最新出貨單，不重發業務通知。'))return;
+   try{
+     const s=await collection().doc(d.data().orderId).get(server);
+     if(!currentSession(e))return;
+     if(clear){
+       await firestoreDb.runTransaction(async tx=>{
+         const fresh=await tx.get(d.ref);
+         assertInput(fresh.exists&&sortedJSON(fresh.data())===sortedJSON(d.data()),'狀態已變更，請重新查詢');
+         tx.delete(d.ref);
+       });
+     }else{
+       if(!s.exists)throw Error('請核對改單後的新單號');
+       if(Number(s.data().revision||0)!==d.data().revision)await dispatch(snapshotOrder(s),'drive_only');
+       else await upload(d.ref,snapshotOrder(s),true);
+     }
+   }catch(err){showFailure(err)}finally{if(currentSession(e)&&active==='jobs')show('jobs')}
+ }
+ async function show(key='health'){
+   if(!isAdmin()||!rail.includes(key)||(!root()&&['months','access'].includes(key)))return;
+   const t=++viewToken,e=epoch;active=key;scan=[];tasks=[];
+   byId('opnav').innerHTML=rail.map((v,i)=>!root()&&['months','access'].includes(v)?'':btn(titles[i],"show('"+v+"')",key===v?'primary':'')).join('');
+   const out=opbody(),current=()=>t===viewToken&&currentSession(e);
+   out.innerHTML=msg('讀取中…');
+   try{
+     if(key==='access')return await access();
+     if(key==='months'){
+       const ym=byId('opmonth')?.value||todayISO().slice(0,7);
+       out.innerHTML='<h3>月結鎖定</h3>'+msg('完工單依完工月、取消單依取消月，其餘依建單月。請先核對未完成訂單及跨月單。')+'<input type="month" id="opmonth" value="'+escape(ym)+'" onchange="Ops.show(\'months\')">'+(ready?btn(locks[ym]?'解除此月鎖定':'鎖定此月份','month()','primary'):msg('尚未連線'))+msg('已鎖定：'+(Object.keys(locks).filter(k=>locks[k]).sort().join('、')||'無'));
+     }
+     if(key==='issues'){
+       out.innerHTML='<h3>訂單異常與舊電話整理</h3>'+msg('依建單月份檢查逾期、未派工、缺件、金額、聯絡資料與缺少日期等項目。')+'<input id="opscan" type="month" value="'+todayISO().slice(0,7)+'" onchange="Ops.clearScan()">'+btn('開始核對','checkOrders()','primary')+'<div id="oprows"></div>';
+     }
+     if(key==='updates')out.innerHTML='<h3>網站版本</h3>'+row('2026.12.28 · 02','新增營運中心、個人草稿、人員權限、月結、異常核對、通知搜尋、雲端重傳與逐筆異動紀錄。')+row('2026.12.28 · 01','通知滑動修正、名冊同步、建帳回復與重複電話檢查。')+row('2026.12.27','員工密碼管理與最高權限驗證。');
+     if(key==='jobs'){
+       const snap=await getTasks();if(!current())return;
+       tasks=[...snap.docs].sort((a,b)=>b.data().at-a.data().at);
+       out.innerHTML='<h3>雲端備份待辦 · '+tasks.length+'</h3>'+msg('關閉網頁後待辦保留。原操作人下次登入會接續未開始的傳輸。結果不明或版本不同請先核對，避免重複上傳。')+btn('重新整理',"show('jobs')")+tasks.map((d,i)=>{
+         const a=d.data(),busy=a.state==='running'&&Date.now()-a.at<180000;
+         return row(a.orderId+' · v'+a.revision,time(a.at)+' · '+(busy?'傳輸中':a.state==='queued'?'等待傳送':'結果待核對'),busy?'':btn('補傳最新版','retry('+i+')')+btn('已核對','retry('+i+',true)'));
+       }).join('');
+     }
+     if(key==='health'){
+       const probe=async path=>{try{const r=await fetch(endpoint+path,{credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(7000)});return r.ok&&(await r.json()).code===(path==='deleteStaffAccount'?'staff-delete-ready':'staff-reset-ready')?'可連線':'未啟用'}catch{return '無法確認'}};
+       const [reset,del,db,jobs]=await Promise.all([probe('resetStaffPassword'),probe('deleteStaffAccount'),metaRef().get(server).then(()=>true,()=>false),getTasks().then(x=>x.size,()=>null)]);
+       if(!current())return;
+       const last=Number(safeStorage.getItem('mrDriveOK'));
+       out.innerHTML='<h3>服務狀態</h3>'+btn('重新檢查',"show('health')")+row('Firebase',db?'伺服器讀取成功':'無法連線')+row('Cloudflare','密碼重設 · '+reset+' ｜ 永久刪除 · '+del)+row('Google Drive',validHook(gdriveWebhookUrl)?'已設定 · 本裝置最近備份成功 '+time(last)+' · 待核對 '+(jobs??'未知'):'尚未設定')+row('LINE','尚無獨立健康檢查端點，請由機器人確認收訊')+'<h3>Firebase 用量</h3>'+msg('以下是目前頁面載入量，專案實際讀寫次數請開啟 Firebase 用量頁核對。')+row('本次載入','訂單 '+orders.length+' 筆 · 通知 '+notificationsList.length+' 則 · 人員 '+authorizedUsersDirectory.length+' 位')+(orders.length>=500?msg('目前已載入至少 500 張訂單，建議縮小查詢範圍。'):'')+'<a class="opbtn" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/mr-majong/firestore/usage">查看專案讀寫用量 ↗</a>';
+     }
+   }catch(err){if(current())out.innerHTML=msg('讀取失敗，請確認連線與權限。'+(err.code||''))}
+ }
+ function clearScan(){viewToken++;scan=[];byId('oprows').replaceChildren()}
+ function details(id){
+   const n=notificationsList.find(x=>x.id===id);if(!n)return;
+   const d=dialog(n.title||'通知','<p class="opfull">'+escape(n.body)+'</p>');markNotificationRead(id);
+   if(n.orderId){const b=document.createElement('button');b.className='opbtn primary';b.textContent='查看訂單';b.onclick=()=>{d.close();openOrderFromNotification(id)};d.querySelector('section').append(b)}
+ }
+ function filter(n){
+   const q=byId('opfind').value.trim().toLowerCase(),day=byId('opday').value;
+   return (!q||[n.title,n.body,n.orderId,n.actorName].join(' ').toLowerCase().includes(q))&&(!day||new Date(Number(n.createdAt)+28800000).toJSON()?.slice(0,10)===day);
+ }
+ let allRead=false;
+ async function allNotices(){
+   const p=noticePage,e=epoch;if(!p||allRead||p.error||p.busy)return;
+   allRead=true;const b=byId('opall');b.disabled=true;
+   try{
+     while(currentSession(e)&&p===noticePage&&p.more&&p.cursor){
+       const before=p.cursor;await olderNotices();
+       if(p.cursor===before)throw Error('failed');
+     }
+     if(currentSession(e)&&p===noticePage){renderNotifBadge();renderNotifList()}
+   }catch{if(currentSession(e))showToast('尚未讀完，請重試')}finally{b.disabled=false;allRead=false}
+ }
+ return {can,start,reset,month,show,go,checkOrders,fixPhones,clearScan,issueRender,staff,resolveCase,moreLogin,ticket,locked,guard,save,restore,discard,warn,strength,reason,dispatch,enqueue,details,filter,allNotices};
+})();

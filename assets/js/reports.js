@@ -105,6 +105,7 @@
 
     let reconciliationSession = null;
     async function exportTechReconciliationExcel(sourceMode) {
+      if(!Ops.can('export'))return showToast('未開放報表匯出');
       const session = epoch;
       if (!currentUser || reconciliationSession === session) return;
       if (sourceMode === 'tech' ? currentUser.role !== 'tech' : !isAdmin()) return;
@@ -470,6 +471,7 @@
     }
 
     async function exportAllOrdersCSV(custom=false){
+      if(!Ops.can('export'))return showToast('未開放報表匯出');
       if(!isAdmin())return;
       const from=custom?byId('export-start').value:'',to=custom?byId('export-end').value:'',status=custom?byId('export-status').value:'';
       if(from&&to&&from>to)return showAlertModal('日期不正確','起日不可晚於迄日。');

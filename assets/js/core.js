@@ -156,7 +156,7 @@
 
     // ==================== 全域狀態 ====================
     let authorizedUsersDirectory = [];
-    let currentUser = null;
+    let currentUser = null,explicitLogin=false;
     let cardSurcharge = 1600;
     let installmentSurcharge = 2000;
     let catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
@@ -1302,7 +1302,7 @@ async function saveShippingSettings() {
           ? window.firebase.auth.Auth.Persistence.LOCAL
           : window.firebase.auth.Auth.Persistence.SESSION;
         await firebaseAuth.setPersistence(persistence);
-        await firebaseAuth.signInWithEmailAndPassword(email, pwd);
+        explicitLogin=true;try{await firebaseAuth.signInWithEmailAndPassword(email,pwd)}catch(error){explicitLogin=false;throw error}
         // 驗證成功後由 onAuthStateChanged 自動接手載入權限與資料
       } catch (err) {
         let msg = '帳號或密碼錯誤，請重新確認。';
@@ -1330,6 +1330,7 @@ async function saveShippingSettings() {
 
         if(session!==epoch)return;
         if(profile){
+          if(profile.disabled===true||profile.active===false){await firebaseAuth.signOut();showAlertModal('已停權','請聯絡最高管理員。');return}
           assertInput(['admin','super_admin','tech'].includes(profile.role),'帳號角色尚未設定。');
           if(profile.role==='tech')assertInput(['ajie','aqi','boss'].includes(profile.techKey)&&['master','sub'].includes(profile.techLevel),'師傅分區或層級未設定。');
         }
@@ -1340,7 +1341,7 @@ async function saveShippingSettings() {
         }
         currentUser = {
           id: fbUser.uid,
-          docId: profileDocId,
+          docId: profileDocId,rights:profile.rights||{},
           email: fbUser.email || '',
           name: profile.name || '未命名人員',
           role: profile.role || 'tech',
@@ -1349,7 +1350,7 @@ async function saveShippingSettings() {
         };
 
         await startAuthorizedFirestoreListeners();if(session!==epoch)return;
-        enterAppWorkspace(isAutoRestore);
+        enterAppWorkspace(isAutoRestore);Ops.start(!explicitLogin);explicitLogin=false;
       } catch (err) {
         if(session!==epoch)return;
         console.error('loadUserProfileAndStartSession error:', err);
@@ -1426,6 +1427,7 @@ function stopFirestoreListeners(){
   clearTimeout(window.__custSearchTimer);clearTimeout(window.__gridTimer);clearTimeout(window.__techTimer);
 }
 function clearSession(){
+  Ops.reset();
   fieldReset();if(typeof resetNotifState==='function')resetNotifState();if(typeof resetAuditOverviewState==='function')resetAuditOverviewState();
   epoch++;searchSeq++;reportSeq++;stopFirestoreListeners();currentUser=null;resetAjieWorkspace();liveReady=false;
   recordMap.clear();orders=[];reportRows=[];reportMonth='';authorizedUsersDirectory=[];currentTodayOrderIds=[];
@@ -1475,10 +1477,10 @@ async function startAuthorizedFirestoreListeners(restart=false){
   if(!currentSession(e))return;
   metaOriginal=meta.exists?meta.data():{};
   applyMetaSnapshotData(clone(metaOriginal));ensureProductIds();
-  authorizedUsersDirectory=[];users.forEach(doc=>{const d=doc.data();authorizedUsersDirectory.push({uid:doc.id,name:d.name,role:d.role,techLevel:d.techLevel,techKey:d.techKey})});
+  authorizedUsersDirectory=[];users.forEach(doc=>{const d=doc.data();authorizedUsersDirectory.push({uid:doc.id,disabled:d.disabled===true||d.active===false,name:d.name,role:d.role,techLevel:d.techLevel,techKey:d.techKey})});
   if(directory)stops.push(directory.onSnapshot({includeMetadataChanges:true},snap=>{
     if(!currentSession(e)||snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;
-    authorizedUsersDirectory=snap.docs.map(doc=>{const {name,role,techLevel,techKey}=doc.data();return {uid:doc.id,name,role,techLevel,techKey}});
+    authorizedUsersDirectory=snap.docs.map(doc=>{const {name,role,techLevel,techKey}=doc.data();return {uid:doc.id,name,role,techLevel,techKey,disabled:doc.data().disabled===true||doc.data().active===false}});
     if(currentUser.role==='super_admin')renderStaffDirectory();
     const select=byId('fv-person');
     if(select&&currentUser.role==='tech'&&currentUser.techLevel==='master'){
@@ -1492,7 +1494,7 @@ async function startAuthorizedFirestoreListeners(restart=false){
   stops.push(staff.doc(currentUser.id).onSnapshot({includeMetadataChanges:true},doc=>{
     if(!currentSession(e)||doc.metadata.fromCache||doc.metadata.hasPendingWrites)return;
     const next=doc.data();
-    if(!next||next.role!==currentUser.role||next.disabled===true||next.active===false||
+    if(!next||next.role!==currentUser.role||next.name!==currentUser.name||sortedJSON(next.rights||{})!==sortedJSON(currentUser.rights||{})||next.disabled===true||next.active===false||
       (next.role==='tech'&&(next.techLevel!==currentUser.techLevel||next.techKey!==currentUser.techKey))){
       logoutSystem();showAlertModal('權限已變更','請重新登入或聯絡最高管理員。');
     }
@@ -1668,7 +1670,7 @@ function archiveOrder(id,restore=false){
   });
 }
 // 一筆交易內讀取舊單、檢查版本與新號，最後才寫入與移除舊文件。
-async function persistOrdersAndSync(change,original=recordMap.get(change.id),creating=false){
+async function persistOrdersAndSync(change,original=recordMap.get(change.id),creating=false,event=''){
   const e=epoch;
   if(syncBusy){showToast('上一筆仍在儲存，請稍後再試');return false}
   syncBusy=true;
@@ -1676,9 +1678,18 @@ async function persistOrdersAndSync(change,original=recordMap.get(change.id),cre
   try{
     assertInput(currentUser&&firestoreDb,'請先登入。');
     assertInput(creating?isAdmin():!!original,'找不到原始訂單，請重新查詢。');
+    assertInput(Ops.can(creating?'create':'edit'),'未開放此項操作');
     const proposed={...change};
+    if(proposed.status==='cancelled'&&original?.status!=='cancelled'){
+      assertInput(Ops.can('cancel'),'無取消權限');
+      release.close();
+      const reason=await Ops.reason();
+      if(!reason||!currentSession(e))return false;
+      proposed.cancelReason=reason;
+    }
     const saved=await firestoreDb.runTransaction(async tx=>{
       assertInput(currentSession(e),'登入狀態已變更。');
+      await Ops.guard(tx,original,proposed);
       const col=collection();
       let raw;
       if(!creating){
@@ -1701,6 +1712,9 @@ async function persistOrdersAndSync(change,original=recordMap.get(change.id),cre
       }
       assertInput(currentSession(e),'登入狀態已變更。');
       const row={...proposed,id,revision:Number(original?.revision||0)+1,updatedAt:Date.now(),updatedBy:currentUser.id};
+      if(validHook(gdriveWebhookUrl)&&gdriveUploadMode!=='off'){
+        if(creating||event)Ops.enqueue(tx,row,creating?'order_created':event);
+      }
       let auditText = '';
       let techRealKeys = [];
       if (isAdmin()) {
@@ -1722,8 +1736,8 @@ async function persistOrdersAndSync(change,original=recordMap.get(change.id),cre
 
       if(!creating){
         auditText=buildAuditChangesText(original,row);
-        tx.set(firestoreDb.collection('mr_mahjong_audit').doc(id+'_'+row.revision%20),
-          {orderId:id,uid:row.updatedBy,actor:currentUser.name||row.updatedBy,revision:row.revision,at:row.updatedAt,changes:auditText.slice(0,3500)});
+        tx.set(firestoreDb.collection('mr_mahjong_audit').doc(id+'_v'+row.revision),
+          {orderId:id,uid:row.updatedBy,actor:currentUser.name||row.updatedBy,revision:row.revision,at:row.updatedAt,changes:auditText});
       }
       if(!creating&&original.id!==id)tx.delete(col.doc(original.id));
       return { __row: row, __auditText: auditText, __techRealKeys: techRealKeys };
@@ -1753,6 +1767,7 @@ async function persistOrdersAndSync(change,original=recordMap.get(change.id),cre
   }finally{syncBusy=false;release.close()}
 }
 async function syncMetaToFirebase(){
+  if(isAdmin()&&!Ops.can('settings')){showToast('無設定權限');return false}
   if(metaBusy){showToast('設定正在更新，請稍後重試');return false}
   const e=epoch,prev=clone(metaOriginal);
   metaBusy=true;
@@ -1868,10 +1883,13 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
       announcement: '每日置頂公告',
       gdrive: '雲端存檔設定',
       audit_log: '最近修改紀錄',
-      accounts: '人員與權限'
+      ops:'營運中心',accounts: '人員與權限'
     };
     let activeAdminSection = null;
     function openAdminSection(key) {
+      if(key&&!['ops','accounts','audit_log'].includes(key)&&!Ops.can('settings'))key=null;
+      if(key==='audit_log'&&!Ops.can('audit'))key=null;
+      if(key==='ops')Ops.show();
       if (key === 'accounts' && currentUser?.role !== 'super_admin') key = null;
       if (key && !Object.prototype.hasOwnProperty.call(ADMIN_SECTION_TITLES, key)) key = null;
       activeAdminSection = key || null;
@@ -1906,6 +1924,8 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
 
     function switchTab(tabName) {
       if(!currentUser || (isAdmin()?tabName==='tech':tabName!=='tech'))return;
+      if(tabName==='settlement'&&!Ops.can('reports'))return showToast('無報表權限');
+      if(tabName==='create'&&!Ops.can('create'))tabName='orders';
       activeTabName = tabName;
       ['create', 'orders', 'settlement', 'admin', 'tech'].forEach(t => {
         const view = document.getElementById('view-' + t);
@@ -2003,7 +2023,7 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
         badge.classList.toggle('hidden', unread === 0);
       }
       if (modalBadge) {
-        modalBadge.textContent = unread + ' 則未讀';
+        modalBadge.textContent = unread + (noticePage?.more?' 則已載入未讀':' 則未讀');
         modalBadge.classList.toggle('hidden', unread === 0);
       }
       const markAllBtn = byId('notif-mark-all-btn');
@@ -2071,9 +2091,9 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
         : onlyPay
           ? '💳 ' + roleLabel + ' ' + actorName + ' 更改了付款方式'
           : '🔧 ' + roleLabel + ' ' + actorName + ' 修改了訂單';
-      const summaryLines = String(auditText || '更新訂單資料').split('\n').filter(Boolean).slice(0, 8).map(s => '• ' + s).join('\n');
+      const summaryLines = String(auditText || '更新訂單資料').split('\n').filter(Boolean).map(s => '• ' + s).join('\n');
       const statusTag = statusLabels[order.status] || order.status || '';
-      const body = (order.id + '（' + (order.customerName || '未填姓名') + (statusTag ? '・' + statusTag : '') + '）\n' + summaryLines).slice(0, 1450);
+      const body = (order.id + '（' + (order.customerName || '未填姓名') + (statusTag ? '・' + statusTag : '') + '）\n' + summaryLines);
       const baseDoc = {
         type,
         title: title.slice(0, 120),
@@ -2126,7 +2146,7 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
           Object.assign(document.body.style,{position:'fixed',top:-scrollY+'px',left:-scrollX+'px',width:'100%',overflow:'hidden'});
           document.documentElement.style.overflow='hidden';
         }
-        setNotifFilter('all');
+        byId('opfind').value=byId('opday').value='';byId('opsearch').open=false;setNotifFilter('all');
         m.classList.remove('hidden');
         m.classList.add('flex');
         byId('notif-list').scrollTop=0;
@@ -2145,15 +2165,15 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
       renderNoticeFoot();
       const box = byId('notif-list');
       if (!box) return;
-      const list = notifFilterMode === 'unread' ? notificationsList.filter(isNotifUnread) : notificationsList;
+      const list = (notifFilterMode === 'unread' ? notificationsList.filter(isNotifUnread) : notificationsList).filter(Ops.filter);
       if (!list.length) {
         box.innerHTML = '<div class="py-10 text-center text-slate-400 font-bold text-sm">' +
-          (notifFilterMode === 'unread' ? '目前沒有未讀通知 👍' : '目前還沒有任何通知紀錄') + '</div>';
+          (byId('opfind').value||byId('opday').value?'已載入的通知沒有符合結果':notifFilterMode === 'unread' ? '目前沒有未讀通知 👍' : '目前還沒有任何通知紀錄') + '</div>';
         return;
       }
       box.innerHTML = list.map(n => {
         const unread = isNotifUnread(n);
-        return '<button type="button" onclick="openOrderFromNotification(\'' + escJs(n.id) + '\')" class="notif-item ' + (unread ? 'unread' : '') + '">' +
+        return '<button type="button" onclick="Ops.details(\'' + escJs(n.id) + '\')" class="notif-item ' + (unread ? 'unread' : '') + '">' +
           '<div class="flex items-center justify-between gap-2">' +
             '<div class="flex items-center gap-2 min-w-0">' +
               (unread ? '<span class="notif-dot" aria-label="未讀"></span>' : '') +
@@ -2161,8 +2181,8 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
             '</div>' +
             '<span class="text-[11px] font-bold text-slate-400 shrink-0">' + escapeHtml(formatNotifTime(n.createdAt)) + '</span>' +
           '</div>' +
-          '<div class="mt-1.5 text-xs font-bold text-slate-600 whitespace-pre-line leading-relaxed">' + escapeHtml(n.body || '') + '</div>' +
-          (n.orderId ? '<div class="mt-2 text-[11px] font-black text-sky-700">點擊前往查看 ' + escapeHtml(n.orderId) + ' →</div>' : '') +
+          '<div class="mt-1.5 text-xs font-bold text-slate-600 whitespace-pre-line leading-relaxed">' + escapeHtml(String(n.body||'').slice(0,160)+(String(n.body||'').length>160?'…':'')) + '</div>' +
+          (n.orderId ? '<div class="mt-2 text-[11px] font-black text-sky-700">展開通知 · ' + escapeHtml(n.orderId) + ' →</div>' : '') +
         '</button>';
       }).join('');
     }

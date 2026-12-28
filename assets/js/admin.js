@@ -28,7 +28,7 @@ const AUDIT_FIELD_LABELS = {
   paySurcharge: '刷卡／分期加價', discountAmount: '折扣金額', discountReason: '折扣說明',
   total: '商品總額', isSpecificTime: '指定時間', installDate: '指定裝機日',
   timeSlots: '指定時段', installTime: '開始時間', installEndTime: '結束時間',
-  notes: '備註', storeSigner: '開單人員', kinmenNoWarranty: '金門不保固',
+  cancelReason:'取消原因',notes: '備註', storeSigner: '開單人員', kinmenNoWarranty: '金門不保固',
   missingAccessories: '缺件項目', missingAdvanceAmount: '缺件代墊',
   missingResolvedBy: '補寄處理人', missingResolvedDate: '補寄日期',
   missingResolvedInfo: '補寄核銷紀錄', isTodayInstall: '當日安裝',
@@ -62,7 +62,7 @@ function formatAuditVal(key, val) {
   }
   const s = String(val).replace(/\s+/g, ' ').trim();
   if (!s) return '無';
-  return s.length > 80 ? s.slice(0, 80) + '…' : s;
+  return s;
 }
 function buildAuditChangesText(original, row) {
   const keys = Object.keys({ ...original, ...row }).filter(k =>
@@ -85,7 +85,7 @@ function buildAuditChangesText(original, row) {
     const after = formatAuditVal(k, row[k]);
     if (before !== after) lines.push(label + '：' + before + ' → ' + after);
   }
-  return (lines.length ? lines.join('\n') : '更新訂單資料').slice(0, 1500);
+  return (lines.length ? lines.join('\n') : '更新訂單資料');
 }
 function parseAuditTokenVal(rawStr) {
   const s = String(rawStr ?? '').trim();
@@ -166,6 +166,7 @@ function renderAuditEntry(x) {
 }
 function adminExtras(o){
   if(!isAdmin())return '';
+  if(!Ops.can('audit'))return '<div>'+escapeHtml(o.cancelReason||'')+'</div>';
   const who = o.dispatchedToTechName || '尚未派工';
   const when = [fieldDate(o)||o.installDate, fieldTime(o)].filter(Boolean).join(' ');
   const photo = fieldLink(o);
@@ -184,6 +185,7 @@ function adminExtras(o){
             '</span>'
           : '') +
       '</div>' +
+      (o.status==='cancelled'&&o.cancelReason?'<p>取消原因　'+escapeHtml(o.cancelReason)+'</p>':'')+
       '<details data-audit="1" data-order="'+escapeHtml(o.id)+'" data-rev="'+rev+'" ontoggle="showChanges(this)" class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">' +
         '<summary class="text-xs font-black text-slate-700 cursor-pointer select-none">📝 修改紀錄</summary>' +
         '<div class="mt-2 space-y-2"></div>' +
@@ -199,10 +201,19 @@ async function showChanges(box){
   box.dataset.loaded=rev;
   out.innerHTML='<div class="text-xs font-bold text-slate-400 py-1">讀取修改紀錄中…</div>';
   try{
-    const snap=await firestoreDb.collection('mr_mahjong_audit').where('orderId','==',box.dataset.order).limit(20).get(server);
+    const snap=await firestoreDb.collection('mr_mahjong_audit').where('orderId','==',box.dataset.order).get(server);
     if(!currentSession(e))return;
-    const rows=snap.docs.map(d=>d.data()).sort((a,b)=>(b.revision-a.revision)||(b.at-a.at));
-    out.innerHTML=rows.length ? rows.map(renderAuditEntry).join('') : '<div class="text-xs font-bold text-slate-400 py-1">尚無修改紀錄</div>';
+    const rows=snap.docs.map(d=>d.data()).sort((a,b)=>b.at-a.at||b.revision-a.revision);
+    let page=0;
+    function paint(){
+      out.innerHTML=rows.slice(page*20,page*20+20).map(renderAuditEntry).join('')||'尚無修改紀錄';
+      for(const [move,label] of [[-1,'上一頁'],[1,'下一頁']]){
+        if((page+move)*20>=rows.length||page+move<0)continue;
+        const b=document.createElement('button');b.className='opbtn';b.textContent=label;
+        b.onclick=()=>{page+=move;paint();box.scrollIntoView({block:'start'})};out.appendChild(b);
+      }
+    }
+    paint();
   }catch(err){
     delete box.dataset.loaded;
     out.innerHTML='<div class="text-xs font-bold text-rose-600 py-1">讀取失敗，請關閉後重新展開</div>';
@@ -316,6 +327,10 @@ async function submitChangePassword(ev){
     const temp=app.auth();
     await temp.setPersistence(window.firebase.auth.Auth.Persistence.NONE);
     const {user}=await temp.signInWithEmailAndPassword(email,oldPass);
+    if(!Ops.strength(newPass)){
+      const profile=await app.firestore().collection('mr_mahjong_users').doc(user.uid).get(server);
+      if(profile.data()?.role==='super_admin'&&!confirm('這是最高管理員帳號，建議使用至少 12 碼英數混合。仍要使用目前的新密碼？'))return;
+    }
     await user.updatePassword(newPass);
     byId('cp-account').form.reset();
     closeModal('change-password-modal');
@@ -347,14 +362,15 @@ function renderStaffDirectory(){
                 const routeLabel = acc.role === 'tech' ? (({ajie:'阿杰線',aqi:'阿齊線',boss:'老闆'}[acc.techKey]||'未設定')) : '全店管理';
                 const canRemove = acc.uid !== currentUser.id;
                 const actions = [];
-                if (canRemove && acc.role!=='super_admin') actions.push('<button type="button" onclick="openStaffReset(\'' + escJs(acc.uid) + '\')" class="px-2 py-1 rounded-lg bg-blue-100 hover:bg-blue-50 text-blue-700 font-black text-[11px] whitespace-nowrap">重設密碼</button>');
+                if(canRemove)actions.push('<button type="button" class="opbtn" onclick="Ops.staff(\''+escJs(acc.uid)+'\')">編輯／'+(acc.disabled?'復權':'停權')+'</button>');
+                if (canRemove && !acc.disabled && acc.role!=='super_admin') actions.push('<button type="button" onclick="openStaffReset(\'' + escJs(acc.uid) + '\')" class="px-2 py-1 rounded-lg bg-blue-100 hover:bg-blue-50 text-blue-700 font-black text-[11px] whitespace-nowrap">重設密碼</button>');
                 if (canRemove) actions.push('<button type="button" onclick="removeUserAccess(\'' + escJs(acc.uid) + '\')" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-50 text-rose-700 font-black text-[11px] whitespace-nowrap">移出權限</button>');
                 if(canRemove)actions.push('<button type="button" onclick="openStaffDelete(\''+escJs(acc.uid)+'\')" class="px-2 py-1 rounded-lg bg-rose-600 text-white font-black text-[11px] whitespace-nowrap">永久刪除帳號</button>');
                 return (
                   '<tr>' +
 
                     '<td class="py-2 px-3 font-black text-[#0F2B5B] whitespace-nowrap">' + escapeHtml(acc.name || '') + '</td>' +
-                    '<td class="py-2 px-3 font-bold whitespace-nowrap">' + roleLabel + '</td>' +
+                    '<td class="py-2 px-3 font-bold whitespace-nowrap">' + roleLabel + (acc.disabled?' · 已停權':'') + '</td>' +
                     '<td class="py-2 px-3 font-bold text-slate-600 whitespace-nowrap">' + routeLabel + '</td>' +
                     '<td class="py-2 px-3"><div class="flex flex-wrap gap-1.5">' + (actions.join('') || '<span class="text-slate-400">—</span>') + '</div></td>' +
                   '</tr>'
@@ -657,7 +673,7 @@ function addSubTech(existing){
   openConfirmModal('新增'+label+'：'+name,(existing?'請核對小師傅 UID：'+uid:'登入帳號：'+account)+(tech?'｜'+teamName:'')+'\n'+description,key==='super_admin'?'確認授予最高權限':'確認新增',key==='super_admin'?'bg-rose-600 text-white':'bg-emerald-600 text-white',async()=>{
     if(addingSubTech||!currentSession(session)||currentUser.role!=='super_admin')return;
     addingSubTech=true;
-    let temp,created,committed=false,id=existing?uid:'';
+    let ticket,temp,created,committed=false,id=existing?uid:'';
     const password=byId('subtech-pass').value;
     byId('subtech-pass').value='';
     const release=showBusyOverlay('正在設定 '+name+' 的權限…');
@@ -668,6 +684,8 @@ function addSubTech(existing){
       if(matches.size)throw Error('duplicate');
       if(!existing){
         if(!validSubTechPassword(password))throw Error('length');
+        ticket=await Ops.ticket(account,name);
+        if(!currentSession(session))return;
         temp=window.firebase.initializeApp(CORE_FIREBASE_CONFIG,'add-subtech-'+Date.now());
         const auth=temp.auth();
         await auth.setPersistence(window.firebase.auth.Auth.Persistence.NONE);
@@ -680,12 +698,12 @@ function addSubTech(existing){
         const ref=staff.doc(id), snap=await tx.get(ref);
         if(!currentSession(session)||currentUser.role!=='super_admin')throw Error('session');
         if(snap.exists)throw Error('exists');
-        tx.set(ref,profile);
+        tx.set(ref,profile);if(ticket)tx.delete(ticket);
       });
       committed=true;
       if(!currentSession(session))return;
       if(!authorizedUsersDirectory.some(u=>u.uid===id))authorizedUsersDirectory.push({...profile,uid:id});
-      byId('staff-role').value='';
+      byId('staff-role').value='';Ops.warn();
       byId('subtech-name').value='';
       byId('subtech-account').value='';
       byId('subtech-uid').value='';
@@ -704,6 +722,7 @@ function addSubTech(existing){
         }catch{}
       }
       if(!currentSession(session))return;
+      if(ticket&&(note.startsWith('已撤回')||err.code==='auth/email-already-in-use'))await ticket.delete().catch(()=>{});
       const reason=err.message==='duplicate'?'已有同名員工，請核對名冊。':err.message==='exists'?'該 UID 已有員工權限，未覆蓋。':
         err.code==='auth/email-already-in-use'?account+' 已有登入帳號，請核對名冊或改用其他帳號。':
         err.message==='length'?'密碼至少 6 碼，可用純數字。':

@@ -17,7 +17,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" integrity="sha384-Ke0FJhH7LyRqDxZ0wt+/OXV38yfQVu7g9VPEEGjYmB4RVOY/ta04uecRhsMwT7V3" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <link rel="stylesheet" href="./assets/app.css?v=ops-28d" />
+  <link rel="stylesheet" href="./assets/app.css?v=ops-28e" />
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -231,6 +231,7 @@
       <!-- ==================== TAB 1：新增商品出貨單 ==================== -->
       <section id="view-create" class="space-y-4" data-cur="1">
         <!-- 手機版分步指示 -->
+        <div id="draftbar" class="opbar"></div>
         <div id="create-stepbar" class="md:hidden flex gap-1.5" role="tablist" aria-label="填單步驟">
           <button type="button" class="mstep-tab on" data-go="1" onclick="setCreateStep(1)">1 客人資料</button>
           <button type="button" class="mstep-tab" data-go="2" onclick="setCreateStep(2)">2 規格</button>
@@ -663,7 +664,7 @@
 
                 <div class="flex items-center justify-between pt-1 text-xs">
                   <span class="text-emerald-700 font-bold">🔥 儲存即加密同步全店</span>
-                  <button type="button" onclick="resetOrderForm()" class="font-bold text-slate-500 hover:text-slate-800 py-1 px-2 shrink-0">
+                  <button type="button" onclick="if(confirm('確定清除這份填單與草稿？')){Ops.discard(true);resetOrderForm()}" class="font-bold text-slate-500 hover:text-slate-800 py-1 px-2 shrink-0">
                     清空重填
                   </button>
                 </div>
@@ -945,6 +946,7 @@
         <!-- 設定分類小按鈕總覽（點擊進入各項設定） -->
         <div id="admin-settings-menu" class="adm-menu-wrap">
           <div class="adm-tile-grid">
+            <button type="button" class="adm-tile" data-admin-btn="ops" onclick="openAdminSection('ops')"><span>營運中心</span><span class="adm-tile-arrow">›</span></button>
             <button type="button" class="adm-tile" data-admin-btn="shipping" onclick="openAdminSection('shipping')">
               <span>地區運費</span><span class="adm-tile-arrow" aria-hidden="true">›</span>
             </button>
@@ -985,7 +987,7 @@
             <span id="admin-section-title" class="text-sm sm:text-base font-black text-[#0F2B5B]"></span>
           </div>
 
-          <!-- 0. 最近修改紀錄總覽 -->
+          <div class="hidden opcard" data-admin-panel="ops"><nav id="opnav"></nav><div id="opbody" aria-live="polite"></div></div>
           <div data-admin-panel="audit_log" class="hidden bg-white rounded-2xl border-2 border-[#0F2B5B]/20 shadow-sm overflow-hidden">
             <div class="p-4 sm:px-6 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -1129,7 +1131,7 @@
                     <label class="block text-sm font-bold">姓名（顯示名稱）
                       <input type="text" id="subtech-name" maxlength="20" class="w-full border rounded-xl p-2.5 mt-1 bg-white" placeholder="例如：阿倫、小明"></label>
                     <label class="block text-sm font-bold">系統權限
-                      <select id="staff-role" onchange="renderSubTechSetup()" aria-describedby="subtech-status" class="w-full border rounded-xl p-2.5 mt-1 bg-white">
+                      <select id="staff-role" onchange="renderSubTechSetup();Ops.warn()" aria-describedby="subtech-status" class="w-full border rounded-xl p-2.5 mt-1 bg-white">
                         <option value="">請選擇權限</option>
                         <option value="admin">門市管理員</option>
                         <option value="master">主師傅</option>
@@ -1148,9 +1150,9 @@
                     <label class="block text-sm font-bold">登入帳號（英文或數字）
                       <input type="text" id="subtech-account" autocomplete="off" class="w-full border rounded-xl p-2.5 mt-1 bg-white" placeholder="例如：alun、xiaoming"></label>
                     <label class="block text-sm font-bold">登入密碼（至少 6 碼，可用純數字）
-                      <input type="password" id="subtech-pass" autocomplete="new-password" class="w-full border rounded-xl p-2.5 mt-1 bg-white" placeholder="至少 6 碼，可用純數字"></label>
+                      <input type="password" id="subtech-pass" oninput="Ops.warn()" autocomplete="new-password" class="w-full border rounded-xl p-2.5 mt-1 bg-white" placeholder="至少 6 碼，可用純數字"></label>
                   </div>
-                  <button type="button" onclick="addSubTech(false)" class="rounded-xl bg-emerald-600 text-white px-4 py-2 font-black">建立帳號</button>
+                  <p id="opstrong" hidden class="opmsg">最高管理員建議使用至少 12 碼，包含英文與數字。仍可使用 6 碼純數字。</p><button type="button" onclick="addSubTech(false)" class="rounded-xl bg-emerald-600 text-white px-4 py-2 font-black">建立帳號</button>
                   <details id="staff-recover" hidden class="pt-1"><summary class="cursor-pointer font-bold text-sm">此人已有 Firebase 登入帳號（用 UID 補登權限）</summary>
                     <p class="text-xs text-slate-600 mt-1">請先在上方填好「姓名」與「派工路線」，再貼上已核對的 Firebase UID。填錯將授權其他帳號。</p>
                     <input id="subtech-uid" aria-label="小師傅的 Firebase UID" class="w-full border rounded-xl p-2.5 mt-1.5 bg-white" placeholder="貼上已核對的 UID">
@@ -1532,6 +1534,7 @@
           已載入的設為已讀
         </button>
       </div>
+      <details id="opsearch"><summary>搜尋通知與統計</summary><div><input id="opfind" type="search" placeholder="單號、姓名、關鍵字" aria-label="通知關鍵字" oninput="renderNotifList()"><input type="date" id="opday" aria-label="通知日期" onchange="renderNotifList()"><button type="button" id="opall" onclick="Ops.allNotices()">讀取全部並統計</button></div></details>
       <div id="notif-list" tabindex="0" class="p-4 space-y-2.5 text-sm bg-slate-50/50"></div>
       <div id="notif-foot">
         <button type="button" onclick="byId('notif-list').scrollTop=0">回頂端</button>
@@ -1540,12 +1543,13 @@
     </div>
   </div>
 
-  <script src="./assets/js/core.js?v=ops-28d"></script>
-  <script src="./assets/js/orders.js?v=ops-28d"></script>
-  <script src="./assets/js/reports.js?v=20261227a"></script>
-  <script src="./assets/js/tech.js?v=ops-28d"></script>
-  <script src="./assets/js/admin.js?v=ops-28d"></script>
-  <script src="./assets/js/staff-reset.js?v=ops-28d"></script>
+  <script src="./assets/js/core.js?v=ops-28e"></script>
+  <script src="./assets/js/orders.js?v=ops-28e"></script>
+  <script src="./assets/js/reports.js?v=ops-28e"></script>
+  <script src="./assets/js/tech.js?v=ops-28e"></script>
+  <script src="./assets/js/admin.js?v=ops-28e"></script>
+  <script src="./assets/js/ops.js?v=ops-28e"></script>
+  <script src="./assets/js/staff-reset.js?v=ops-28e"></script>
 </body>
 </html>
 

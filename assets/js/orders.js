@@ -982,7 +982,7 @@
       }
       const finalOrder={...pendingDraftOrder,createdAt:Date.now()};
       if(!await persistOrdersAndSync(finalOrder,null,true))return;
-      pendingDraftOrder=null;
+      pendingDraftOrder=null;Ops.discard(true);
 
       closeModal('preview-modal');
       refreshAllViews();
@@ -1519,33 +1519,7 @@
       return data;
     }
 
-    function queueDelivery(order,event) {
-      const url=gdriveWebhookUrl;
-      const mode=event==='drive_only'&&gdriveUploadMode==='off'?'both':gdriveUploadMode;
-      if(!url) {
-        if(event==='drive_only')showAlertModal('尚未設定接收網址','請先在設定頁填入 Apps Script /exec 網址。');
-        return;
-      }
-      if(mode==='off') return;
-      const session=epoch, o=clone(order);
-      const deliver=async()=>{
-        if(!currentSession(session))return;
-        try{
-          const data=await deliveryPayload(o,event,mode);
-          if(!currentSession(session))return;
-          const receipt=await postWebhook(session,url,data);
-          if(!currentSession(session))return;
-          const parts=[o.id];
-          if(receipt.driveCount)parts.push('Google Drive 已存 '+receipt.driveCount+' 個檔案');
-          if(receipt.warning)showAlertModal(parts.join(' · '),syncError(receipt.warning));
-          else if(parts.length>1)showToast(parts.join(' · '));
-        }catch(err){
-          if(currentSession(session))showAlertModal('訂單已儲存，雲端硬碟存檔未確認',o.id+' '+(err?.name==='Error'?err.message:syncError('')));
-        }
-      };
-      deliveryChain=deliveryChain.then(deliver,deliver);
-      return deliveryChain;
-    }
+    function queueDelivery(order,event){return Ops.dispatch(order,event)}
     function uploadOrderToGoogleDrive(id) {
       const o=recordMap.get(id);
       if(isAdmin() && o)return queueDelivery(o,'drive_only');
@@ -1897,7 +1871,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       if (idx === -1) o.missingAccessories.push(accName);
       else o.missingAccessories.splice(idx, 1);
 
-      if(!await persistOrdersAndSync(o))return;
+      if(!await persistOrdersAndSync(o,undefined,false,isAdmin()?'':'tech_edited_order'))return;
       refreshAllViews();
       if (!isAdmin()) queueDelivery(o, 'tech_edited_order');
       showToast('已更新缺件登記並同步至資料庫' + (isAdmin() ? '' : '，並通知管理員'));
@@ -1927,6 +1901,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
     function cancelOrderById(orderId) {
       const target = orders.find(x => x.id === orderId);
       if (!target) return;
+      if(!Ops.can('cancel'))return showToast('無取消權限');
       openConfirmModal('❌ 確認取消訂單', '確定要取消「' + (target.customerName || '顧客') + '（' + orderId + '）」的訂單嗎？', '確認取消訂單', 'bg-slate-700 text-white hover:bg-slate-800', async () => {
         const o = draftOf(orderId);
         if (!o) return;
@@ -2271,7 +2246,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         }
       }
       if((specKey(adminOriginal)!==specKey(editDraft)||byId('ed-reprice').checked)&&!(await confirmPriceAsync(adminOriginal,editDraft)))return;
-      if(!await persistOrdersAndSync(editDraft,adminOriginal))return;
+      if(!await persistOrdersAndSync(editDraft,adminOriginal,false,isAdmin()?'admin_edited_order':'tech_edited_order'))return;
       newId=editDraft.id;editingOrderId=null;adminOriginal=null;
       if(!isAdmin() && ajieHistory.ready){
         const hIdx = ajieHistory.rows.findIndex(x => x.id === newId);

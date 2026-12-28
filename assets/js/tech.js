@@ -188,7 +188,7 @@
         const o={...orig,payment:newPay};
         const {total,paySurcharge,formulaStr}=calculateOrderTotal(o,orig).stored;
         Object.assign(o,{total,paySurcharge,formulaStr});
-        if(await persistOrdersAndSync(o,orig)){
+        if(await persistOrdersAndSync(o,orig,false,'payment_changed')){
           showToast('已改為'+newPay+'，應收 NT$ '+o.total.toLocaleString()+'，並通知管理員');
           queueDelivery(o,'payment_changed');
         }
@@ -559,7 +559,7 @@ function fieldReset(){
   for(const k of ['fv-popup','aj-calendar','aj-repair','fv-report','fv-filters'])byId(k)?.replaceChildren();
 }
 const fieldMaster=()=>currentUser?.techLevel==='master';
-const fieldPeople=()=>[{uid:currentUser.id,name:currentUser.name},...(fieldMaster()?getMergedTechDirectory().filter(p=>p.role==='tech'&&p.techKey===currentUser.techKey&&p.techLevel==='sub'):[])];
+const fieldPeople=()=>[{uid:currentUser.id,name:currentUser.name},...(fieldMaster()?getMergedTechDirectory().filter(p=>!p.disabled&&p.role==='tech'&&p.techKey===currentUser.techKey&&p.techLevel==='sub'):[])];
 const fieldJobs=()=>orders.filter(o=>o.status==='pending'&&o.techKey===currentUser.techKey&&(fieldMaster()||o.dispatchedToTechId===currentUser.id));
 const fieldGet=(id,r)=>(r?visits:fieldJobs()).find(o=>o.id===id);
 function fieldScope(){
@@ -661,6 +661,8 @@ async function fieldSubmit(action){
  const draft=fieldDraft,{o,r}=draft,e=epoch,el=byId('fv-popup');
  const data={event:'field_v4',action,kind:r?'repair':'install',orderId:o.id,revision:Number(o.revision||0)};
  try{
+   assertInput(Ops.can('edit'),'尚未開放修改權限');
+   assertInput(!Ops.locked(o)&&!Ops.locked({date:todayISO()}),'月份已鎖定，請聯絡最高管理員');
    if(action==='finish'){assertInput(draft.photo,'請先補上完工照片');data.photo=draft.photo}
    if(action==='assign'||action==='repair'){
      Object.assign(data,{target:byId('fv-person').value,day:byId('fv-day').value,time:byId('fv-time').value,issue:byId('fv-issue')?.value.trim()||''});
