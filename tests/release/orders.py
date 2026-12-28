@@ -49,7 +49,16 @@ with sync_playwright() as pw:
       if(Object.keys(doc.data().slots).length!==2)throw Error('two drafts expected');
       Ops.reset()
     }
-    sendTechEditNotification=async()=>{};
+    if(!admin){
+      const protectedKeys=[{completedByTechId:'other'},{dispatchedToTechId:'other'},{techKey:'other'},{missingAdvanceAmount:10}];
+      for(const patch of protectedKeys){
+        try{await ref.update({...patch,revision:2,updatedAt:Date.now(),updatedBy:uid});throw Error('protected field allowed')}
+        catch(err){if(err.code!=='permission-denied')throw err}
+      }
+    }else{
+      try{await ref.update({missingResolvedDate:'2026-11-12',advanceLedger:[{day:'2026-11-12',amount:5}],missingAdvanceAmount:5});throw Error('locked advance allowed')}
+      catch(err){if(err.code!=='permission-denied')throw err}
+    }
     const event=admin?'admin_edited_order':'tech_edited_order';
     for(let j=0;j<2;j++){
       original=snapshotOrder(await ref.get());
@@ -78,5 +87,8 @@ with sync_playwright() as pw:
    }catch(e){if(e.code==='permission-denied')return 'denied';throw e}
    finally{sendTechEditNotification=fn;await firestoreDb.terminate()}
   }""",[id,uid,role])
+  if i==1:
+   path='http://127.0.0.1:8464/v1/projects/demo-erp/databases/(default)/documents/mr_mahjong_notifications'
+   assert len(json.load(urllib.request.urlopen(urllib.request.Request(path,headers={'Authorization':'Bearer owner'})))['documents'])==6
   print(role,result)
   assert result==('saved' if i<4 else 'locked' if role=='locked' else 'denied')

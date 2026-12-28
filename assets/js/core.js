@@ -1552,7 +1552,10 @@ function refreshOrderViews(){
     byId('nav-order-count').textContent=orders.filter(o=>o.status==='pending').length;
     if(activeTabName==='orders')renderOrdersGrid();
     if(activeTabName==='tech')renderTechWorkspace();
-    if(activeTabName==='settlement')syncAdminOrdersForTab({month:byId('settlement-month-picker').value});
+    if(activeTabName==='settlement'){
+      clearTimeout(reportRefresh29);
+      reportRefresh29=setTimeout(()=>{if(isAdmin()&&activeTabName==='settlement')syncAdminOrdersForTab({month:byId('settlement-month-picker').value})},900);
+    }
   },90);
 }
 async function getPages(query,e=epoch,stillNeeded=null){
@@ -1571,13 +1574,16 @@ function monthQuery(query,field,ym){
   assertInput(realDate(ym+'-01'),'請指定查詢月份。');
   return query.where(field,'>=',ym+'-01').where(field,'<=',ym+'-31');
 }
+let reportRefresh29;
 async function syncAdminOrdersForTab({month}={}){
-  if(!isAdmin()||!month)return false;
-  const seq=++reportSeq;
+  if(!isAdmin()||!Ops.can('reports')||!month)return false;
+  clearTimeout(reportRefresh29);
+  const seq=++reportSeq, session=epoch, wanted=()=>seq===reportSeq&&currentSession(session);
+  const page=q=>getPages(q,session,wanted);
   byId('report-info').textContent='正在核對 '+month+' 的訂單…';
   try{
-    const sets=await Promise.all([getPages(collection().where('advanceMonths','array-contains',month)),...['date','completedDate','missingResolvedDate'].map(k=>getPages(monthQuery(collection(),k,month))),getPages(collection().where('missingAccessories','>',[]))]);
-    if(seq!==reportSeq)return false;
+    const sets=await Promise.all([page(collection().where('advanceMonths','array-contains',month)),...['date','completedDate','missingResolvedDate'].map(k=>page(monthQuery(collection(),k,month))),page(collection().where('missingAccessories','>',[]))]);
+    if(!wanted())return false;
     reportRows=[...new Map(sets.flat().map(o=>[o.id,o])).values()].filter(activeRecord);
     reportMonth=month;
     byId('report-info').textContent=month+' 資料已核對';
@@ -1741,6 +1747,7 @@ async function persistOrdersAndSync(change,original=recordMap.get(change.id),cre
         tx.set(firestoreDb.collection('mr_mahjong_audit').doc(id+'_v'+row.revision),
           {orderId:id,uid:row.updatedBy,actor:currentUser.name||row.updatedBy,revision:row.revision,at:row.updatedAt,changes:auditText});
       }
+      if(!creating&&currentUser.role==='tech'&&techRealKeys.length)await sendTechEditNotification(row,techRealKeys,auditText,tx);
       if(!creating&&original.id!==id)tx.delete(col.doc(original.id));
       return { __row: row, __auditText: auditText, __techRealKeys: techRealKeys };
     });
@@ -1754,11 +1761,6 @@ async function persistOrdersAndSync(change,original=recordMap.get(change.id),cre
     if(!isAdmin() && (savedRow.status!=='pending'||currentUser.techLevel==='sub'&&savedRow.dispatchedToTechId!==currentUser.id)){
       recordMap.delete(savedRow.id);refreshMemory();
     }else mergeOrdersIntoMemory([savedRow]);
-    if(!creating && currentUser?.role==='tech' && savedTechKeys.length){
-      sendTechEditNotification(savedRow,savedTechKeys,savedAuditText).catch(()=>{
-        if(currentSession(e))showAlertModal('訂單已存，通知未確認',savedRow.id+' · 請直接聯絡管理員確認，無須重複儲存訂單。');
-      });
-    }
     if(!creating&&!event&&gdriveUploadMode!=='off'&&validHook(gdriveWebhookUrl))Ops.dispatch(savedRow,'drive_only',true);
     syncLabel('已儲存');return true;
   }catch(err){
@@ -2024,8 +2026,9 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
       const badge = byId('notif-badge');
       const modalBadge = byId('notif-modal-unread');
       if (badge) {
-        badge.textContent = unread > 99 ? '99+' : String(unread);
-        badge.classList.toggle('hidden', unread === 0);
+        badge.textContent = unread > 99 ? '99+' : noticePage?.more?(unread?unread+'+':'…'):String(unread);
+        badge.title=noticePage?.more?'只計已載入的通知':'未讀通知';
+        badge.classList.toggle('hidden', unread === 0&&!noticePage?.more);
       }
       if (modalBadge) {
         modalBadge.textContent = unread + (noticePage?.more?' 則已載入未讀':' 則未讀');
@@ -2082,7 +2085,7 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
       }));
     }
 
-    async function sendTechEditNotification(order, changedKeys, auditText) {
+    async function sendTechEditNotification(order, changedKeys, auditText,tx=null) {
       if (!currentUser || currentUser.role !== 'tech' || !firestoreDb) return;
       const keys = Array.isArray(changedKeys) ? changedKeys : [];
       // 僅標記「當日安裝」為師傅個人列印標籤，不打擾管理員
@@ -2118,6 +2121,10 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
       }
       const col = firestoreDb.collection(NOTIF_COLLECTION);
       const e=epoch,batchId=col.doc().id;
+      if(tx){
+        channels.forEach((ch,k)=>tx.set(col.doc(batchId+'_'+k),{...baseDoc,targetChannel:ch}));
+        return;
+      }
       for(let i=0;i<2;i++){
         if(!currentSession(e))return;
         const batch=firestoreDb.batch();
@@ -2183,7 +2190,7 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
       const list = (notifFilterMode === 'unread' ? notificationsList.filter(isNotifUnread) : notificationsList).filter(Ops.filter);
       if (!list.length) {
         box.innerHTML = '<div class="py-10 text-center text-slate-400 font-bold text-sm">' +
-          (byId('opfind').value||byId('opday').value?'已載入的通知沒有符合結果':notifFilterMode === 'unread' ? '目前沒有未讀通知 👍' : '目前還沒有任何通知紀錄') + '</div>';
+          (byId('opfind').value||byId('opday').value?'已載入的通知沒有符合結果':notifFilterMode === 'unread' ? (noticePage?.more?'已載入的通知均已讀，仍可載入更早通知':'目前沒有未讀通知 👍') : '目前還沒有任何通知紀錄') + '</div>';
         return;
       }
       box.innerHTML = list.map(n => {
@@ -2222,7 +2229,7 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
     async function markAllNotificationsRead() {
       if (!currentUser || !firestoreDb) return;
       const initialPage=noticePage;
-      if(initialPage?.more&&!initialPage.error)await Ops.allNotices();
+      if(initialPage?.more&&!initialPage.error){if(!confirm('將載入較早通知並全部設為已讀，可能需要一點時間。繼續？'))return;await Ops.allNotices()}
       if(initialPage!==noticePage||!currentUser)return;
       if((initialPage?.more||initialPage?.error)&&!confirm('歷史尚未讀完，只標記已載入的通知？'))return;
       const unread = notificationsList.filter(isNotifUnread);
@@ -2255,7 +2262,7 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
       if (isAdmin()) {
         if (String(n.recordId || '').startsWith('R-')) {
           switchTab('orders');
-          if (typeof openOrderRepairs === 'function') openOrderRepairs(orderId);
+          if (typeof openOrderRepairs === 'function') await openOrderRepairs(orderId,n.recordId);
           return;
         }
         await jumpToAdminOrder(orderId);
@@ -2265,6 +2272,16 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
       if (String(n.recordId || '').startsWith('R-')) {
         switchTab('tech');
         openAjiePage('repair');
+        const sess=epoch, rid=String(n.recordId);
+        try{
+          const snap=await firestoreDb.collection(fieldCol).doc(rid).get(server);
+          if(!currentSession(sess)||ajiePage!=='repair')return;
+          if(!snap.exists||snap.data().sourceOrderId!==orderId)throw Error('changed');
+          const record=snapshotOrder(snap);
+          const area=byId('fv-found');
+          if(area)area.innerHTML='<b>通知指定維修單</b>'+(record.status==='pending'&&fieldGet(rid,true)?fieldLine(fieldGet(rid,true),true):'<p>'+fe([rid,record.customerName,record.completedDate||record.visitDate,record.issue].filter(Boolean).join(' · '))+'</p>');
+          area?.scrollIntoView({block:'center'});
+        }catch{if(currentSession(sess))showToast('目前不能開啟該筆維修，請核對派工或權限')}
         return;
       }
       const inPending = orders.find(o => o.id === orderId);

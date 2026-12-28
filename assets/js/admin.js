@@ -239,15 +239,18 @@ function renderRepairCard(o){
     '</div>'
   );
 }
-function openOrderRepairs(orderId){
+let repairQuerySeq=0;
+function openOrderRepairs(orderId,recordId=''){
   if(!isAdmin()||!orderId)return;
   const box=byId('repair-box'),btn=byId('repair-find-btn');
   if(box){box.open=true;box.scrollIntoView({behavior:'smooth',block:'center'});}
   if(byId('repair-key'))byId('repair-key').value=orderId;
-  if(btn)adminRepairs(btn,orderId);
+  if(btn)return adminRepairs(btn,orderId,recordId);
 }
-async function adminRepairs(button, exactOrderId=''){
-  if(!isAdmin()||!button||button.disabled)return;
+async function adminRepairs(button, exactOrderId='',recordId=''){
+  if(!isAdmin()||!button||(button.disabled&&!exactOrderId))return;
+  const seq=++repairQuerySeq;
+  const live=()=>seq===repairQuerySeq&&currentSession(e);
   const out=byId('repair-output'),e=epoch;
   const kw=(exactOrderId||byId('repair-key')?.value||'').trim().normalize('NFKC').toUpperCase();
   const isOrderIdQuery=Boolean(exactOrderId) || /^MR-\d{8}-\d{3,}$/.test(kw);
@@ -257,9 +260,14 @@ async function adminRepairs(button, exactOrderId=''){
     const col=firestoreDb.collection('mr_mahjong_field_repairs');
     const items=[];
     if(isOrderIdQuery){
-      const snap=await col.where('sourceOrderId','==',kw).limit(50).get(server);
-      if(!currentSession(e))return;
-      snap.docs.forEach(doc=>items.push({...doc.data(),id:doc.id}));
+      const q=col.where('sourceOrderId','==',kw);
+      let cursor;
+      do{
+        const page=await (cursor?q.startAfter(cursor):q).limit(100).get(server);
+        if(!live())return;
+        for(const doc of page.docs)items.push({...doc.data(),id:doc.id});
+        cursor=page.size===100?page.docs.at(-1):null;
+      }while(cursor);
     }else{
       const ym=byId('repair-month')?.value;
       if(!ym||!realDate(ym+'-01')){
@@ -270,7 +278,7 @@ async function adminRepairs(button, exactOrderId=''){
       let last;
       do{
         const snap=await (last?q.startAfter(last):q).limit(100).get(server);
-        if(!currentSession(e))return;
+        if(!live())return;
         for(const doc of snap.docs){
           const o={...doc.data(),id:doc.id};
           if(kw&&![o.customerName,o.phone,o.sourceOrderId,doc.id].some(x=>String(x||'').toUpperCase().includes(kw))&&!(/^[+0-9(]/.test(kw)&&dialTW(kw)&&dialTW(o.phone).includes(dialTW(kw))))continue;
@@ -279,13 +287,14 @@ async function adminRepairs(button, exactOrderId=''){
         last=snap.size===100?snap.docs.at(-1):null;
       }while(last);
     }
-    items.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+    if(!live())return;
+    items.sort((a,b)=>Number(b.id===recordId)-Number(a.id===recordId)||String(b.date||'').localeCompare(String(a.date||'')));
     out.innerHTML=items.length
       ? '<div class="text-[11px] font-black text-slate-500">共找到 ' + items.length + ' 筆維修紀錄' + (isOrderIdQuery ? '（跨全部月份查詢原單 ' + escapeHtml(kw) + '）' : '') + '</div>' + items.map(renderRepairCard).join('')
       : '<div class="text-xs font-bold text-slate-400 py-2">查無符合的保固維修紀錄</div>';
   }catch(err){
-    if(currentSession(e))out.innerHTML='<div class="text-xs font-bold text-rose-600 py-1">讀取失敗，請確認月份、連線與權限。</div>';
-  }finally{button.disabled=false}
+    if(live())out.innerHTML='<div class="text-xs font-bold text-rose-600 py-1">讀取失敗，請確認月份、連線與權限。</div>';
+  }finally{if(seq===repairQuerySeq)button.disabled=false}
 }
 
 function openChangePasswordModal(){

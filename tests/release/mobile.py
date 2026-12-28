@@ -5,7 +5,7 @@ with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=__import__("os").environ.get("CHROME_BIN"),args=['--no-sandbox'])
  for width,height in [(375,667),(740,320),(1366,768)]:
   p=b.new_page(viewport={'width':width,'height':height},has_touch=True)
-  p.on('pageerror',lambda e:print('ERROR',e))
+  errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
   p.route('**/*',lambda r:r.abort() if not r.request.url.startswith('file:') else r.continue_())
   p.goto(Path('index.html').resolve().as_uri())
   p.evaluate("""()=>{
@@ -75,6 +75,18 @@ with sync_playwright() as pw:
    if(new Set(notificationsList.map(x=>x.id)).size!==93)throw Error('merge');
    firestoreDb={collection:()=>({where:()=>({limit:()=>({get:async()=>{throw Error('offline')}})})})};
    if(await verifyPhone('0912345678')!==null)throw Error('fail closed');
+   byId('opfind').value='R-0001';
+   if(!Ops.filter({recordId:'R-0001'}))throw Error('repair id');
+   byId('opfind').value='';
+   if(!appointmentClash('14:00','16:00','15:00','')||appointmentClash('14:00','16:00','16:00',''))throw Error('appointment window');
+   if(fieldTime({dispatchedToTechId:'x',isSpecificTime:true,installTime:'16:00'})!=='16:00')throw Error('time fallback');
+   const pending=[];
+   firestoreDb={collection:()=>({where(){return this},limit(){return this},get:()=>new Promise(done=>pending.push(done))})};
+   const first=openOrderRepairs('MR-20261229-001'),second=openOrderRepairs('MR-20261229-002');
+   pending[1]({docs:[],size:0});await second;
+   const expected=byId('repair-output').textContent;
+   pending[0]({docs:[{id:'old',data:()=>({})}],size:1});await first;
+   if(!expected.includes('查無')||byId('repair-output').textContent!==expected)throw Error('stale repair response');
    const origOpenRepairs=openOrderRepairs,origSwitch=switchTab,origMark=markNotificationRead;
    let jumped='';
    try{
@@ -96,7 +108,7 @@ with sync_playwright() as pw:
    if(unassignedHeaders.length!==1)throw Error('duplicate unassigned calendar groups: '+unassignedHeaders.length);
    currentUser={role:'super_admin',id:'me',name:'Demo'};
    authorizedUsersDirectory=[{uid:'me',name:'Demo',role:'super_admin',disabled:false},{uid:'off1',name:'離職師傅',role:'tech',techKey:'ajie',techLevel:'sub',disabled:true}];
-   firestoreDb={collection:()=>({get:async()=>({docs:[{id:'j1',data:()=>({owner:'off1',orderId:'MR-20261228-101',revision:2,state:'queued',at:Date.now()})}]})})};
+   firestoreDb={collection:()=>({orderBy(){return this},limit(){return this},get:async()=>({docs:[{id:'j1',data:()=>({owner:'off1',orderId:'MR-20261228-101',revision:2,state:'queued',at:Date.now()})}]})})};
    await Ops.show('jobs');
    if(!byId('opbody').textContent.includes('原操作人已停權或移出'))throw Error('disabled owner job note');
   }""")
@@ -115,5 +127,6 @@ with sync_playwright() as pw:
   printed=gp.evaluate("()=>{let n=0;window.print=()=>{n++};document.querySelector('#print').click();return [n,document.querySelectorAll('details[open]').length]}")
   assert printed==[1,25], printed
   gp.close()
+  assert not errors,errors
   p.close()
 

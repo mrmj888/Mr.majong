@@ -62,7 +62,7 @@
       const accessories=[reconLighting(o),seat].filter(Boolean).join('/');
       const address=appendFloorSuffixToAddress(o.address,o.floorAddressSuffix);
       const crossZero=o.techKey==='ajie'&&!bossSelf(o)&&install===0&&detectRegionAndTech(o.address).techKey==='aqi';
-      const notes=[crossZero?'跨區裝機費 0 元':'',o.notes,o.kinmenNoWarranty?'金門不保固':''].filter(Boolean).join(' / ');
+      const notes=[o.dispatchedToTechId&&o.completedByTechId&&o.dispatchedToTechId!==o.completedByTechId?'代班完工，原派工：'+(o.dispatchedToTechName||'待核對'):'',crossZero?'跨區裝機費 0 元':'',o.notes,o.kinmenNoWarranty?'金門不保固':''].filter(Boolean).join(' / ');
       return {seq:index+1,date:o.completedDate,customer:o.customerName||'',phone:String(o.phone||''),
         address,gross,install,floor,chair,method,noncash,net:gross-install-floor-chair-noncash,
         tech:getCompletedInstallerName(o),accessories,notes};
@@ -113,7 +113,7 @@
 
     let reconciliationSession = null;
     async function exportTechReconciliationExcel(sourceMode) {
-      if(!Ops.can('export'))return showToast('未開放報表匯出');
+      if(!Ops.can('export')||(sourceMode==='admin'&&!Ops.can('reports')))return showToast('未開放報表匯出');
       const session = epoch;
       if (!currentUser || reconciliationSession === session) return;
       if (sourceMode === 'tech' ? currentUser.role !== 'tech' : !isAdmin()) return;
@@ -155,7 +155,7 @@
       if (sourceMode === 'admin') {
         periodMode = document.getElementById('settlement-period-select')?.value || 'ALL';
       } else if (sourceMode === 'tech') {
-        // 師傅端自動依今日日期判斷上半月（1～15號）或下半月（16號～月底），若無單則自動帶出當月全部完工單
+        // 師傅端自動依今日日期判斷上半月（1～15號）或下半月（16號～月底），當期無單不擴大期間
         periodMode = manual ? byId('aj-period').value : (Number(d) <= 15 ? 'H1' : 'H2');
       }
 
@@ -185,7 +185,7 @@
 
       const scope = sourceMode === 'tech' ? scopedOrders().where('status','==','completed') : scopedOrders();
       let exportPool;
-      let daily = false;
+
       try {
         exportPool = await getPages(monthQuery(scope, 'completedDate', targetMonth), session);
       } catch (err) {
@@ -193,7 +193,7 @@
         const code = String(err?.code || '').split('/').pop();
         if (sourceMode !== 'tech' || code !== 'failed-precondition') throw err;
         console.warn('對帳月份查詢未就緒，改按完工日讀取。', err);
-        daily = true;
+
         exportPool = [];
         for (const half of periodMode === 'ALL' ? ['H1','H2'] : [periodMode]) {
           const days = await readReconciliationDays(scope, targetMonth, half, session, busy);
@@ -202,16 +202,6 @@
       }
       if (!currentSession(session)) return;
       let targetOrders = exportPool.filter(o => matchMonthAndPeriod(o, periodMode));
-      if (sourceMode === 'tech' && !manual && targetOrders.length === 0) {
-        // 延用原本的空期規則，當期無完工單才讀另一個半月。
-        if (daily) {
-          const other = periodMode === 'H1' ? 'H2' : 'H1';
-          exportPool = await readReconciliationDays(scope, targetMonth, other, session, busy);
-          if (!currentSession(session)) return;
-        }
-        periodMode = 'ALL';
-        targetOrders = exportPool.filter(o => matchMonthAndPeriod(o, periodMode));
-      }
       const uncertain = targetOrders.find(o => {
         const region = detectRegionAndTech(o.address);
         return !bossSelf(o) && (region.unknown || region.isUnsupported);

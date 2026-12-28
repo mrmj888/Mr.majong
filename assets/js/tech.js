@@ -619,7 +619,12 @@ function fieldAssign(id,r,create=false){
  fb4(create?'建立維修單並派工':'確認派單',create?"fieldSubmit('repair')":"fieldSubmit('assign')",'gold'),{o,r,create});fieldAgenda()
 }
 const fieldDate=o=>o.dispatchedToTechId&&o.visitDate||o.isTodayInstall&&o.todayInstallDate||o.isSpecificTime&&o.installDate||'';
-const fieldTime=o=>o.dispatchedToTechId?(o.visitTime||''):(o.installTime||'');
+const fieldTime=o=>o.dispatchedToTechId?(o.visitTime||(o.isSpecificTime&&(!o.visitDate||o.visitDate===o.installDate)?o.installTime:'')||''):(o.isSpecificTime&&o.installTime||'');
+function appointmentClash(a,b,c,d){
+ const end=(x,y)=>y&&y>x?y:x;
+ if(!a||!c)return false;
+ return a===c||(a<c?c<end(a,b):a<end(c,d));
+}
 const fieldAll=()=>[...fieldJobs(),...visits].sort((a,b)=>(fieldDate(a)+fieldTime(a)).localeCompare(fieldDate(b)+fieldTime(b)));
 function fieldAgenda(){
  byId('fv-agenda').textContent='當天其他安排 · '+(fieldAll().filter(o=>o.id!==fieldDraft.o.id&&o.dispatchedToTechId===byId('fv-person').value&&fieldDate(o)===byId('fv-day').value).map(o=>[fieldTime(o),o.customerName].filter(Boolean).join(' ')).join('、')||'無')
@@ -678,8 +683,9 @@ async function fieldSubmit(action){
      assertInput(realDate(data.day)&&data.day>=todayISO(),'請選擇今天或以後的日期');
      assertInput(!r||data.time,'請選擇維修到場時間');
      if(!r&&o.isSpecificTime)assertInput((!o.installDate||o.installDate===data.day)&&(!o.installTime||o.installTime===data.time),'請依指定時間安排，改期請先修改原訂單。');
-     assertInput(!data.time||!fieldAll().some(x=>x.id!==o.id&&x.dispatchedToTechId===data.target&&fieldDate(x)===data.day&&fieldTime(x)===data.time),'同一師傅此時間已有派單。');
+     assertInput(!data.time||!fieldAll().some(x=>x.id!==o.id&&x.dispatchedToTechId===data.target&&fieldDate(x)===data.day&&appointmentClash(fieldTime(x),x.isSpecificTime?x.installEndTime:'',data.time,!r&&o.isSpecificTime?o.installEndTime:'')),'同一師傅此時間已有派單。');
    }
+   if((action==='assign'||action==='repair')&&(!data.time||fieldAll().some(x=>x.id!==o.id&&x.dispatchedToTechId===data.target&&fieldDate(x)===data.day&&!fieldTime(x)))&&!confirm('當日有未定時間的工作，請確認不會撞期再派工。'))return;
    fieldBusy=true;el.querySelectorAll('button,input,textarea,select').forEach(x=>x.disabled=true);
    byId('fv-error').textContent=action==='finish'?'正在上傳，請勿關閉頁面…':'正在儲存…';
    const result=await postWebhook(e,gdriveWebhookUrl,data);
@@ -699,7 +705,7 @@ async function fieldSubmit(action){
  }finally{if(currentSession(e))fieldBusy=false}
 }
 function fieldLine(o,r){
- return '<div class="row"><b>'+fe([fieldDate(o)||'日期待定',fieldTime(o)].filter(Boolean).join(' '))+' · '+(r?'維修':'裝機')+' · '+fe(o.customerName)+'</b><small>'+fe(o.id)+'　'+fe(o.phone)+'　'+fe(o.address)+'</small>'+
+ return '<div class="row"><b>'+fe([fieldDate(o)||'日期待定',fieldTime(o),o.dispatchedToTechId&&!o.visitTime&&fieldTime(o)?'（原約定，請確認）':!fieldTime(o)?'時間未定':''].filter(Boolean).join(' '))+' · '+(r?'維修':'裝機')+' · '+fe(o.customerName)+'</b><small>'+fe(o.id)+'　'+fe(o.phone)+'　'+fe(o.address)+'</small>'+
  (r?'<p>'+fe(o.issue)+'</p><small>原單 '+fe(o.sourceOrderId)+' · '+fieldWarranty(o)+'</small>':'<small>'+fe([o.isSpecificTime?'指定時間':'',...(o.timeSlots||[]),o.installEndTime?'至 '+o.installEndTime:'',getDynamicFolderInfo(o).folderType==='cross'?'跨月單':''].filter(Boolean).join(' · '))+'</small>')+
  fieldControls(o,r)+'</div>'
 }
@@ -709,7 +715,7 @@ function fieldCalendar(){
  const pre=fieldJobs().filter(o=>o.isSpecificTime||getDynamicFolderInfo(o).folderType==='cross').sort((a,b)=>String(a.installDate||a.date).localeCompare(b.installDate||b.date));
  const top='<div class="pair">'+fb4('月曆與時刻表','visitPlan=0;fieldCalendar()',!visitPlan?'active':'')+fb4('預定行程 · '+pre.length,'visitPlan=1;fieldCalendar()',visitPlan?'active':'')+'</div><small>'+fe(visitError)+'</small>';
  if(visitPlan){
-  const list=pre.filter(o=>visitPlan===1||(visitPlan===2?getDynamicFolderInfo(o).folderType==='cross':o.isSpecificTime));
+  const list=pre.filter(o=>!visitWho||o.dispatchedToTechId===visitWho).filter(o=>visitPlan===1||(visitPlan===2?getDynamicFolderInfo(o).folderType==='cross':o.isSpecificTime));
   el.innerHTML=top+'<div class="panel"><div class="bar">'+['全部','跨月單','指定時間'].map((t,i)=>fb4(t,'visitPlan='+(i+1)+';fieldCalendar()',visitPlan===i+1?'active':'')).join('')+'</div>'+(list.map(o=>fieldLine(o,false)).join('')||'沒有待安排訂單')+'</div>';return
  }
  const a=all.filter(o=>!visitWho||o.dispatchedToTechId===visitWho);

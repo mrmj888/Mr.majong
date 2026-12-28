@@ -2241,6 +2241,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         showAlertModal('請使用拍照完成安裝', '待安裝訂單必須點卡片上的「拍照完成安裝」上傳現場照片才會結案，不能在修改視窗直接改成已完工。');
         return;
       }
+      if(!isAdmin()&&editDraft.techKey!==adminOriginal.techKey)return showAlertModal('需門市確認跨線改單','地址或商品需要更換負責路線，請由門市確認後重新派工。');
+      if(!isAdmin()&&adminOriginal.status==='completed'&&newStatus!==adminOriginal.status)return showAlertModal('已完工訂單','可更正訂單內容。如需重開或取消，請聯繫門市。');
+      if(!isAdmin()&&newStatus!==adminOriginal.status&&!(newStatus==='cancelled'&&adminOriginal.status==='pending'&&Ops.can('cancel')))return showAlertModal('無法變更狀態','派工與完工請用工作卡片，其他狀態變更請由門市處理。');
+      const oldAssignment=adminOriginal.dispatchedToTechId;
       if(newStatus==='pending'&&adminOriginal.dispatchedToTechId&&editDraft.techKey===adminOriginal.techKey){
         const timeChanged=!!editDraft.isSpecificTime!==!!adminOriginal.isSpecificTime||editDraft.isSpecificTime&&(['installDate','installTime','installEndTime'].some(k=>(editDraft[k]||'')!==(adminOriginal[k]||''))||sortedJSON(editDraft.timeSlots||[])!==sortedJSON(adminOriginal.timeSlots||[]));
         const subChanged=(editDraft.subRegion||'')!==(adminOriginal.subRegion||'');
@@ -2280,6 +2284,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       queueDelivery(editDraft, isAdmin() ? 'admin_edited_order' : 'tech_edited_order');
 
       closeModal('edit-order-modal');
+      if(oldAssignment&&!editDraft.dispatchedToTechId&&editDraft.status==='pending'){showAlertModal('需重新派工',newId+' 已解除原派工，請通知原師傅，並由新路線主師傅在未派工清單安排。');return}
       showToast('✅ 已更新訂單 ' + newId + ' 的完整資料' + (isAdmin() ? '與規格！' : '，請核對通知狀態'));
     }
 

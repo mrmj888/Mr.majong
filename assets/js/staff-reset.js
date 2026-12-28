@@ -64,6 +64,10 @@ async function openStaffReset(uid,deleting=false){
     err.textContent='驗證身分中…';
     let sent=false;
     try{
+      if(deleting&&account.role==='tech'){
+        try{await checkAssignments(uid)}catch{err.textContent='請先完成未結案派工核對。';return}
+        if(!allowed())return;
+      }
       const credential=window.firebase.auth.EmailAuthProvider.credential(actor.email,f.verify.value);
       for(const field of form.querySelectorAll('[type=password]'))field.value='';
       await actor.reauthenticateWithCredential(credential);

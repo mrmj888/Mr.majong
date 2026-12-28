@@ -16,7 +16,7 @@ const Ops=(()=>{
    d.querySelector('button').onclick=()=>d.close();d.onclose=()=>d.remove();document.body.append(d);d.showModal();return d;
  };
  function reset(){
-   viewToken++;tasks=[];draftList=[];slot=known="";gen++;clearTimeout(saveTimer);dirty=false;pendingDraft=null;scan=[];locks={};active='';ready=false;loading=false;loginCursor=null;
+   viewToken++;tasks=[];jobCursor=null;draftList=[];slot=known="";gen++;clearTimeout(saveTimer);dirty=false;pendingDraft=null;scan=[];locks={};active='';ready=false;loading=false;loginCursor=null;
    for(const d of document.querySelectorAll('dialog.opdialog'))d.close();
    for(const id of ['opbody','opnav','draftbar','accounts-table-tbody'])byId(id)?.replaceChildren();
  }
@@ -52,6 +52,12 @@ const Ops=(()=>{
  }
  async function guard(tx,before,after){
    const snap=await tx.get(col('ops').doc('locks')),map=snap.data()||{};
+   if(before&&sortedJSON(before.advanceLedger||[])!==sortedJSON(after.advanceLedger||[])){
+     const entries=after.advanceLedger||[],previous=advanceEntries(before);
+     assertInput(entries.length===previous.length+1&&sortedJSON(entries.slice(0,-1))===sortedJSON(previous),'代墊明細已變更，請重新載入');
+     const day=entries.at(-1)?.day;
+     assertInput(day===todayISO()&&!locked({date:day},map),'本次代墊所屬月份已鎖定，或日期已變更。請核對月結後再處理。');
+   }
    assertInput(!locked(before,map)&&!locked(after,map),'此單涉及已鎖定月份，請先核對月結。');
  }
  async function month(){
@@ -70,7 +76,7 @@ const Ops=(()=>{
      showToast('月結狀態已更新');
    }catch(err){showFailure(err)}
  }
- let progress={};
+ let progress={},writing=0;
  let slot='',known='',draftList=[],chain=Promise.resolve();
  const draftRef=()=>col('drafts').doc(currentUser.id);
  const cacheKey=()=> 'mr.pending.'+currentUser.id;
@@ -104,7 +110,7 @@ const Ops=(()=>{
  async function listDrafts(){
    const e=epoch;
    try{
-     if(dirty)save();await chain;
+     if(dirty)save();await chain;if(!currentSession(e)||dirty)return showToast('目前草稿尚未存妥，請保留此頁並稍後再試');
      const snap=await draftRef().get(server);
      if(!currentSession(e))return;
      draftList=Object.entries(unpack(snap.data())).sort((a,b)=>b[1].at-a[1].at);
@@ -120,11 +126,11 @@ const Ops=(()=>{
      try{await removeSlot(key,x.rev||'',e);if(currentSession(e)){if(slot===key)fresh();bar('已刪除指定草稿')}}catch{showToast('內容已更新或網路中斷，請重新核對')}
      return;
    }
-   clearTimeout(saveTimer);gen++;progress={};dirty=false;slot=key;known=x.rev||'';pendingDraft=x;restore();
+   if(dirty)return showToast('請等目前草稿儲存後再切換');clearTimeout(saveTimer);gen++;progress={};dirty=false;slot=key;known=x.rev||'';pendingDraft=x;restore();
  }
- function newDraft(){
+ async function newDraft(){
    if(!confirm('目前已儲存的草稿會保留。另開新單？'))return;
-   if(dirty)save();gen++;fresh();resetOrderForm();bar('新草稿 · 請填寫資料');
+   const e=epoch;if(dirty)save();if(writing)await chain;if(!currentSession(e)||dirty)return showToast('尚未存妥，請先核對草稿');gen++;fresh();resetOrderForm();bar('新草稿 · 請填寫資料');
  }
  function values(){
    const fields={};
@@ -145,7 +151,7 @@ const Ops=(()=>{
    const data=capture();if(!data)return;
    if(!slot)fresh();
    const token=gen,e=epoch,ref=draftRef(),id=slot,base=known,version=progress;
-   dirty=false;bar('草稿儲存中…');
+   dirty=false;writing++;bar('草稿儲存中…');
    chain=chain.then(async()=>{
      if(!currentSession(e))return;
      const current=version.id||id,expected=version.rev||base;
@@ -158,7 +164,7 @@ const Ops=(()=>{
      try{if(JSON.parse(sessionStorage.getItem(cacheKey()))?.rev===data.rev)sessionStorage.removeItem(cacheKey())}catch{}
      version.id=saved;version.rev=data.rev;
      if(token===gen){slot=saved;known=data.rev;if(!dirty)bar(saved!==current?'其他裝置已修改，另存副本':'草稿已儲存 · '+time(data.at))}
-   }).catch(()=>{if(token===gen){dirty=true;bar('草稿未上傳，請保留分頁並檢查網路')}});
+   }).catch(()=>{if(token===gen){dirty=true;bar('草稿未上傳，請保留分頁並檢查網路')}}).finally(()=>{writing--});
  }
  function restore(){
    if(!pendingDraft||!isAdmin()||!can('create')||(dirty&&!confirm('用草稿取代目前填單內容？')))return;
@@ -169,7 +175,7 @@ const Ops=(()=>{
    }
    orderDraft=clone(draft);shippingOverride=shipping;pendingDraft=null;
    handleSpecificTimeToggle();handleFloorFeeChange(byId('sel-floor-fee').value);handleAddressInput();renderOrderFormControls();
-   if(Number(fields['in-discount-amount']))byId('discount-input-panel').classList.remove('hidden');
+   byId('discount-input-panel').classList.toggle('hidden',!Number(fields['in-discount-amount']));
    bar('已恢復，請核對日期、售價與運費');dirty=false;
  }
  async function removeSlot(id,rev,e){
@@ -403,10 +409,12 @@ const Ops=(()=>{
    };
    deliveryChain=deliveryChain.then(task,task);return deliveryChain;
  }
- let tasks=[];
- async function getTasks(){
+ let tasks=[],jobCursor=null;
+ async function getTasks(page=false){
    const c=col('backups');
-   return (isAdmin()?c:c.where('owner','==',currentUser.id)).get(server);
+   if(!isAdmin())return c.where('owner','==',currentUser.id).get(server);
+   const q=c.orderBy('at','desc');
+   return (page&&jobCursor?q.startAfter(jobCursor):q).limit(50).get(server);
  }
  async function classify(d,state,message){
    await firestoreDb.runTransaction(async tx=>{
@@ -492,9 +500,9 @@ const Ops=(()=>{
      }
    }catch(err){showFailure(err)}finally{if(currentSession(e)&&active==='jobs')show('jobs')}
  }
- async function show(key='health'){
+ async function show(key='health',append=false){
    if(!isAdmin()||!rail.includes(key)||(!root()&&['months','access'].includes(key)))return;
-   const t=++viewToken,e=epoch;active=key;scan=[];tasks=[];
+   const t=++viewToken,e=epoch;active=key;scan=[];if(!append){tasks=[];jobCursor=null}
    byId('opnav').innerHTML=rail.map((v,i)=>!root()&&['months','access'].includes(v)?'':btn(titles[i],"show('"+v+"')",key===v?'primary':'')).join('');
    const out=opbody(),current=()=>t===viewToken&&currentSession(e);
    out.innerHTML=msg('讀取中…');
@@ -507,20 +515,21 @@ const Ops=(()=>{
      if(key==='issues'){
        out.innerHTML='<h3>訂單異常與舊電話整理</h3>'+msg('依建單月份檢查逾期、未派工、缺件、金額、聯絡資料與缺少日期等項目。')+'<input id="opscan" type="month" value="'+todayISO().slice(0,7)+'" onchange="Ops.clearScan()">'+btn('開始核對','checkOrders()','primary')+'<div id="oprows"></div>';
      }
-     if(key==='updates')out.innerHTML='<h3>網站版本</h3>'+row('2026.12.28 · 05','修補維修通知跳轉、月曆未派工合併、同路線跨區派工檢核、停權人員備份待辦標示與全角色操作指南。')+row('2026.12.28 · 04','跨區零元顯示、補寄逐筆核銷、派工檢查、通知分頁與維修月份')+row('2026.12.28 · 03','備份回執、異常回報、多份草稿、派工月結與通知歷史改進。')+row('2026.12.28 · 02','新增營運中心、個人草稿、人員權限、月結、異常核對、通知搜尋、雲端重傳與逐筆異動紀錄。')+row('2026.12.28 · 01','通知滑動修正、名冊同步、建帳回復與重複電話檢查。')+row('2026.12.27','員工密碼管理與最高權限驗證。');
+     if(key==='updates')out.innerHTML='<h3>網站版本</h3>'+row('2026.12.29 · 06','維修查詢、區間排程、當期對帳、分月代墊檢查、通知隨訂單儲存及備份分頁')+row('2026.12.28 · 05','修補維修通知跳轉、月曆未派工合併、同路線跨區派工檢核、停權人員備份待辦標示與全角色操作指南。')+row('2026.12.28 · 04','跨區零元顯示、補寄逐筆核銷、派工檢查、通知分頁與維修月份')+row('2026.12.28 · 03','備份回執、異常回報、多份草稿、派工月結與通知歷史改進。')+row('2026.12.28 · 02','新增營運中心、個人草稿、人員權限、月結、異常核對、通知搜尋、雲端重傳與逐筆異動紀錄。')+row('2026.12.28 · 01','通知滑動修正、名冊同步、建帳回復與重複電話檢查。')+row('2026.12.27','員工密碼管理與最高權限驗證。');
      if(key==='jobs'){
-       const snap=await getTasks();if(!current())return;
-       tasks=[...snap.docs].sort((a,b)=>b.data().at-a.data().at);
-       out.innerHTML='<h3>雲端備份待辦 · '+tasks.length+'</h3>'+msg('關閉網頁後待辦保留。原操作人下次登入會接續未開始的傳輸。結果不明或版本不同請先核對，避免重複上傳。')+btn('重新整理',"show('jobs')")+tasks.map((d,i)=>{
+       const snap=await getTasks(append);if(!current())return;
+       jobCursor=snap.docs.at(-1);
+       tasks=Array.from(new Map([...tasks,...snap.docs].map(d=>[d.id,d])).values());
+       out.innerHTML='<h3>雲端備份待辦 · 已載入 '+tasks.length+'</h3>'+msg('關閉網頁後待辦保留。原操作人下次登入會接續未開始的傳輸。結果不明或版本不同請先核對，避免重複上傳。')+btn('重新整理',"show('jobs')")+tasks.map((d,i)=>{
          const a=d.data(),busy=a.state==='running'&&Date.now()-a.at<180000;
          const ownerDoc=authorizedUsersDirectory.find(u=>u.uid===a.owner);
          const ownerNote=a.owner&&a.owner!==currentUser.id&&((ownerDoc&&ownerDoc.disabled)||(root()&&authorizedUsersDirectory.length&&!ownerDoc))?'原操作人已停權或移出（需管理員接手核對） · ':'';
          return row(a.orderId+' · v'+a.revision,time(a.at)+' · '+ownerNote+(a.message?a.message+' · ':'')+(busy?'傳輸中':a.state==='queued'?'等待傳送':'結果待核對'),busy?'':(String(a.message||'').startsWith('Drive 已存')?'':btn('補傳最新版','retry('+i+')'))+btn('已核對','retry('+i+',true)'));
-       }).join('');
+       }).join('')+(snap.docs.length===50?btn('載入較早待辦',"show('jobs',true)"):'');
      }
      if(key==='health'){
        const probe=async path=>{try{const r=await fetch(endpoint+path,{credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(7000)});return r.ok&&(await r.json()).code===(path==='deleteStaffAccount'?'staff-delete-ready':'staff-reset-ready')?'可連線':'未啟用'}catch{return '無法確認'}};
-       const [reset,del,db,jobs]=await Promise.all([probe('resetStaffPassword'),probe('deleteStaffAccount'),metaRef().get(server).then(()=>true,()=>false),getTasks().then(x=>x.size,()=>null)]);
+       const [reset,del,db,jobs]=await Promise.all([probe('resetStaffPassword'),probe('deleteStaffAccount'),metaRef().get(server).then(()=>true,()=>false),getTasks().then(x=>x.size===50?'至少 50 筆':x.size,()=>null)]);
        if(!current())return;
        let health=null;
        if(validHook(gdriveWebhookUrl))try{health=await postWebhook(e,gdriveWebhookUrl,{event:'ops_health'})}catch{}
@@ -538,7 +547,7 @@ const Ops=(()=>{
  }
  function filter(n){
    const q=byId('opfind').value.trim().toLowerCase(),day=byId('opday').value;
-   return (!q||[n.title,n.body,n.orderId,n.actorName].join(' ').toLowerCase().includes(q))&&(!day||new Date(Number(n.createdAt)+28800000).toJSON()?.slice(0,10)===day);
+   return (!q||[n.title,n.body,n.orderId,n.recordId,n.actorName].join(' ').toLowerCase().includes(q))&&(!day||new Date(Number(n.createdAt)+28800000).toJSON()?.slice(0,10)===day);
  }
  let allRead=false;
  async function allNotices(){
@@ -555,7 +564,7 @@ const Ops=(()=>{
  }
  function searchNotices(){
    renderNotifList();
-   if(noticePage?.more)allNotices();
+   if(noticePage?.more)byId('opall').textContent='繼續讀取歷史（每次 50 則）';
  }
  return {retry,listDrafts,pick,newDraft,searchNotices,techJobs,can,start,reset,month,show,go,checkOrders,fixPhones,clearScan,issueRender,staff,resolveCase,moreLogin,ticket,locked,guard,save,restore,discard,warn,strength,reason,dispatch,enqueue,details,filter,allNotices};
 })();
