@@ -45,7 +45,7 @@
       }
     }
     function advanceEntries(o){
-      if(Array.isArray(o.advanceLedger))return o.advanceLedger;
+      if(Array.isArray(o.advanceLedger))return o.advanceLedger.map(entry=>({...entry}));
       if(!o.missingResolvedInfo&&!o.missingAdvanceAmount)return [];
       return [{day:o.missingResolvedDate||o.completedDate||o.date||'',handler:o.missingResolvedBy||'',items:o.missingResolvedInfo||'舊單代墊',amount:Number(o.missingAdvanceAmount||0)}];
     }

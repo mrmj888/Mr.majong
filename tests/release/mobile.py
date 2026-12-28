@@ -29,6 +29,25 @@ with sync_playwright() as pw:
   assert p.evaluate("byId('notif-list').scrollTop===0")
   p.evaluate("closeModal('notif-modal')")
   assert p.evaluate('scrollY===900')
+  p.evaluate("""async()=>{
+    const id='sample-multiple',saved=persistOrdersAndSync,refresh=refreshAllViews;
+    const input=document.createElement('input');input.id='adv-pay-'+id;input.type='number';document.body.append(input);
+    try {
+      refreshAllViews=()=>{};
+      persistOrdersAndSync=async row=>{
+        const before=recordMap.get(id);
+        if((before.advanceLedger||[]).length!==row.advanceLedger.length-1)throw Error('source modified before commit');
+        recordMap.set(id,row);return true;
+      };
+      recordMap.set(id,{id,missingAccessories:['配件一']});
+      input.value=300;await resolveMissingAccessories(id);
+      const first=recordMap.get(id);
+      recordMap.set(id,{...first,missingAccessories:['配件二']});
+      input.value=500;await resolveMissingAccessories(id);
+      const last=recordMap.get(id);
+      if(first.advanceLedger.length!==1||last.advanceLedger.length!==2||last.missingAdvanceAmount!==800)throw Error('two advances');
+    } finally {input.remove();recordMap.delete(id);persistOrdersAndSync=saved;refreshAllViews=refresh}
+  }""")
   p.evaluate("""()=>{
     const base={techKey:'ajie',payment:'現金',completedDate:'2026-12-14',total:15000,addons:[],chairModel:'無',model:'升降茶几'};
     const rows=['台中市北屯區','宜蘭縣宜蘭市','苗栗縣苗栗市','雲林縣斗六市','南投縣南投市','彰化縣彰化市'].map(address=>({...base,address}));
