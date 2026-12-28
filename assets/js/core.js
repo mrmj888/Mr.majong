@@ -2255,10 +2255,7 @@ const defaultSettings=clone({customerShippingRates,cardSurcharge,installmentSurc
       if (isAdmin()) {
         if (String(n.recordId || '').startsWith('R-')) {
           switchTab('orders');
-          const box = byId('repair-box');
-          if (box) box.open = true;
-          if (byId('repair-key')) byId('repair-key').value = orderId;
-          if (typeof adminSearchRepairs === 'function') adminSearchRepairs();
+          if (typeof openOrderRepairs === 'function') openOrderRepairs(orderId);
           return;
         }
         await jumpToAdminOrder(orderId);

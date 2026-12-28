@@ -2241,11 +2241,15 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         showAlertModal('請使用拍照完成安裝', '待安裝訂單必須點卡片上的「拍照完成安裝」上傳現場照片才會結案，不能在修改視窗直接改成已完工。');
         return;
       }
-      if(newStatus==='pending'&&adminOriginal.dispatchedToTechId&&editDraft.techKey===adminOriginal.techKey&&
-          (!!editDraft.isSpecificTime!==!!adminOriginal.isSpecificTime||editDraft.isSpecificTime&&(['installDate','installTime','installEndTime'].some(k=>(editDraft[k]||'')!==(adminOriginal[k]||''))||sortedJSON(editDraft.timeSlots||[])!==sortedJSON(adminOriginal.timeSlots||[])))){
-        if(!isAdmin())return showAlertModal('需要重新派工','請主師傅先收回派工，再修改指定時間，避免月曆仍顯示原時段。');
-        if(!confirm('指定時段已變更，儲存後將解除原派工。請通知原師傅並重新派工。'))return;
-        Object.assign(editDraft,{dispatchedToTechId:'',dispatchedToTechName:'',dispatchedByTechName:'',dispatchedDate:'',visitDate:'',visitTime:'',visitSlot:'',isTodayInstall:false,todayInstallDate:''});
+      if(newStatus==='pending'&&adminOriginal.dispatchedToTechId&&editDraft.techKey===adminOriginal.techKey){
+        const timeChanged=!!editDraft.isSpecificTime!==!!adminOriginal.isSpecificTime||editDraft.isSpecificTime&&(['installDate','installTime','installEndTime'].some(k=>(editDraft[k]||'')!==(adminOriginal[k]||''))||sortedJSON(editDraft.timeSlots||[])!==sortedJSON(adminOriginal.timeSlots||[]));
+        const subChanged=(editDraft.subRegion||'')!==(adminOriginal.subRegion||'');
+        if(timeChanged||subChanged){
+          const why=timeChanged&&subChanged?'指定時段與分區':subChanged?'配送分區':'指定時段';
+          if(!isAdmin())return showAlertModal('需要重新派工','請主師傅先收回派工，再修改'+why+'，避免原排程與現場不符。');
+          if(!confirm(why+'已變更，儲存後將解除原派工。請通知原師傅並重新派工。'))return;
+          Object.assign(editDraft,{dispatchedToTechId:'',dispatchedToTechName:'',dispatchedByTechName:'',dispatchedDate:'',visitDate:'',visitTime:'',visitSlot:'',isTodayInstall:false,todayInstallDate:''});
+        }
       }
       if(editDraft.techKey!==adminOriginal.techKey)Object.assign(editDraft,{dispatchedToTechId:'',dispatchedToTechName:'',dispatchedByTechName:'',dispatchedDate:'',visitDate:'',visitTime:'',visitSlot:'',isTodayInstall:false,todayInstallDate:''});
       transitionOrder(editDraft,newStatus);

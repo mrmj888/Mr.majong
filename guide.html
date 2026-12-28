@@ -1,47 +1,262 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>麻將先生｜ERP 操作指南</title>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>麻將先生｜ERP 全角色操作指南</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:840px;background:#f3f6fa;color:#182f48;font:17px/1.75 system-ui,"PingFang TC",sans-serif;padding:16px}header{background:#0f2b5b;color:white;padding:24px;border-radius:20px}header b,header a{color:#ffd54b}h1{font-size:29px;margin:6px 0}h2{font-size:21px;margin:24px 0 8px}nav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}nav a,button{color:#123565;background:white;padding:6px 12px;text-decoration:none;border:1px solid #cad7e4;border-radius:12px;font:inherit;cursor:pointer}input{padding:13px;width:100%;font:inherit;border:1px solid #9ab0cc;border-radius:12px}details{margin-bottom:8px;background:white;border:1px solid #dce3ea;padding:12px 16px;border-radius:14px;break-inside:avoid}summary{font-weight:700;cursor:pointer;color:#123565}p{margin:10px 0}strong{color:#955113}footer{padding:20px 0}a{color:#174a84}small{color:#506582} @media print{body{background:white;font-size:11pt}nav,input,button,footer,header a{display:none}header{color:#123565;padding:0}header b{color:#123565}details{padding:6px}h2{break-after:avoid}}
-</style><header id="top"><b>MR. 麻將　／　工作手冊　04</b><h1>ERP 操作指南</h1>選擇工作，點開步驟。看不到按鈕時先確認角色、所屬路線及功能權限。<p><a href="./">開啟麻將先生 ERP ↗</a></p></header>
-<nav><a href="#login">帳號</a><a href="#order">門市</a><a href="#work">師傅</a><a href="#report">對帳</a><a href="#manage">管理</a><a href="#help">排錯</a></nav>
-<input id="q" type="search" aria-label="搜尋操作指南" placeholder="搜尋，例如 代墊、派工、修改密碼">
-<p><button id="expand">展開全部</button> <button id="shut">收合</button> <button id="print">列印／存 PDF</button></p><p id="empty" hidden>找不到符合的步驟，請換個關鍵字。</p>
+*{box-sizing:border-box}
+body{margin:auto;max-width:880px;background:#f3f6fa;color:#182f48;font:16.5px/1.75 system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;padding:16px}
+header{background:#0f2b5b;color:#fff;padding:24px;border-radius:20px}
+header b,header a{color:#ffd54b}
+h1{font-size:28px;margin:6px 0}
+h2{font-size:20px;margin:24px 0 10px;color:#0f2b5b;border-left:4px solid #ffc800;padding-left:10px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+nav a,button{color:#123565;background:#fff;padding:6px 12px;text-decoration:none;border:1px solid #cad7e4;border-radius:12px;font:inherit;font-weight:700;cursor:pointer}
+button:hover,nav a:hover{background:#eef4fb}
+input{padding:12px 14px;width:100%;font:inherit;border:1px solid #9ab0cc;border-radius:12px;background:#fff}
+details{margin-bottom:9px;background:#fff;border:1px solid #dce3ea;padding:12px 16px;border-radius:14px;break-inside:avoid}
+summary{font-weight:700;cursor:pointer;color:#123565}
+p{margin:9px 0}
+ul{margin:6px 0 10px 20px;padding:0}
+li{margin:4px 0}
+strong{color:#955113}
+.table-wrap{overflow-x:auto;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;background:#fff}
+th,td{border:1px solid #cbd5e1;padding:7px 9px;text-align:left;vertical-align:top}
+th{background:#0f2b5b;color:#fff;font-weight:700}
+tr:nth-child(even) td{background:#f8fafc}
+.badge{display:inline-block;padding:1px 7px;border-radius:999px;font-size:12px;font-weight:700;background:#fef3c7;color:#92400e;margin-right:4px}
+footer{padding:20px 0}
+a{color:#174a84}
+small{color:#506582}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff;font-size:10.5pt;line-height:1.55;max-width:none;padding:0}
+  nav,input,button,footer,header a{display:none}
+  header{background:#fff;color:#0f2b5b;padding:0 0 10px;border-bottom:2px solid #0f2b5b;border-radius:0}
+  header b{color:#0f2b5b}
+  details{padding:8px 10px;border-color:#cbd5e1;margin-bottom:6px}
+  h2{break-after:avoid;margin-top:16px}
+  table{font-size:9.5pt}
+  th{background:#e2e8f0!important;color:#0f2b5b!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+<header id="top">
+  <b>MR. 麻將　／　全角色工作手冊　05（2026.12.28）</b>
+  <h1>ERP 操作指南（25 主題完整版）</h1>
+  <p style="margin:4px 0">適用角色：最高權限、門市管理員、主師傅（阿杰／阿齊／老闆）、小師傅。看不到按鈕時請先確認角色、路線與功能權限。</p>
+  <p style="margin:8px 0 0"><a href="./">開啟麻將先生 ERP ↗</a></p>
+</header>
+
+<nav>
+  <a href="#login">01 帳號與角色</a>
+  <a href="#order">02 門市建單</a>
+  <a href="#work">03 師傅派工</a>
+  <a href="#report">04 對帳結算</a>
+  <a href="#manage">05 管理與備份</a>
+  <a href="#help">06 排錯與回復</a>
+</nav>
+
+<input id="q" type="search" aria-label="搜尋操作指南" placeholder="搜尋 25 主題，例如：代墊、派工、小師傅、跨區、月結、修改密碼、備份">
+<p><button id="expand" type="button">展開全部</button> <button id="shut" type="button">收合</button> <button id="print" type="button">列印／存 PDF</button></p>
+<p id="empty" hidden>找不到符合的步驟，請換個關鍵字。</p>
+
 <main>
-<section id="login"><h2>01　登入與通知</h2>
-<details open><summary>我可以操作哪些功能？</summary><p>最高權限負責人員、權限和月結。門市管理員依授權建單、改單、查詢、報表及設定。主師傅管理本路線、派工與完工。小師傅處理派給自己的待安裝及已完工單，不能自行把別人的單移到自己名下。</p><p>不同路線的工作台會不同。派工人、被派工人和實際完工人是不同欄位。代理完工前先和主師傅確認。</p></details>
-<details><summary>登入、修改密碼、忘記密碼與登出</summary><p>在登入頁輸入帳號、密碼，按「安全登入系統」。公用裝置先取消「記住此裝置」，用完登出。</p><p>知道原密碼時按登入頁「修改密碼」，填帳號、舊密碼及兩次新密碼，按「確認修改密碼」。至少 6 碼，可用純數字，建議用更長且不重複的密碼。忘記密碼請找最高管理員重設，勿傳送原密碼。最高權限帳號不適用一般員工重設流程。</p></details>
-<details><summary>公告、通知、未讀與找舊訊息</summary><p>登入查看置頂公告。點鈴鐺，切換全部或未讀，在白色清單內上下滑動。點訂單通知前往對應訂單，維修通知可前往維修區。</p><p>先載入最近 50 則。找更早的訊息按「載入更早通知」，或展開「搜尋通知與統計」輸入單號、姓名、關鍵字或選日期。按「全部設為已讀」會先嘗試讀完歷史，若詢問只標記載入部分，早期通知可能仍未讀。</p></details></section>
+<section id="login"><h2>01　登入、角色權限與通知</h2>
+<details open><summary>1. 四大角色權限對照表與操作邊界</summary>
+<p>系統將帳號分為四種角色，並可針對門市管理員與師傅微調細項功能開關（建單、修改訂單、取消及改單號、商品與系統設定、修改紀錄、報表頁面、報表匯出）。<strong>不提供實體庫存 ERP</strong>，隨車顏色與椅子狀態僅作填單參考。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>角色</th><th>可見範圍</th><th>主要操作能力</th><th>明確限制</th></tr></thead>
+<tbody>
+<tr><td><strong>最高權限</strong><br><small>super_admin</small></td><td>全店全部訂單、人員、登入紀錄、修改紀錄、備份待辦</td><td>建帳、編輯／停權／復權、重設員工密碼、移出權限／永久刪除、月結鎖定與解鎖、所有門市與設定權限</td><td>不可對自己停權、改權限、重設密碼或刪除；月結解鎖前須先核對舊帳</td></tr>
+<tr><td><strong>門市管理員</strong><br><small>admin</small></td><td>全店訂單、報表、維修查詢、營運中心（不含月結與帳號異常）</td><td>依授權執行建單、草稿、查詢、改單、缺件補寄核銷、取消／封存、報表匯出、商品與運費設定、雲端補傳</td><td>不可管理人員與權限、不可操作月結鎖定／解鎖、不可查看登入異常核對</td></tr>
+<tr><td><strong>主師傅</strong><br><small>tech / master</small></td><td>本路線（阿杰／阿齊／老闆）待安裝、完工、維修單；阿杰主師傅另可查本路線取消單</td><td>派工給本路線小師傅或本人、調整排程／收回、拍照完成安裝與維修、修改本路線訂單、維護本路線隨車牌色／椅子、阿杰另具對帳與統計頁</td><td>不可跨路線看單、不可把待安裝直接用編輯視窗改已完工、不可開放搶單</td></tr>
+<tr><td><strong>小師傅</strong><br><small>tech / sub</small></td><td>僅限本人被派工（<code>dispatchedToTechId</code>）的待安裝、已完工訂單與本人維修單</td><td>查看本人排程、修改本人派單（含姓名、電話、地址、付款方式與商品規格）、登記缺件、拍照完成安裝／維修、退回派單、匯出本人對帳表、查個人備份待辦</td><td>不可搶單或自行改派給自己、不可修改隨車庫存、不可直接跳過拍照結案</td></tr>
+</tbody>
+</table></div>
+<p><strong>重要口徑</strong>：開單人（<code>storeSigner</code>）、派工人（<code>dispatchedByTechName</code>）、被派工人（<code>dispatchedToTechId</code>）與實際完工人（<code>completedByTechId</code>）為各自獨立欄位；代理完工前請先向主師傅確認收回或改派。</p>
+</details>
+
+<details><summary>2. 登入、修改密碼、忘記密碼與登出</summary>
+<p>在登入頁輸入內部帳號與密碼後按「安全登入系統」。共用電腦或平板請取消勾選「記住此裝置」，作業結束務必按右上角登出。</p>
+<p><strong>自行改密碼</strong>：知道原密碼時點登入頁「修改密碼」，填入帳號、目前密碼與兩次新密碼。密碼規定<strong>至少 6 碼，允許純數字</strong>（最高管理員仍強烈建議 12 碼以上英數混合且不與他站重複）。</p>
+<p><strong>忘記密碼</strong>：請洽最高管理員至「設定 → 人員與權限」重設，切勿在群組或聊天傳送原密碼。最高權限帳號不走一般員工重設流程。</p>
+</details>
+
+<details><summary>3. 置頂公告、站內通知、未讀篩選與歷史搜尋</summary>
+<p>登入後先查看上方黃色置頂公告。點擊右上角 🔔 通知鈴鐺可切換「全部通知／僅未讀」，手機操作時請在白色通知清單區塊內上下滑動（背景頁面已鎖定防誤捲）。</p>
+<p>點擊一般訂單通知會自動切到訂單頁並以單號查詢；點擊保固維修通知（<code>R-</code>）會自動展開並查詢該原單的維修紀錄。</p>
+<p>通知預設先載入最近 50 則，不會在登入時自動掃描全部歷史。查找舊訊息請按「載入更早通知」或展開「搜尋通知與統計」依單號、姓名、關鍵字或日期篩選。按「全部設為已讀」會先嘗試載入歷史，若中斷會詢問是否僅標記已載入通知。</p>
+</details></section>
+
 <section id="order"><h2>02　門市建單與訂單管理</h2>
-<details><summary>新增訂單、貼上客人資料及檢查重複電話</summary><p>進入填單頁，手動填寫或展開貼上模板，貼入客人填好的內容後套用。逐項核對姓名、電話、縣市、區和完整地址。若提示重複，先到訂單查詢同電話，確認是回購或重複建單。</p><p>選商品、桌型、腳型、顏色、麻將、燈條、椅子和選配數量。核對套組優惠、附贈項目及備註。貼上後仍要檢查每個選項。</p></details>
-<details><summary>日期、安裝時段、路線與金額</summary><p>有指定時間就勾選並填日期、早中晚或起訖時間。時間未定時不要填假時間。核對系統帶出的路線與運費，升降茶几及金門單特別核對阿杰路線。金門單確認不保固標記。</p><p>檢查運費、樓層費、出貨單樓層文字、舊機回收、付款方式、折扣、刷卡或分期加價。樓層文字只作說明，金額需另外填。核對總額後再送出。</p></details>
-<details><summary>個人草稿、另開新單及恢復</summary><p>填寫後等「草稿已儲存」。用「另開新單」保留原稿，回來按「草稿清單」選擇恢復。恢復會取代目前表單，請先確認同事沒有送出同一單。草稿清單顯示近七天的個人資料。</p><p>換裝置或看到另存副本時，比對時間及電話。網路中斷請保留分頁，草稿不代表已成立訂單。</p></details>
-<details><summary>預覽、送出、下載 PDF 與圖片</summary><p>預覽出貨單，資料不符按「返回修改」。選「儲存訂單並分配師傅」或儲存並匯出 PDF／A4 照片。只按一次，等系統回報，記下單號。已有單號請用查詢重新下載，避免再建單。</p><p>開啟出貨單預覽可下載完整 A4 PDF 或照片。iPhone 可用分享選單儲存到「檔案」。出貨單含客戶資料，請核對收件人。</p></details>
-<details><summary>全部訂單、歷史、跨月、未派工與匯出</summary><p>切換待安裝、未派工、已完工、缺件、跨月或取消狀態。用完整姓名、電話或單號按「查詢」。要看其他單先清除關鍵字及師傅篩選。查歷史可選月份或最近 30 筆。</p><p>有匯出權限者可選匯出全部訂單 Excel 或指定範圍。核對起訖日期及筆數，這份明細和師傅結算表用途不同。</p></details>
-<details><summary>修改姓名、地址、電話、付款、時間及商品規格</summary><p>找到正確單號，開啟修改，調整欄位並檢查總額和路線。按「儲存修改並自動同步」或對應的通知管理員按鈕。重新開啟同一單確認結果。</p><p><strong>已派工訂單改期</strong>，請先告知原師傅。若提示將解除派工，儲存後須重新派工，再查看月曆。師傅端被要求先收回時，請由主師傅收回後再修改。跨路線改單也要核對新路線及未派工清單。</p></details>
-<details><summary>取消、改單號、封存及修改紀錄</summary><p>取消前確認電話和單號、填寫原因，通知原師傅停止出車。改單號後依新單號查詢，核對原單和雲端檔案。已鎖定月份先交由最高管理員核對。封存的資料從封存清單查找或還原。單張異動看訂單紀錄，全站可從設定的「最近修改紀錄」查看。</p></details></section>
-<section id="work"><h2>03　師傅派工、裝機及維修</h2>
-<details><summary>主師傅派工、月曆、改派與收回</summary><p>從待安裝或未派工選單開啟派單，選執行師傅和日期。新機時間可留空，指定時間單須配合原約定。查看同日行程，按「確認派單」，到月曆選日期和師傅核對。沒有填時間的單仍需人工確認是否撞期。</p><p>改派先收回或調整派工，核對新師傅的月曆。退回的單要再安排，不能當作已完成。</p></details>
-<details><summary>小師傅每日查看、修改及退回</summary><p>登入查看本人被派的訂單，核對日期、地址、電話、配件及收款。開啟修改可調整本人派單的客戶資料、付款方式及商品規格，須有修改權限並符合月份與路線限制。無法出勤請退回並通知主師傅。</p></details>
-<details><summary>拍照完成、保固及查詢舊單</summary><p>確認收款、實際安裝商品與缺配件。按「拍照完成安裝」，拍攝清楚的現場照片，等待上傳完成。不要用修改狀態代替拍照。回已完工查看完工日期及人員。保固以該單顯示為準。</p><p>在歷史訂單選已完工或有權查看的取消單，再按查詢以前訂單。若有地區、付款、指定時間篩選或批次下載圖片，可先縮小範圍後下載。</p></details>
-<details><summary>建立維修、派工、退回與完修</summary><p>主師傅進入維修頁，查原已完工訂單，確認客戶與原機資料。填故障說明、師傅、日期及到場時間，按「建立維修單並派工」。舊單月結後仍可在開放的當月另建維修單，原單金額不變。</p><p>到現場前再看月曆。需要改期就先協調收回或改派。完修也須上傳現場照片，回維修紀錄確認完成。重試前先查看是否已有同一維修單。</p></details>
-<details><summary>缺配件、補寄、代墊與隨車數量</summary><p>在訂單勾選缺件並儲存。補寄人核對品項，只填<strong>本次</strong>代墊，沒有就填 0，再確認補寄完成。第一次 300、第二次 500，累計 800，兩次分屬不同月時各月分別顯示 300、500。已被舊程式覆蓋的資料需對照舊紀錄。</p><p>有隨車庫存頁者先選正確路線，再核對麻將顏色和椅子數量。這些是既有品項的數量管理。</p></details></section>
-<section id="report"><h2>04　對帳與結算</h2>
-<details><summary>阿杰對帳 Excel、上半月和下半月</summary><p>門市開啟報表，選完工月份及整月、1～15 日或 16 日至月底，按「匯出阿杰對帳 Excel」。此按鈕固定匯出阿杰路線。師傅端從對帳開啟，若使用自動期間且無資料，系統可能改列整月，請看匯出標題。</p><p>先對完工單數，依序查 G 欄裝機費、H 欄樓層、I 欄椅子組裝費、J 欄非現金及 K 欄結帳。台中、宜蘭、苗栗、彰化、南投、雲林改派阿杰的單，裝機費顯示 0，備註提醒跨區。金門、老闆自送另按既有規則。</p></details>
-<details><summary>應匯金額與付款分類怎麼核對？</summary><p>結帳金額＝實收金額－裝機費－樓層費－椅子組裝費－非現金收款。現金 25,000 元、裝機費 3,000 元、樓層 500 元、無椅子時，應匯 21,500 元。相同訂單若全額轉帳則為 −3,500 元，表示應付師傅。刷卡、分期、銀行轉帳均列非現金。</p><p>有疑問先核對原單與實際收款，再由有權限的人修改並重新匯出。只改 Excel 不會同步回網站。</p></details>
-<details><summary>每日安裝、業務統計、缺件和代墊</summary><p>報表切換月份、選師傅並重新整理，點每日安裝列查看現金、門市收款和訂單明細。門市業務員業績與每日建檔看建單狀況，師傅工作統計看實際完工人，個人派單範圍依被派者查詢。舊單未記錄完工人時請人工確認。</p><p>在缺件對帳查看未補寄清單、各次代墊與當月合計，月底再核對一次未結案件。</p></details></section>
-<section id="manage"><h2>05　管理員設定與營運中心</h2>
-<details><summary>建帳、編輯角色、重設密碼、停權與離職</summary><p>最高管理員進入設定 → 人員與權限，填姓名、帳號和初始密碼，選門市管理員、主師傅、小師傅或最高權限。師傅另選所屬路線。確認名冊及可派工人員，請新同事第一次登入後自行改密碼。</p><p>編輯人員時核對建單、修改、取消改號、商品設定、紀錄、報表和匯出權限。重設員工密碼按提示重新驗證。停權、移出或換線前先查待安裝和維修，逐一收回或轉派。</p><p>暫停使用選停權。移出 ERP 權限仍保留登入帳號，不能直接以同名帳號重建。永久刪除需後端已啟用且最高管理員重新驗證，會刪除登入帳號。沒有確認服務可用前請勿用正式員工測試。</p></details>
-<details><summary>運費、刷卡分期、價格、套組、配件及顏色</summary><p>設定 → 地區運費，核對縣市與例外後儲存。付款費用加成可設定刷卡、分期。商品價格、套組優惠及附贈配件分頁儲存，調整後用空白新單試算，不要送出測試單。麻將庫存設定先切換阿杰或阿齊組再核對顏色。</p></details>
-<details><summary>公告、登入紀錄、異常檢查與月結</summary><p>設定 → 每日置頂公告，填內容後發布，過期可清除。營運中心 → 登入與帳號，查看登入與異常回報。更新紀錄可查版本。訂單異常選建單月份，檢查逾期、未派工及缺件，確認原電話無誤後才補正電話索引。</p><p>最高管理員先核對對帳報表、代墊、待辦，再開月結鎖定，選正確月份並確認。完工依完工月、取消依取消月、其餘依建單月。需要改舊帳時留下原因，核准後解鎖、修正、重新匯出並再次鎖定。</p></details>
-<details><summary>雲端存檔、LINE 與備份重傳</summary><p>設定 → 雲端存檔設定，選 PDF、圖片、兩者或關閉自動存檔，確認接收網址後儲存。既有服務正常就不必重貼網址。手動上傳不代表重發 LINE。LINE 查單可依已綁定的內部帳號使用「查單」，收件人和權限以實際綁定為準。</p><p>營運中心 → 服務與用量查看狀態。備份重傳逐筆核對單號、版本及 Drive 文件內容。Drive 已存但 LINE 待查時先查收件端。只在確認缺檔或舊版時補傳最新版，確認正確後才清除待辦。師傅可從「我的備份與異常回報」查看自己的工作。</p><p>出貨單檔案與資料庫備份是不同用途。管理者應定期核對私人備份資料夾內同日 JSON、CSV 及執行紀錄。不要將備份檔分享給客人或上傳到公開網站。</p></details></section>
-<section id="help"><h2>06　遇到問題時</h2>
-<details><summary>儲存未完成、permission-denied 或資料已變更</summary><p>先記下單號、操作時間、角色、錯誤代碼及剛才改的欄位，不要重複送出。重新查該單，確認是否已儲存。查本人派工、路線、帳號狀態、修改權限和月結月份。若別人先改過，重新開啟最新版本，只補改需要的欄位。</p><p>權限正常仍出錯請交管理員查 Firestore 規則和後端執行紀錄。回報時遮蔽電話、地址及密碼。</p></details>
-<details><summary>手機畫面卡住、斷線或照片傳不上去</summary><p>先確認草稿已儲存，關閉重複分頁，再重新整理。通知請在面板內滑動。照片上傳時保持網路連線、不要鎖屏，失敗後先查完工狀態再重試。看到已連線只表示網路恢復，備份仍要看待辦。</p></details>
-<details><summary>每天收班前</summary><p>門市查未派工、指定時間單、缺件、代墊及備份異常。主師傅確認明日月曆和退回單。小師傅核對已完工、照片、現金和未完成原因。結帳日再查非現金、跨區零元和實際完工人。</p></details></section>
-</main><footer><a href="#top">回到頁首 ↑</a>　<a href="./">開啟系統</a></footer>
+<details><summary>4. 新增訂單、貼上客人資料模板與重複電話檢查</summary>
+<p>門市人員進入「填單」分頁，可手動輸入或展開「貼上客人資料模板」自動解析欄位。送單前務必逐項核對顧客姓名、市話／手機（含國際格式）、縣市與行政區、完整門牌。</p>
+<p>系統在送單與預覽確認兩階段都會查詢相同電話的待安裝訂單（查詢失敗會 fail-closed 暫停送單，不冒險建重複單）。若跳出重複提醒，請先到訂單查詢確認為回購加訂還是重複建單。</p>
+<p>依序選擇機型、主機顏色、款式、桌腳形式、麻將椅、麻將顏色、加購配件與數量，並核對套組優惠與附贈配件。</p>
+</details>
+
+<details><summary>5. 建單日期、指定裝機時段、派工路線與金額核對</summary>
+<p>有明確指定日期或時段才勾選「指定時間」，填寫日期、早／中／晚或起訖時間；未定時段請勿填入假時間。系統會依地址自動判定路線與客戶運費：</p>
+<ul>
+<li><strong>阿杰路線</strong>：北區、南區、<strong>升降茶几強制由阿杰配送</strong>、<strong>金門原價不保固</strong>。</li>
+<li><strong>阿齊路線</strong>：台中、宜蘭、雲林、苗栗、南投、彰化。</li>
+<li><strong>無服務地區</strong>：花蓮、台東、金門以外離島（系統會阻擋送單）。</li>
+</ul>
+<p>請再次核對運費、樓層費、出貨單樓層文字（僅供現場說明，金額須另外填寫樓層費欄位）、舊機回收、付款方式、折扣與刷卡／分期加價，確認總額無誤再送出。</p>
+</details>
+
+<details><summary>6. 個人草稿、多份獨立保存、另開新單與恢復</summary>
+<p>填單過程中系統會在停手約 0.5 秒後自動保存個人雲端草稿（保留 7 天），並同步保存分頁暫存防誤關。看到「草稿已儲存」再切換分頁。</p>
+<p>需同時接下一位客人時按「另開新單」，原草稿會獨立保留在「草稿清單」中，不會被覆蓋；回來點「草稿清單」即可恢復或刪除指定草稿。恢復草稿會取代目前表單內容，送單前請確認同事未重複建單。</p>
+<p>若看到「其他裝置已修改，另存副本」，請比對時間與電話確認最新版。網路中斷時請保留分頁勿關閉，草稿尚未成為正式訂單。</p>
+</details>
+
+<details><summary>7. 預覽出貨單、正式送出與下載 A4 PDF／照片</summary>
+<p>按下送出會先開出貨單預覽（標示預覽單號，實際單號以儲存結果為準）。資料有誤請點「返回修改」；確認無誤後依需要點選「儲存訂單並分配師傅」、「儲存並匯出 PDF」或「儲存並匯出照片」。</p>
+<p><strong>只按一次</strong>並等待系統提示成功與正式單號。已有單號者請到訂單查詢重印或下載，切勿在填單頁重按送出。iPhone 可透過分享選單儲存到「檔案」或相簿，傳送前請核對收件對象避免個資外洩。</p>
+</details>
+
+<details><summary>8. 訂單查詢、近 30 天清單、跨月搜尋與全部匯出</summary>
+<p>「全部訂單」頁預設載入全部待安裝單、缺件單與近 30 天完工／取消單，可快速切換待安裝、未派工、各路線分區、本月／跨月、缺件、已完工與已取消篩選。</p>
+<p>查詢舊單請輸入<strong>完整姓名、電話或單號</strong>後按「查詢」進行跨月搜尋；或點開「查詢以前資料」依指定月份／最近 30 筆載入。切回一般清單前記得按「清除」重設關鍵字與師傅篩選。</p>
+<p>具「報表匯出」權限之管理員可匯出「全部訂單 Excel」或「指定範圍 Excel」，匯出前請確認起訖日期與筆數；此明細表與師傅結算對帳表用途不同。</p>
+</details>
+
+<details><summary>9. 修改訂單（姓名、電話、地址、付款、時間與規格）與改派防呆</summary>
+<p>開啟目標訂單的「更改客人資料／修改完整訂單」，預設只改聯絡資料、付款或樓層費時沿用原成交基準價；若更動商品規格或勾選「依現價重算」，儲存前系統會彈出前後金額試算確認。</p>
+<p><strong>已派工訂單改期或跨區</strong>：若修改已派工待安裝單的指定裝機日／時段，或將地址改到不同路線／分區（含阿杰北區↔南區）：</p>
+<ul>
+<li>管理員儲存時系統會提醒並<strong>自動解除原派工</strong>，請務必通知原師傅並請主師傅重新排程。</li>
+<li>師傅端修改時會先攔截提醒「請主師傅先收回派工再修改」，避免月曆殘留舊時間或舊分區。</li>
+</ul>
+</details>
+
+<details><summary>10. 取消訂單、封存還原與單筆／全站修改紀錄</summary>
+<p><strong>取消訂單</strong>（需具「取消及改單號」權限）：必須選擇取消原因（選「其他」須填說明），送出後自動清除派工排程，請同步通知原師傅勿出車。</p>
+<p><strong>封存與還原</strong>：封存後訂單會移出派工與月報統計，可於「封存清單」查看並還原。已月結鎖定的月份須由最高管理員核對解鎖後才能異動。</p>
+<p><strong>修改紀錄</strong>：每張訂單卡片可展開「📝 修改紀錄」逐筆對照前後欄位與操作人；具「修改紀錄」權限之管理員也可至「設定 → 最近修改紀錄」以關鍵字搜尋全站異動並點擊查看原單。</p>
+</details></section>
+
+<section id="work"><h2>03　師傅派工、裝機與保固維修</h2>
+<details><summary>11. 主師傅派工、月曆檢視、改派與收回</summary>
+<p>主師傅在「待安裝／待派單」點選「安排派單／調整排程」，選擇執行師傅（本人或本路線啟用中的小師傅）與日期。一般新機到場時間可留空，指定時間單須與客人約定日期及時間一致。</p>
+<p>畫面會列出該師傅同日其他行程；同一師傅相同日期與時間不可重複派單（未填時間的單仍須人工確認路線負荷）。送出後請切到「月曆與時刻表」核對日期與師傅分組。</p>
+<p>需要改派時請點「調整排程」或先「收回」再重派；小師傅退回的訂單會回到待派單清單，不可視為已完成。</p>
+</details>
+
+<details><summary>12. 小師傅每日作業、本人訂單編輯與退回派單</summary>
+<p>小師傅登入後只看得到<strong>派給自己的</strong>待安裝、已完工訂單與維修單（不開放搶單，也不能將未派給自己的單改派到名下）。</p>
+<p>現場如遇客人臨時更改姓名、電話、地址、付款方式或商品規格，在具修改權限且訂單月份未鎖定下，可點卡片上的「✏️ 修改完整訂單」直接更新，系統會自動記錄修改紀錄並發送站內通知給管理員與主師傅。</p>
+<p>因故無法出勤請點「↩️ 退回派單」並主動聯繫主師傅重排；若有缺件可直接在卡片勾選「📦 缺件選擇」即時回報門市。</p>
+</details>
+
+<details><summary>13. 拍照完成安裝、保固生效與歷史舊單查詢</summary>
+<p>裝機完成並核對實收金額、機型規格與配件後，點擊「📷 拍照完成安裝」上傳清晰現場照片（單張 32 MB 以內，iPhone 若選到無法讀取的 HEIC 檔請改用「拍照上傳」現拍或先截圖）。</p>
+<p>照片確認存入 Google Drive 後系統才會結案，並自動登記<strong>實際完工人</strong>（目前登入師傅）與一年保固到期日（金門單標記不保固）。<strong>不可在修改視窗把待安裝直接改成已完工</strong>。</p>
+<p>歷史訂單分頁可依月份查「已完工」（阿杰主師傅另可查「已取消」），支援關鍵字篩選、預覽出貨單、下載 A4 照片與修改完整訂單。</p>
+</details>
+
+<details><summary>14. 保固維修建單、派工、完修與跨月結規則</summary>
+<p>主師傅進入「保固維修」頁，選擇原裝機完工月份點「＋ 選客戶訂單」查出原單並核對保固狀態，填寫故障說明、執行師傅、日期與<strong>必填到場時間</strong>後按「建立維修單並派工」。</p>
+<p><strong>舊單已月結仍可報修</strong>：即使原裝機月份已經月結鎖定，只要建維修單的當月未鎖定，仍可正常開立新維修單，且不會改動原裝機訂單金額與歷史帳務。</p>
+<p>完修同樣須點擊「拍照完成維修」上傳現場照片結案；若網路異常請先重新整理確認是否已有同一維修單，勿重複建立。</p>
+</details>
+
+<details><summary>15. 缺配件登記、多次補寄分月核銷與隨車牌色／椅子</summary>
+<p>門市或師傅發現缺件時在訂單勾選缺件項目並儲存，該單會出現在「缺件」篩選與報表待補寄清單。</p>
+<p>補寄完成時，門市核對品項並在代墊輸入框<strong>只填「本次」新增代墊金額</strong>（無代墊填 0），按「✅ 缺配件補寄完成（一鍵核銷）」。系統採逐筆帳本（<code>advanceLedger</code>）記錄每次日期、處理人與金額：</p>
+<ul>
+<li>例：第一次核銷代墊 300 元、第二次再核銷代墊 500 元，訂單累計顯示 800 元；若兩次分屬不同月份，月報與師傅統計會<strong>依各次補寄月份分別列計 300 元與 500 元</strong>，不覆蓋前期歷史。</li>
+</ul>
+<p>主師傅與管理員可於隨車設定頁切換阿杰／阿齊組，標記 23 色麻將牌與麻將椅有貨／缺貨，填單頁會即時鎖定缺貨顏色。</p>
+</details></section>
+
+<section id="report"><h2>04　對帳與業績結算</h2>
+<details><summary>16. 阿杰對帳 Excel、上半月／下半月與跨區 0 元顯示</summary>
+<p>門市於「報表」頁選完工月份及期間（整月、1–15 日、16 日至月底）按「匯出阿杰對帳 Excel」（此管理端按鈕固定匯出阿杰路線）。阿杰主師傅與小師傅則從師傅端對帳匯出；師傅端選自動期間且當期無單時，系統會改帶當月全部完工單，請留意匯出檔名與標題。</p>
+<p><strong>跨區裝機費業務規則</strong>：地址屬台中、宜蘭、苗栗、彰化、南投、雲林但派由阿杰施作（含升降茶几或手動轉派）之完工單，依公司現行業務規定<strong>裝機費維持 0 元</strong>；新版 Excel（G 欄）與 CSV 均會明確顯示數字 <strong><code>0</code></strong> 並在備註欄自動標示「跨區裝機費 0 元」，不修改舊帳。金門與老闆自送亦按既有規則顯示 0。</p>
+</details>
+
+<details><summary>17. 應匯金額公式與付款分類核對</summary>
+<p>對帳表結帳公式：<strong>結帳金額 ＝ 實收金額 − 裝機費用 − 樓層費 − 椅子組裝費 − 刷卡／轉帳（含分期）</strong>。</p>
+<ul>
+<li><strong>現金單範例</strong>：實收 25,000 − 裝機費 3,000 − 樓層 500 − 椅子 0 − 非現金 0 ＝ <strong>+21,500（師傅應匯公司）</strong>。</li>
+<li><strong>非現金單範例</strong>：刷卡、分期、銀行轉帳皆歸非現金（扣全額實收），同條件結帳為 <strong>−3,500（公司應付師傅）</strong>。</li>
+</ul>
+<p>若發現金額、樓層費或付款方式有誤，請先回 ERP 原單核對並修正後重新匯出；只改本機 Excel 不會回寫資料庫。</p>
+</details>
+
+<details><summary>18. 每日安裝、業務統計、缺件代墊與派工／實際完工人差異</summary>
+<p>門市報表切換月份與師傅篩選後可檢視四塊統計：<strong>缺件與代墊對帳表</strong>（逐月分列代墊）、<strong>門市業務員業績</strong>（依開單人 <code>storeSigner</code> 統計建單數與完工台數／營收）、<strong>每日建檔單數</strong>、<strong>每日安裝現金／門市入帳</strong>（點擊可展開當日客人明細）。</p>
+<p><strong>派工與實際完工人差異說明（業務歸屬維持現制）</strong>：</p>
+<ul>
+<li><strong>主師傅工作統計（<code>fieldReport</code>）</strong>與<strong>對帳表「裝機人員」欄</strong>：以<strong>實際完工人</strong>（<code>completedByTechId</code>／<code>completedByTechName</code>）為準；管理員代結案或舊單無完工人時顯示「待確認」。</li>
+<li><strong>小師傅個人清單、完工歷史與個人對帳匯出</strong>：以<strong>派工對象</strong>（<code>dispatchedToTechId</code>）作為查詢範圍。因此若訂單原派給小師傅 A 卻改由主師傅現場直接代按完工（未先收回），該單仍會出現在小師傅 A 的查詢範圍但「裝機人員」欄顯示主師傅姓名；結帳前請核對「裝機人員」欄，代理完工前建議先收回再結案。</li>
+</ul>
+</details></section>
+
+<section id="manage"><h2>05　管理員設定、人員安全與備份</h2>
+<details><summary>19. 人員建帳、權限微調、重設密碼、停權與離職處置</summary>
+<p><strong>僅最高權限</strong>可進入「設定 → 人員與權限」：</p>
+<ul>
+<li><strong>新增帳號</strong>：填姓名、登入帳號（2–32 碼英數）與 6 碼以上初始密碼，選擇角色（師傅另選阿杰／阿齊／老闆線），建帳後請同事自行於登入頁改密碼。</li>
+<li><strong>編輯與功能開關</strong>：可調整姓名、角色、路線、暫停 ERP 權限（停權）與 7 項功能勾選。權限變更後對方工作階段會自動登出重驗。</li>
+<li><strong>重設員工密碼</strong>：輸入對方內部帳號、最高管理員本人密碼重新驗證與員工新密碼（6 碼以上可純數字）；重設後對方舊登入會撤銷。</li>
+<li><strong>停權／換線／移出權限／永久刪除前防呆</strong>：對師傅執行停權、切換路線、移出權限或永久刪除前，系統都會先檢查名下是否仍有未完工裝機單或維修單，若有必須先收回或轉派。</li>
+<li><strong>停權 vs 移出權限 vs 永久刪除 vs 孤兒帳號</strong>：暫停使用請選「停權」（可復權）；「移出權限」僅刪 ERP 名冊文件，Firebase Auth 登入帳號會保留成為孤兒帳號且不能以同帳號重建；「永久刪除」需後端服務啟用並由最高管理員二次驗證才會連同 Auth 帳號刪除。<strong>切勿用真人帳號測試刪除，測試僅限拋棄式測試帳號</strong>。</li>
+</ul>
+</details>
+
+<details><summary>20. 地區運費、付款加成、商品價格、套組、附贈配件與庫存</summary>
+<p>具「商品與系統設定」權限的管理員可在設定頁維護：地區運費（縣市與行政區例外）、刷卡／分期加價、商品目錄價格（機型／顏色／款式／桌腳／麻將椅／加購）、套組優惠、附贈配件與阿杰／阿齊組麻將牌庫存。</p>
+<p>調整價格或套組後請到空白填單頁試算確認結果，<strong>不要送出假測試單</strong>；歷史已成立訂單只改聯絡資料時會保留原成交價，不會被新價格回溯蓋掉。</p>
+</details>
+
+<details><summary>21. 公告發布、登入異常核對、訂單異常檢查與月結鎖定</summary>
+<p>「設定 → 每日置頂公告」可發布或清除全店公告。「營運中心 → 登入與帳號」（最高權限）可查同名／缺路線異常、建帳中斷待核對工單、近期管理異動與登入紀錄（新瀏覽器會顯示提醒）。</p>
+<p>「營運中心 → 訂單異常」依建單月份掃描逾期、未派工、<strong>派工與指定時間衝突</strong>、<strong>派工人員停權或路線不符</strong>、缺件、缺日期、金額與電話索引異常；確認原電話正確後才由最高權限批次補正電話索引。</p>
+<p>「營運中心 → 月結鎖定」（最高權限）依完工月／取消月／其餘建單月歸月。鎖定前請先核對該月對帳表、補寄代墊與備份待辦；若須修正已鎖定舊帳，請留存核准原因，解鎖修正並重匯對帳表後立即重新鎖定。</p>
+</details>
+
+<details><summary>22. 雲端存檔、LINE 通知、備份待辦重傳與分層備份</summary>
+<p>「設定 → 雲端存檔設定」設定 Google Apps Script 接收網址與自動匯入格式（PDF／圖片／兩者／關閉自動存檔）。既有服務正常時請勿隨意重貼網址。</p>
+<p><strong>備份待辦核對原則（勿整批重傳）</strong>：「營運中心 → 備份重傳」列出尚未結清的 <code>mr_backups</code> 待辦，師傅亦可在「我的備份與異常回報」檢視本人項目：</p>
+<ul>
+<li>若訊息顯示「<strong>Drive 已存 N 個檔案…勿重傳 PDF</strong>」，代表檔案已存妥僅 LINE／回執待確認，系統會隱藏補傳按鈕避免重複 PDF，請先查 LINE 收件端再點「已核對」。</li>
+<li>若訊息顯示「<strong>原操作人已停權或移出（需管理員接手核對）</strong>」，原操作人已無法自動續傳，請管理員先查 Drive 檔案時間與內容，確認缺檔或為舊版才點「補傳最新版」（僅補傳 Drive，不重發 LINE），確認無誤後才點「已核對」移除待辦。</li>
+</ul>
+<p><strong>備份分層</strong>：出貨單 PDF／裝機照（業務文件）與私人雲端資料夾的六集合資料庫排程備份（JSON／CSV、保留 30 組）分開保存。管理者應定期確認每日排程備份成功與還原演練紀錄，切勿外流備份檔或誤刪裝機照。</p>
+</details></section>
+
+<section id="help"><h2>06　異常排錯、回復方案與收班檢查</h2>
+<details><summary>23. 儲存未完成、permission-denied 或資料已變更</summary>
+<p>遇到儲存失敗時<strong>先停手、勿連點重複送出</strong>，記下單號、時間、角色、錯誤代碼與剛修改的欄位，重新查詢該單確認目前版本：</p>
+<ul>
+<li><code>aborted</code>／資料已變更：代表另一台裝置剛更新同一筆，請重新查詢載入最新版後只補改需要欄位。</li>
+<li><code>permission-denied</code>：核對帳號是否停權、功能開關、路線歸屬、小師傅是否為該單被派工人，以及該單是否落在已月結鎖定月份。</li>
+</ul>
+<p>若權限正常仍持續錯誤，請回報管理員核對正式 Firestore 安全規則與 Apps Script 執行紀錄；截圖回報請遮蔽顧客電話、地址與密碼。</p>
+</details>
+
+<details><summary>24. 手機畫面卡住、斷線、照片傳不上去與緊急回復方案</summary>
+<p>填單頁斷線時先確認「草稿已儲存」或保留原分頁，不要開多個相同分頁同時編輯。上方狀態顯示「已連線 · 備份另查」僅表示網路恢復，雲端檔案仍須查看備份待辦。</p>
+<p>拍照完工請保持螢幕亮起與網路暢通；失敗後先重整確認是否已完工再決定是否重試。通知視窗請在白色清單內上下滑動，若畫面卡住可關閉視窗重開或重新整理。</p>
+<p><strong>版本回復方案</strong>：網站前端託管於 GitHub Pages（<code>main</code> 分支），若新上線版本發生嚴重異常，管理員可將 <code>main</code> 以 <code>git revert</code> 回退至前一個已通過 CI 測試的穩定提交（例如 <code>a9b7f5e</code>）並觸發自動部署，不更動 Firestore 歷史資料；資料庫災難回復則取私人備份資料夾最近一組完整六集合備份於隔離測試專案驗證後執行。</p>
+</details>
+
+<details><summary>25. 各角色每日收班檢查清單</summary>
+<ul>
+<li><strong>門市管理員</strong>：檢查未派工單、指定時間單、缺件待補寄、當日補寄代墊金額、以及營運中心「備份重傳」有無待核對項目。</li>
+<li><strong>主師傅</strong>：核對明日月曆與時刻表、確認小師傅退回的派單皆已重排、查未結案保固維修與隨車缺貨牌色。</li>
+<li><strong>小師傅</strong>：確認今日已裝機皆完成拍照上傳、現金單金額與實收一致、未完工或改期單已回報主師傅。</li>
+<li><strong>最高權限（月底／結帳日）</strong>：核對阿杰對帳表（含非現金、跨區 0 元、裝機人員欄）、各月缺件代墊合計、登入異常與備份待辦清零後再執行月結鎖定。</li>
+</ul>
+</details></section>
+</main>
+
+<footer><a href="#top">回到頁首 ↑</a>　<a href="./">開啟系統</a></footer>
 <script>
 const items=[...document.querySelectorAll('details')],q=document.querySelector('#q');
 function filter(){const t=q.value.trim().toLowerCase();for(const d of items){d.hidden=!d.textContent.toLowerCase().includes(t);d.open=!!t&&!d.hidden}for(const s of document.querySelectorAll('section'))s.hidden=!s.querySelector('details:not([hidden])');document.querySelector('#empty').hidden=items.some(d=>!d.hidden)}
 q.oninput=filter;document.querySelectorAll('nav a').forEach(a=>a.onclick=()=>{q.value='';filter()});
 const all=()=>{q.value='';filter();items.forEach(d=>d.open=true)};
 document.querySelector('#expand').onclick=all;document.querySelector('#shut').onclick=()=>{q.value='';filter()};window.onbeforeprint=all;document.querySelector('#print').onclick=()=>{all();window.print()}
-</script></html>
+</script>
+</html>

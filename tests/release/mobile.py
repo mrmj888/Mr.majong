@@ -75,5 +75,45 @@ with sync_playwright() as pw:
    if(new Set(notificationsList.map(x=>x.id)).size!==93)throw Error('merge');
    firestoreDb={collection:()=>({where:()=>({limit:()=>({get:async()=>{throw Error('offline')}})})})};
    if(await verifyPhone('0912345678')!==null)throw Error('fail closed');
+   const origOpenRepairs=openOrderRepairs,origSwitch=switchTab,origMark=markNotificationRead;
+   let jumped='';
+   try{
+    currentUser={role:'super_admin',id:'me',name:'Demo'};
+    switchTab=()=>{};markNotificationRead=()=>{};
+    openOrderRepairs=id=>{jumped=id};
+    notificationsList=[{id:'nr1',orderId:'MR-20261228-001',recordId:'R-20261228-001',readBy:[]}];
+    await openOrderFromNotification('nr1');
+    if(jumped!=='MR-20261228-001')throw Error('repair notification jump');
+   }finally{openOrderRepairs=origOpenRepairs;switchTab=origSwitch;markNotificationRead=origMark}
+   currentUser={role:'tech',techLevel:'master',techKey:'ajie',id:'m1',name:'阿杰'};
+   visitDay='2026-12-28';visitWho='';visitPlan=0;
+   orders=[
+    {id:'MR-20261228-101',status:'pending',techKey:'ajie',isSpecificTime:true,installDate:'2026-12-28',customerName:'新單'},
+    {id:'MR-20261228-102',status:'pending',techKey:'ajie',dispatchedToTechId:'',isSpecificTime:true,installDate:'2026-12-28',customerName:'收回單'}
+   ];
+   fieldCalendar();
+   const unassignedHeaders=[...byId('aj-calendar').querySelectorAll('.row > b')].filter(el=>el.textContent==='尚未指定師傅');
+   if(unassignedHeaders.length!==1)throw Error('duplicate unassigned calendar groups: '+unassignedHeaders.length);
+   currentUser={role:'super_admin',id:'me',name:'Demo'};
+   authorizedUsersDirectory=[{uid:'me',name:'Demo',role:'super_admin',disabled:false},{uid:'off1',name:'離職師傅',role:'tech',techKey:'ajie',techLevel:'sub',disabled:true}];
+   firestoreDb={collection:()=>({get:async()=>({docs:[{id:'j1',data:()=>({owner:'off1',orderId:'MR-20261228-101',revision:2,state:'queued',at:Date.now()})}]})})};
+   await Ops.show('jobs');
+   if(!byId('opbody').textContent.includes('原操作人已停權或移出'))throw Error('disabled owner job note');
   }""")
+  gp=b.new_page(viewport={'width':width,'height':height},has_touch=True)
+  gerrs=[]
+  gp.on('pageerror',lambda e:gerrs.append(str(e)))
+  gp.goto(Path('guide.html').resolve().as_uri())
+  assert not gerrs, gerrs
+  assert gp.locator('details').count()==25
+  gp.fill('#q','補寄')
+  assert gp.locator('details:not([hidden])').count()>=2
+  gp.fill('#q','完全不存在關鍵字xyz999')
+  assert gp.locator('details:not([hidden])').count()==0 and not gp.locator('#empty').is_hidden()
+  gp.click('#expand')
+  assert gp.locator('details[open]').count()==25
+  printed=gp.evaluate("()=>{let n=0;window.print=()=>{n++};document.querySelector('#print').click();return [n,document.querySelectorAll('details[open]').length]}")
+  assert printed==[1,25], printed
+  gp.close()
   p.close()
+
