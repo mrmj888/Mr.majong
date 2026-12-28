@@ -720,9 +720,9 @@ function fieldCalendar(){
  }
  const list=a.filter(o=>fieldDate(o)===visitDay);
  const groups=new Map(fieldPeople().filter(p=>!visitWho||p.uid===visitWho).map(p=>[p.uid,p.name]));
- for(const o of list)if(!groups.has(o.dispatchedToTechId))groups.set(o.dispatchedToTechId,o.dispatchedToTechName||'尚未指定師傅');
+ for(const o of list){const tid=o.dispatchedToTechId||'';if(!groups.has(tid))groups.set(tid,o.dispatchedToTechName||'尚未指定師傅');}
  el.innerHTML=top+'<div class="panel"><div class="bar">'+fb4('‹','fieldStep(-1)')+'<h2>'+ym+'</h2>'+fb4('今天','visitDay=todayISO();fieldCalendar()')+fb4('›','fieldStep(1)')+'</div><div class="cal">'+grid+'</div><small>待執行行程 · 黃框為今天</small></div><div class="panel"><div class="bar"><h2>'+visitDay+' 時刻表</h2><select aria-label="篩選師傅" onchange="visitWho=this.value;fieldCalendar()"><option value="">所有師傅</option>'+fieldPeople().map(p=>'<option value="'+fe(p.uid)+'" '+(visitWho===p.uid?'selected':'')+'>'+fe(p.name)+'</option>').join('')+'</select></div>'+
- [...groups].map(([id,n])=>'<div class="row"><b>'+fe(n)+'</b>'+(list.filter(o=>o.dispatchedToTechId===id).map(o=>fieldLine(o,!!o.sourceOrderId)).join('')||'<small>當日無排程</small>')+'</div>').join('')+'</div>'
+ [...groups].map(([id,n])=>'<div class="row"><b>'+fe(n)+'</b>'+(list.filter(o=>(o.dispatchedToTechId||'')===id).map(o=>fieldLine(o,!!o.sourceOrderId)).join('')||'<small>當日無排程</small>')+'</div>').join('')+'</div>'
 }
 function fieldStep(delta){
  const [y,m]=visitDay.split('-').map(Number);visitDay=new Date(Date.UTC(y,m-1+delta,1)).toISOString().slice(0,10);fieldCalendar()

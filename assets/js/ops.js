@@ -507,13 +507,15 @@ const Ops=(()=>{
      if(key==='issues'){
        out.innerHTML='<h3>訂單異常與舊電話整理</h3>'+msg('依建單月份檢查逾期、未派工、缺件、金額、聯絡資料與缺少日期等項目。')+'<input id="opscan" type="month" value="'+todayISO().slice(0,7)+'" onchange="Ops.clearScan()">'+btn('開始核對','checkOrders()','primary')+'<div id="oprows"></div>';
      }
-     if(key==='updates')out.innerHTML='<h3>網站版本</h3>'+row('2026.12.28 · 04','跨區零元顯示、補寄逐筆核銷、派工檢查、通知分頁與維修月份')+row('2026.12.28 · 03','備份回執、異常回報、多份草稿、派工月結與通知歷史改進。')+row('2026.12.28 · 02','新增營運中心、個人草稿、人員權限、月結、異常核對、通知搜尋、雲端重傳與逐筆異動紀錄。')+row('2026.12.28 · 01','通知滑動修正、名冊同步、建帳回復與重複電話檢查。')+row('2026.12.27','員工密碼管理與最高權限驗證。');
+     if(key==='updates')out.innerHTML='<h3>網站版本</h3>'+row('2026.12.28 · 05','修補維修通知跳轉、月曆未派工合併、同路線跨區派工檢核、停權人員備份待辦標示與全角色操作指南。')+row('2026.12.28 · 04','跨區零元顯示、補寄逐筆核銷、派工檢查、通知分頁與維修月份')+row('2026.12.28 · 03','備份回執、異常回報、多份草稿、派工月結與通知歷史改進。')+row('2026.12.28 · 02','新增營運中心、個人草稿、人員權限、月結、異常核對、通知搜尋、雲端重傳與逐筆異動紀錄。')+row('2026.12.28 · 01','通知滑動修正、名冊同步、建帳回復與重複電話檢查。')+row('2026.12.27','員工密碼管理與最高權限驗證。');
      if(key==='jobs'){
        const snap=await getTasks();if(!current())return;
        tasks=[...snap.docs].sort((a,b)=>b.data().at-a.data().at);
        out.innerHTML='<h3>雲端備份待辦 · '+tasks.length+'</h3>'+msg('關閉網頁後待辦保留。原操作人下次登入會接續未開始的傳輸。結果不明或版本不同請先核對，避免重複上傳。')+btn('重新整理',"show('jobs')")+tasks.map((d,i)=>{
          const a=d.data(),busy=a.state==='running'&&Date.now()-a.at<180000;
-         return row(a.orderId+' · v'+a.revision,time(a.at)+' · '+(a.message?a.message+' · ':'')+(busy?'傳輸中':a.state==='queued'?'等待傳送':'結果待核對'),busy?'':(String(a.message||'').startsWith('Drive 已存')?'':btn('補傳最新版','retry('+i+')'))+btn('已核對','retry('+i+',true)'));
+         const ownerDoc=authorizedUsersDirectory.find(u=>u.uid===a.owner);
+         const ownerNote=a.owner&&a.owner!==currentUser.id&&((ownerDoc&&ownerDoc.disabled)||(root()&&authorizedUsersDirectory.length&&!ownerDoc))?'原操作人已停權或移出（需管理員接手核對） · ':'';
+         return row(a.orderId+' · v'+a.revision,time(a.at)+' · '+ownerNote+(a.message?a.message+' · ':'')+(busy?'傳輸中':a.state==='queued'?'等待傳送':'結果待核對'),busy?'':(String(a.message||'').startsWith('Drive 已存')?'':btn('補傳最新版','retry('+i+')'))+btn('已核對','retry('+i+',true)'));
        }).join('');
      }
      if(key==='health'){
