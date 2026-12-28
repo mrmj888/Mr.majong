@@ -241,6 +241,7 @@
               '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(o.address) + '" target="_blank" rel="noopener" class="py-2 rounded-xl bg-indigo-100 text-indigo-900 text-sm font-black text-center">🧭 導航</a>' +
               '<a href="tel:' + escapeHtml(telDigits) + '" class="py-2 rounded-xl bg-emerald-100 text-emerald-800 text-sm font-black text-center whitespace-nowrap">📞 ' + escapeHtml(o.phone) + '</a>' +
             '</div>' +
+            (isSubTech && Ops.can('edit') && o.dispatchedToTechId===currentUser.id && o.techKey===currentUser.techKey ? '<button type="button" onclick="openEditOrderModal(\'' + escJs(o.id) + '\')" class="w-full min-h-[44px] py-3 rounded-xl bg-[#0F2B5B] text-white font-black text-sm">✏️ 修改完整訂單</button>' + '<p class="text-xs text-slate-500 text-center">可修改姓名、電話、地址、付款方式與商品規格</p>' : '') +
           '</div>' +
           // 次要資訊：小字放下面
           '<div class="px-3.5 py-2.5 border-t border-slate-100 bg-slate-50/70 text-xs text-slate-500 leading-relaxed space-y-0.5">' +
@@ -272,9 +273,8 @@
                     }).join('') +
                   '</div>' +
                 '</details>' +
-                '<div class="grid grid-cols-3 gap-1.5">' +
+                '<div class="grid grid-cols-2 gap-1.5">' +
                   '<button type="button" onclick="openOrderPreviewModal(\'' + escJs(o.id) + '\')" class="px-2 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-800 border border-sky-300 font-black text-xs whitespace-nowrap transition">📄 預覽出貨單</button>' +
-                  '<button type="button" onclick="openEditOrderModal(\'' + escJs(o.id) + '\')" class="px-2 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-[#0F2B5B] border border-amber-400 font-black text-xs whitespace-nowrap transition">✏️ 修改資料</button>' +
                   '<button type="button" onclick="subTechReturnDispatchOrder(\'' + escJs(o.id) + '\')" class="px-2 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-black text-xs whitespace-nowrap transition">↩️ 退回派單</button>' +
                 '</div>' +
               '</div>')
@@ -541,7 +541,7 @@ function ajieCard(o) {
     '<p><svg class="aj-ico" aria-hidden="true"><use href="#aji-phone"/></svg>'+e(o.phone||'未填電話')+'</p>'+
     '<p><svg class="aj-ico" aria-hidden="true"><use href="#aji-pin"/></svg>'+e(o.address||'未填地址')+'</p>'+
     fieldLink(o)+'<div class="aj-slip"><button type="button" class="aj-preview">預覽出貨單</button>'+
-    '<button type="button" class="aj-jpg">下載照片</button><button type="button" class="aj-edit">修改資料</button></div><details><summary>查看訂單明細</summary><dl>'+info+'</dl></details></article>';
+    '<button type="button" class="aj-jpg">下載照片</button><button type="button" class="aj-edit">修改完整訂單</button></div><details><summary>查看訂單明細</summary><dl>'+info+'</dl></details></article>';
 }
 
 

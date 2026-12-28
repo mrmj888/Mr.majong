@@ -54,8 +54,22 @@ with sync_playwright() as pw:
     for(let j=0;j<2;j++){
       original=snapshotOrder(await ref.get());
       let draft={...original,installDate:'2026-12-31',isSpecificTime:true,installTime:'16:00',timeSlots:['中'],notes:'sample'+j,tiles:['10','23'],missingAccessories:[],oldMachineRecycle:'無',installEndTime:'',payment:'銀行轉帳'};
+      if(role==='sub'){
+        orders=[original];
+        const card=document.createElement('div');card.innerHTML=renderTechOrderCard(original,false);
+        const edit=card.querySelector('button[onclick^="openEditOrderModal"]');
+        if(!edit||!edit.textContent.includes('修改完整訂單'))throw Error('Missing edit button');
+        document.body.append(card);edit.click();
+        for(const key of ['ed-name','ed-address','ed-phone','ed-pay']){
+          if(!byId(key)||byId(key).disabled||byId(key).readOnly)throw Error('Blocked '+key);
+        }
+        Object.assign(draft,{customerName:'測試客戶'+j,address:'新北市板橋區測試路'+(j+1)+'號',phone:'091234567'+j,payment:j?'現金':'銀行轉帳'});
+        closeModal('edit-order-modal');card.remove();
+      }
       validateOrder(draft);
       if(!await persistOrdersAndSync(draft,original,false,event))throw Error('save '+role);
+      const stored=(await ref.get()).data();
+      for(const k of ['customerName','address','phone','payment'])if(stored[k]!==draft[k])throw Error('Not saved '+k);
       deliveryPayload=async()=>({});postWebhook=async()=>{epoch++;return {driveCount:1}};
       await Ops.dispatch(draft,event);
       if(!(await jobs()).empty)throw Error('acknowledged backup not cleared');
