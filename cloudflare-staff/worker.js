@@ -69,10 +69,16 @@ export default {async fetch(req,env){
       await finish('login');return send('login',401);
     }
     const doc=await profile(uid),dest=doc.fields;
-    if(!target||target.disabled||target.email?.toLowerCase()!==account+'@mrmajong.local'||!active(dest)||(deleting?(!doc.updateTime||body.role!==dest.role?.stringValue||body.name!==dest.name?.stringValue):!['admin','tech'].includes(dest.role?.stringValue))){
+    if(!target||(!deleting&&target.disabled)||target.email?.toLowerCase()!==account+'@mrmajong.local'||(!deleting&&!active(dest))||(deleting?(!doc.updateTime||body.role!==dest.role?.stringValue||body.name!==dest.name?.stringValue):!['admin','tech'].includes(dest.role?.stringValue))){
       await finish('mismatch');return send('mismatch',403);
     }
     if(deleting){
+      for(const collectionId of ['mr_mahjong_orders','mr_mahjong_field_repairs']){
+        const filters=[['dispatchedToTechId',uid],['status','pending']].map(([fieldPath,stringValue])=>({fieldFilter:{field:{fieldPath},op:'EQUAL',value:{stringValue}}}));
+        const structuredQuery={from:[{collectionId}],select:{fields:[{fieldPath:'__name__'}]},where:{compositeFilter:{op:'AND',filters}},limit:1};
+        const rows=await google(path(uid).split('/mr_mahjong_users/')[0]+':runQuery',{method:'POST',headers:{...headersUser,'Content-Type':'application/json'},body:JSON.stringify({structuredQuery})});
+        if(!Array.isArray(rows)||!rows.length||rows.some(row=>row.document||row.error||row.skippedResults||!row.readTime)){await finish('assigned');return send('assigned',409)}
+      }
       const fresh=(await profile(id.sub)).fields;
       if(fresh.role?.stringValue!=='super_admin'||!active(fresh)){await finish('denied');return send('denied',403)}
       stage='updating';

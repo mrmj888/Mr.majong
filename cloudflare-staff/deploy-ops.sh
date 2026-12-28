@@ -11,8 +11,8 @@ base="https://raw.githubusercontent.com/mrmj888/Mr.majong/$1/cloudflare-staff"
 for file in worker.js test.mjs; do curl -fsSL "$base/$file" -o "$tmp/$file"; done
 (
 cd "$tmp"
-echo 'dd718c42884b6d544b3c516005f934c8f434410e2342b03511e65810e4a9c190  worker.js' | sha256sum -c -
-echo '4a9727c22c22d89bc51f09ef4da4627e5d5d2071ee819607f823a3334f9d7606  test.mjs' | sha256sum -c -
+echo '0a174c322033cb52a0b13cce4c9681a4265ca622d073d5f75773629db01fac74  worker.js' | sha256sum -c -
+echo 'a2f2392c305b2bbfe6b04b63c0000145d96f17cc777539099c568c6777fbfde5  test.mjs' | sha256sum -c -
 node test.mjs
 )
 node -e "const c=require('./wrangler.json'); if(c.name!=='mrmj-staff-auth'||c.account_id!=='582913b2bc218298308bc2c82fea3026'||c.main!=='worker.js')process.exit(1)"
