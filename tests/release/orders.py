@@ -68,7 +68,7 @@ with sync_playwright() as pw:
         orders=[original];
         const card=document.createElement('div');card.innerHTML=renderTechOrderCard(original,false);
         const edit=card.querySelector('button[onclick^="openEditOrderModal"]');
-        if(edit||!card.querySelector('select[aria-label="切換付款方式"]')||card.querySelector('[onchange^="toggleMissingAccessory"]'))throw Error('sub controls');
+        if(!card.querySelector('[onclick^="editSubNotes"]')||edit||!card.querySelector('select[aria-label="切換付款方式"]')||card.querySelector('[onchange^="toggleMissingAccessory"]'))throw Error('sub controls');
         draft={...original,payment:j?'銀行轉帳':'刷卡',paySurcharge:j?0:1600,total:j?5000:6600};
       }else if(role==='master'){
         orders=[original];const card=document.createElement('div');card.innerHTML=renderTechOrderCard(original,false);
@@ -91,6 +91,20 @@ with sync_playwright() as pw:
       await Ops.dispatch(draft,event);
       if(!(await jobs()).empty)throw Error('acknowledged backup not cleared');
     }
+    if(role==='sub'){
+      const before=snapshotOrder(await ref.get());
+      recordMap.set(id,before);editSubNotes(id);
+      const dlg=byId('sub-notes');
+      dlg.querySelector('textarea').value='到達前請先聯繫';
+      renderTechWorkspace=()=>{};queueDelivery=()=>{};
+      await dlg.querySelector('button.primary').onclick();
+      const after=(await ref.get()).data();
+      if(after.notes!=='到達前請先聯繫'||after.total!==before.total||after.payment!==before.payment)throw Error('note edit');
+      for(const patch of [{notes:'a'.repeat(1001)},{notes:'ok',address:'changed'}]){
+        try{await ref.update({...patch,revision:after.revision+1,updatedAt:Date.now(),updatedBy:uid});throw Error('invalid note accepted')}
+        catch(err){if(err.code!=='permission-denied')throw err}
+      }
+    }
     return 'saved'
    }catch(e){if(e.code==='permission-denied')return 'denied';throw e}
    finally{sendTechEditNotification=fn;await firestoreDb.terminate()}
@@ -100,7 +114,7 @@ with sync_playwright() as pw:
    notices=[d['fields'] for d in json.load(urllib.request.urlopen(urllib.request.Request(path,headers={'Authorization':'Bearer owner'})))['documents']]
    def channels(actor):return sorted(n['targetChannel']['stringValue'] for n in notices if n['actorUid']['stringValue']==actor)
    assert channels('tester0')==['admin']*2
-   assert channels('tester1')==['admin']*2+['team:ajie']*2
-   assert all(n['type']['stringValue']=='payment_changed' for n in notices if n['actorUid']['stringValue']=='tester1')
+   assert channels('tester1')==['admin']*3+['team:ajie']*3
+   assert sorted(n['type']['stringValue'] for n in notices if n['actorUid']['stringValue']=='tester1')==['order_edited']*2+['payment_changed']*4
   print(role,result)
   assert result==('saved' if i<4 else 'locked' if role=='locked' else 'denied')

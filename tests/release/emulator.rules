@@ -93,10 +93,11 @@ service cloud.firestore {
         let path=/databases/$(database)/documents/mr_mahjong_meta/settings_v12;
         let cfg=exists(path)?get(path).data:{};
         let fee=d.payment=='刷卡'?cfg.get('cardSurcharge',1600):(d.payment=='分期'?cfg.get('installmentSurcharge',2000):0);
-        return o.status=='pending' && keys.hasOnly(['payment','paymentRevision','total','paySurcharge','formulaStr'])
+        return o.status=='pending' && ((keys.hasOnly(['notes']) && d.notes is string && d.notes.size()<=1000)
+          || (keys.hasOnly(['payment','paymentRevision','total','paySurcharge','formulaStr'])
           && d.payment!=o.payment && d.payment in ['現金','銀行轉帳','刷卡','分期']
           && d.paymentRevision==d.revision && d.get('paySurcharge',0)==fee
-          && d.total==o.total-o.get('paySurcharge',0)+fee && optStr(d,'formulaStr',2000);
+          && d.total==o.total-o.get('paySurcharge',0)+fee && optStr(d,'formulaStr',2000)));
       }
       function techUpdate() {
         let d = request.resource.data;

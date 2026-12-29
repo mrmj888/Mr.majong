@@ -176,6 +176,36 @@
         && (currentUser.techLevel === 'master' || (currentUser.techLevel === 'sub' && o.dispatchedToTechId === currentUser.id));
     }
 
+    function editSubNotes(id){
+      const orig=recordMap.get(id),session=epoch;
+      if(currentUser?.techLevel!=='sub'||!canChangeTechPayment(orig)||byId('sub-notes'))return;
+      const dialog=document.createElement('dialog');
+      dialog.className='opdialog';dialog.id='sub-notes';
+      dialog.setAttribute('aria-label','編輯訂單備註');
+      dialog.innerHTML='<header>編輯訂單備註</header><section><label>訂單備註（最多 1,000 字）<textarea rows="5" maxlength="1000" class="w-full border rounded-xl p-3 text-base"></textarea></label><p>備註會顯示在出貨單，儲存後會通知管理員及同組主師傅。</p><p role="alert" class="text-rose-700"></p><div class="flex justify-end gap-2 mt-3"><button class="opbtn">取消</button><button class="opbtn primary">儲存備註</button></div></section>';
+      const box=dialog.querySelector('textarea'),[cancel,save]=dialog.querySelectorAll('button');
+      box.value=orig.notes||'';
+      cancel.onclick=()=>dialog.close();
+      dialog.onclose=()=>dialog.remove();
+      dialog.oncancel=e=>{if(save.disabled)e.preventDefault()};
+      save.onclick=async()=>{
+        if(save.disabled)return;
+        if(!currentSession(session)||!canChangeTechPayment(orig))return dialog.close();
+        const notes=box.value.trim();
+        if(notes===(orig.notes||'').trim())return dialog.close();
+        save.disabled=cancel.disabled=box.disabled=true;
+        try{
+          const o={...orig,notes};
+          if(!await persistOrdersAndSync(o,orig,false,'tech_edited_order')){
+            dialog.querySelector('[role=alert]').textContent='尚未儲存。請先複製備註，再關閉並核對訂單狀態。';return;
+          }
+          dialog.close();renderTechWorkspace();showToast('備註已儲存並通知管理員及主師傅');
+          queueDelivery(o,'tech_edited_order');
+        }finally{save.disabled=cancel.disabled=box.disabled=false}
+      };
+      document.body.append(dialog);dialog.showModal();box.focus();
+    }
+
     async function techQuickSwitchPayment(orderId, newPay) {
       const orig=recordMap.get(orderId);
       if(!canChangeTechPayment(orig)||!newPay||orig.payment===newPay)return;
@@ -262,6 +292,7 @@
           (Array.isArray(o.missingAccessories) && o.missingAccessories.length > 0 ? '<div class="text-xs font-black text-rose-700 bg-rose-50 border border-rose-300 px-2.5 py-1.5 rounded-xl">⚠️ 已登記缺件（待管理員補寄）：' + escapeHtml(o.missingAccessories.join('、')) + '</div>' : '') +
           (isSubTech
             ? ('<div class="space-y-2">' + finishButton +
+                (canChangeTechPayment(o)?'<button type="button" class="opbtn w-full" onclick="editSubNotes(\''+escJs(o.id)+'\')">編輯訂單備註</button>':'')+
                 '<div class="grid grid-cols-2 gap-1.5">' +
                   '<button type="button" onclick="openOrderPreviewModal(\'' + escJs(o.id) + '\')" class="px-2 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-800 border border-sky-300 font-black text-xs whitespace-nowrap transition">📄 預覽出貨單</button>' +
                   '<button type="button" onclick="subTechReturnDispatchOrder(\'' + escJs(o.id) + '\')" class="px-2 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-black text-xs whitespace-nowrap transition">↩️ 退回派單</button>' +
