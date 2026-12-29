@@ -16,7 +16,7 @@ with sync_playwright() as pw:
   id='MR-20261228-00'+str(i)
   uid='tester'+str(i)
   seed('mr_mahjong_users/'+uid,name='test',role=role if 'admin' in role else 'tech',techKey='ajie',techLevel='sub' if role in ('sub','unassigned') else 'master',disabled=role=='disabled')
-  seed('mr_mahjong_orders/'+id,id=id,techKey='aqi' if role=='cross' else 'ajie',dispatchedToTechId='other' if role=='unassigned' else uid,status='pending',total=5000,revision=1,date='2026-12-28',address='新北市板橋區',phone='0900000000',customerName='test')
+  seed('mr_mahjong_orders/'+id,id=id,techKey='aqi' if role=='cross' else 'ajie',dispatchedToTechId='other' if role=='unassigned' else uid,status='pending',payment='現金',total=5000,revision=1,date='2026-12-28',address='新北市板橋區',phone='0900000000',customerName='test')
   seed('mr_ops/locks',**{'2026-12':role=='locked','2026-11':True})
   result=p.evaluate("""async ([id,uid,role])=>{
    const admin=role.includes('admin');
@@ -51,6 +51,7 @@ with sync_playwright() as pw:
     }
     if(!admin){
       const protectedKeys=[{completedByTechId:'other'},{dispatchedToTechId:'other'},{techKey:'other'},{missingAdvanceAmount:10}];
+      if(role==='sub')protectedKeys.push(...['customerName','address','phone','notes','missingAccessories'].map(k=>({[k]:'other',payment:'銀行轉帳',paymentRevision:2})),{payment:'刷卡',paymentRevision:2,total:1});
       for(const patch of protectedKeys){
         try{await ref.update({...patch,revision:2,updatedAt:Date.now(),updatedBy:uid});throw Error('protected field allowed')}
         catch(err){if(err.code!=='permission-denied')throw err}
@@ -67,7 +68,11 @@ with sync_playwright() as pw:
         orders=[original];
         const card=document.createElement('div');card.innerHTML=renderTechOrderCard(original,false);
         const edit=card.querySelector('button[onclick^="openEditOrderModal"]');
-        if(!edit||!edit.textContent.includes('修改完整訂單'))throw Error('Missing edit button');
+        if(edit||!card.querySelector('select[aria-label="切換付款方式"]')||card.querySelector('[onchange^="toggleMissingAccessory"]'))throw Error('sub controls');
+        draft={...original,payment:j?'銀行轉帳':'刷卡',paySurcharge:j?0:1600,total:j?5000:6600};
+      }else if(role==='master'){
+        orders=[original];const card=document.createElement('div');card.innerHTML=renderTechOrderCard(original,false);
+        const edit=card.querySelector('button[onclick^="openEditOrderModal"]');
         document.body.append(card);edit.click();
         for(const key of ['ed-name','ed-address','ed-phone','ed-pay']){
           if(!byId(key)||byId(key).disabled||byId(key).readOnly)throw Error('Blocked '+key);
@@ -75,7 +80,10 @@ with sync_playwright() as pw:
         Object.assign(draft,{customerName:'測試客戶'+j,address:'新北市板橋區測試路'+(j+1)+'號',phone:'091234567'+j,payment:j?'現金':'銀行轉帳'});
         closeModal('edit-order-modal');card.remove();
       }
-      validateOrder(draft);
+      if(role==='sub'){
+        const {total,paySurcharge,formulaStr}=calculateOrderTotal(draft,original).stored;
+        Object.assign(draft,{total,paySurcharge,formulaStr});
+      }else validateOrder(draft);
       if(!await persistOrdersAndSync(draft,original,false,event))throw Error('save '+role);
       const stored=(await ref.get()).data();
       for(const k of ['customerName','address','phone','payment'])if(stored[k]!==draft[k])throw Error('Not saved '+k);
@@ -89,6 +97,10 @@ with sync_playwright() as pw:
   }""",[id,uid,role])
   if i==1:
    path='http://127.0.0.1:8464/v1/projects/demo-erp/databases/(default)/documents/mr_mahjong_notifications'
-   assert len(json.load(urllib.request.urlopen(urllib.request.Request(path,headers={'Authorization':'Bearer owner'})))['documents'])==6
+   notices=[d['fields'] for d in json.load(urllib.request.urlopen(urllib.request.Request(path,headers={'Authorization':'Bearer owner'})))['documents']]
+   def channels(actor):return sorted(n['targetChannel']['stringValue'] for n in notices if n['actorUid']['stringValue']==actor)
+   assert channels('tester0')==['admin']*2
+   assert channels('tester1')==['admin']*2+['team:ajie']*2
+   assert all(n['type']['stringValue']=='payment_changed' for n in notices if n['actorUid']['stringValue']=='tester1')
   print(role,result)
   assert result==('saved' if i<4 else 'locked' if role=='locked' else 'denied')

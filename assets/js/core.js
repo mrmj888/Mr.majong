@@ -1737,6 +1737,13 @@ async function persistOrdersAndSync(change,original=recordMap.get(change.id),cre
         const realChanged = changed.filter(([key,val]) => !['revision','updatedAt','updatedBy'].includes(key) && (!(key in raw) ? val !== undefined : sortedJSON(val) !== sortedJSON(raw[key])));
         if (!realChanged.length) return { __noChange: true };
         techRealKeys = realChanged.map(([k]) => k);
+        if(currentUser.techLevel==='sub'){
+          assertInput(canChangeTechPayment(original)&&row.payment!==original.payment&&
+            techRealKeys.every(k=>['payment','paySurcharge','total','formulaStr','paymentRevision'].includes(k)),
+            '小師傅只能更改本人待安裝單的付款方式。');
+          const calc=calculateOrderTotal({...original,payment:row.payment},original).stored;
+          assertInput(row.total===calc.total&&(row.paySurcharge??0)===calc.paySurcharge,'請重新核對付款加價。');
+        }
         tx.set(col.doc(id),{...raw,...Object.fromEntries(changed)});
       }
 

@@ -1950,7 +1950,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
     // ===== edit.js =====
     // ==================== 更改客人資料與全規格訂單編輯 Modal ====================
     function openEditOrderModal(orderId, rowObj = null) {
-      if (!isAdmin() && currentUser?.role !== 'tech') return;
+      if (!isAdmin() && (currentUser?.role !== 'tech'||currentUser.techLevel!=='master'||!Ops.can('edit'))) return;
       const o = rowObj || orders.find(x => x.id === orderId) || (Array.isArray(ajieHistory?.rows) ? ajieHistory.rows.find(x => x.id === orderId) : null);
       if (!o) return;
       editingOrderId = o.id;
@@ -2157,7 +2157,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
     }
 
     async function saveEditedOrder() {
-      if ((!isAdmin() && currentUser?.role !== 'tech') || !editingOrderId) return;
+      if ((!isAdmin() && (currentUser?.role !== 'tech'||currentUser.techLevel!=='master'||!Ops.can('edit'))) || !editingOrderId) return;
       if(!adminOriginal)return showAlertModal('無法編輯','訂單已移出清單，請重新查詢。');
 
       const updatedAddr = document.getElementById('ed-address').value.trim();

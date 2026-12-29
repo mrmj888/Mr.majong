@@ -171,7 +171,7 @@
     }
 
     function canChangeTechPayment(o) {
-      return !!o && currentUser?.role === 'tech'
+      return !!o && Ops.can('edit') && currentUser?.role === 'tech'
         && !!currentUser.techKey && currentUser.techKey === o.techKey && o.status === 'pending'
         && (currentUser.techLevel === 'master' || (currentUser.techLevel === 'sub' && o.dispatchedToTechId === currentUser.id));
     }
@@ -241,7 +241,6 @@
               '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(o.address) + '" target="_blank" rel="noopener" class="py-2 rounded-xl bg-indigo-100 text-indigo-900 text-sm font-black text-center">🧭 導航</a>' +
               '<a href="tel:' + escapeHtml(telDigits) + '" class="py-2 rounded-xl bg-emerald-100 text-emerald-800 text-sm font-black text-center whitespace-nowrap">📞 ' + escapeHtml(o.phone) + '</a>' +
             '</div>' +
-            (isSubTech && Ops.can('edit') && o.dispatchedToTechId===currentUser.id && o.techKey===currentUser.techKey ? '<button type="button" onclick="openEditOrderModal(\'' + escJs(o.id) + '\')" class="w-full min-h-[44px] py-3 rounded-xl bg-[#0F2B5B] text-white font-black text-sm">✏️ 修改完整訂單</button>' + '<p class="text-xs text-slate-500 text-center">可修改姓名、電話、地址、付款方式與商品規格</p>' : '') +
           '</div>' +
           // 次要資訊：小字放下面
           '<div class="px-3.5 py-2.5 border-t border-slate-100 bg-slate-50/70 text-xs text-slate-500 leading-relaxed space-y-0.5">' +
@@ -263,16 +262,6 @@
           (Array.isArray(o.missingAccessories) && o.missingAccessories.length > 0 ? '<div class="text-xs font-black text-rose-700 bg-rose-50 border border-rose-300 px-2.5 py-1.5 rounded-xl">⚠️ 已登記缺件（待管理員補寄）：' + escapeHtml(o.missingAccessories.join('、')) + '</div>' : '') +
           (isSubTech
             ? ('<div class="space-y-2">' + finishButton +
-                '<details class="bg-white rounded-xl p-2.5 border border-rose-200" open>' +
-                  '<summary class="text-xs font-black text-rose-800 cursor-pointer select-none">📦 缺件選擇</summary>' +
-                  '<div class="flex flex-wrap gap-1.5 mt-2">' +
-                    [...getAllKnownStdAccessories(o), ...(Array.isArray(o.addons) ? o.addons : [])].map(acc => {
-                      const missArr = Array.isArray(o.missingAccessories) ? o.missingAccessories : [];
-                      const isMiss = missArr.includes(acc);
-                      return '<label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer ' + (isMiss ? 'bg-rose-100 border-rose-400 text-rose-800' : 'bg-slate-50 border-slate-200 text-slate-700') + '"><input type="checkbox" ' + (isMiss ? 'checked' : '') + ' onchange="toggleMissingAccessory(\'' + escJs(o.id) + '\', \'' + escJs(acc) + '\')" class="accent-rose-600" /><span>' + escapeHtml(acc) + '</span></label>';
-                    }).join('') +
-                  '</div>' +
-                '</details>' +
                 '<div class="grid grid-cols-2 gap-1.5">' +
                   '<button type="button" onclick="openOrderPreviewModal(\'' + escJs(o.id) + '\')" class="px-2 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-800 border border-sky-300 font-black text-xs whitespace-nowrap transition">📄 預覽出貨單</button>' +
                   '<button type="button" onclick="subTechReturnDispatchOrder(\'' + escJs(o.id) + '\')" class="px-2 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-black text-xs whitespace-nowrap transition">↩️ 退回派單</button>' +
@@ -375,7 +364,7 @@ function mountAjieWorkspace() {
   if (byId('aj-history-scope')) {
     byId('aj-history-scope').textContent = ajie
       ? '阿杰負責區域・可查詢與修改'
-      : (currentUser?.techLevel === 'sub' ? '我負責的訂單・可查詢與修改' : '我的負責區域・可查詢與修改');
+      : (currentUser?.techLevel === 'sub' ? '我負責的歷史訂單・僅供查詢' : '我的負責區域・可查詢與修改');
   }
   byId('tech-export-original').hidden = ajie;
   // 保留單一組庫存按鈕，讓其他角色沿用原本的篩選工具。
@@ -512,7 +501,7 @@ function filterAjieHistory(page = 1) {
     const order = visible[i];
     bar.querySelector('.aj-preview').onclick = () => openOrderPreviewModal(order.id,order);
     bar.querySelector('.aj-jpg').onclick = () => exportOrderAsImage(order.id,order);
-    bar.querySelector('.aj-edit').onclick = () => openEditOrderModal(order.id,order);
+    if(bar.querySelector('.aj-edit'))bar.querySelector('.aj-edit').onclick = () => openEditOrderModal(order.id,order);
   });
   const pager = byId('aj-pages');
   pager.replaceChildren();
@@ -541,7 +530,7 @@ function ajieCard(o) {
     '<p><svg class="aj-ico" aria-hidden="true"><use href="#aji-phone"/></svg>'+e(o.phone||'未填電話')+'</p>'+
     '<p><svg class="aj-ico" aria-hidden="true"><use href="#aji-pin"/></svg>'+e(o.address||'未填地址')+'</p>'+
     fieldLink(o)+'<div class="aj-slip"><button type="button" class="aj-preview">預覽出貨單</button>'+
-    '<button type="button" class="aj-jpg">下載照片</button><button type="button" class="aj-edit">修改完整訂單</button></div><details><summary>查看訂單明細</summary><dl>'+info+'</dl></details></article>';
+    '<button type="button" class="aj-jpg">下載照片</button>'+ (currentUser.techLevel==='master'&&Ops.can('edit')?'<button type="button" class="aj-edit">修改完整訂單</button>':'')+'</div><details><summary>查看訂單明細</summary><dl>'+info+'</dl></details></article>';
 }
 
 
