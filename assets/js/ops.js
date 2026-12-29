@@ -361,17 +361,31 @@ const Ops=(()=>{
    const actual=isAdmin()?event:currentUser.techLevel==='sub'||order.status!=='pending'||event==='drive_only'?'drive_only':order.paymentRevision===order.revision?'payment_changed':event;
    tx.set(col('backups').doc(jobId(order,event)),job(order,actual,gdriveUploadMode));
  }
- async function upload(ref,order,manual=false){
+ const saved=v=>String(v.message||'').startsWith('Drive 已存');
+ const busyJob=v=>v.state==='running'&&Date.now()-v.at<180000;
+ function category(v){
+   if(saved(v))return v.message.includes('回執')?'回執待查':v.message.includes('LINE')?'LINE 待查':'其他待查';
+   return busyJob(v)?'傳輸中':v.state==='queued'?'等待傳送':'存檔待查';
+ }
+ function summary(docs){
+   const counts={};let known=0;
+   for(const d of docs){const v=d.data(),k=category(v);counts[k]=(counts[k]||0)+1;if(saved(v))known++}
+   const count=k=>counts[k]||0;
+   return {drive:'存檔待查 '+count('存檔待查')+' · 等待傳送 '+count('等待傳送')+' · 傳輸中 '+count('傳輸中')+' · 已存但另有待辦 '+known+'（回執待查 '+count('回執待查')+'）',line:'LINE 待查 '+count('LINE 待查')};
+ }
+ async function upload(ref,order,manual=false,expected=null){
    const e=epoch;
    if(!currentUser||!validHook(gdriveWebhookUrl))throw Error('請先設定雲端備份網址');
    const runner=crypto.randomUUID();
    const item=await firestoreDb.runTransaction(async tx=>{
      const snap=await tx.get(ref),v=snap.data();
      if(!currentSession(e)||!v||v.orderId!==order.id||v.revision!==Number(order.revision||0)||(!manual&&v.owner!==currentUser.id))return;
-     if(v.state==='running'&&Date.now()-v.at<180000||!manual&&v.state!=='queued')return;
+     if(saved(v)||busyJob(v)||!manual&&v.state!=='queued')return;
+     if(manual&&(!expected||sortedJSON(expected)!==sortedJSON(v)))throw Error('待辦已變更，請重新整理後核對');
      tx.update(ref,{state:'running',at:Date.now(),runner});return v;
    });
    if(!item||!currentSession(e))return;
+   let confirmed='';
    try{
      const driveOnly=manual||(!isAdmin()&&(currentUser.techLevel==='sub'||order.status!=='pending'||item.event==='drive_only'));
      const ev=driveOnly?'drive_only':!isAdmin()&&order.paymentRevision===order.revision?'payment_changed':item.event;
@@ -379,20 +393,21 @@ const Ops=(()=>{
      if(manual&&isAdmin()){data.lookupEvent=item.event;data.lookupOwner=item.owner}
      if(!currentSession(e))return;
      const receipt=await postWebhook(e,gdriveWebhookUrl,data);
-     if(!receipt.driveCount)throw Error('未確認備份');
+     if(!Number.isSafeInteger(receipt.driveCount)||receipt.driveCount<1)throw Error('未確認備份');
+     confirmed='Drive 已存 '+receipt.driveCount+' 個檔案，同步回執未保存，勿重傳 PDF';
+     if(currentSession(e))safeStorage.setItem('mrDriveOK',String(Date.now()));
      if(receipt.warning){
-       const message='Drive 已存 '+receipt.driveCount+' 個檔案，'+(receipt.warning==='RECEIPT'?'同步回執未保存':'請另查 LINE 路由或發送結果')+'，勿重傳 PDF';
+       const message=confirmed='Drive 已存 '+receipt.driveCount+' 個檔案，'+(receipt.warning==='RECEIPT'?'同步回執未保存':'請另查 LINE 路由或發送結果')+'，勿重傳 PDF';
        await firestoreDb.runTransaction(async tx=>{const s=await tx.get(ref);if(s.data()?.runner===runner)tx.update(ref,{state:'review',at:Date.now(),message})});
-       if(currentSession(e))showAlertModal('雲端已存，訊息待查',message);
+       if(currentSession(e))showAlertModal(receipt.warning==='RECEIPT'?'雲端已存，回執待查':'雲端已存，LINE 待查',message);
        return false;
      }
      await firestoreDb.runTransaction(async tx=>{const s=await tx.get(ref);if(s.data()?.runner===runner)tx.delete(ref)});
      if(!currentSession(e))return;
-     safeStorage.setItem('mrDriveOK',String(Date.now()));
      showToast(order.id+' · 雲端已存 '+receipt.driveCount+' 個檔案');return true;
    }catch(err){
-     await firestoreDb.runTransaction(async tx=>{const s=await tx.get(ref);if(s.data()?.runner===runner)tx.update(ref,{state:'review',at:Date.now(),message:'未確認結果，請先查 Drive 再補傳'})}).catch(()=>{});
-     if(currentSession(e))showAlertModal('備份結果待核對',order.id+(isAdmin()?' · 請至設定 → 營運中心 → 備份重傳':' · 請開啟我的備份與異常回報'));
+     await firestoreDb.runTransaction(async tx=>{const s=await tx.get(ref);if(s.data()?.runner===runner)tx.update(ref,{state:'review',at:Date.now(),message:confirmed||'未確認結果，請先查 Drive 再補傳'})}).catch(()=>{});
+     if(currentSession(e))showAlertModal('備份結果待核對',confirmed||order.id+(isAdmin()?' · 請至設定 → 營運中心 → 備份重傳':' · 請開啟我的備份與異常回報'));
    }
  }
  function dispatch(order,event,queued=false){
@@ -464,7 +479,7 @@ const Ops=(()=>{
            const latest=await collection().doc(v.orderId).get(server);
            if(!currentSession(e))return;
            if(!latest.exists||latest.data().revision!==v.revision||latest.data().updatedBy!==currentUser.id)throw Error('版本或操作人已變更，請回報管理員');
-           if(await upload(doc.ref,snapshotOrder(latest),true)){el.replaceChildren(document.createTextNode('已確認備份'));return}
+           if(await upload(doc.ref,snapshotOrder(latest),true,v)){el.replaceChildren(document.createTextNode('已確認備份'));return}
            showToast('請重新查詢備份狀態');
          }catch{showToast('無法補傳此版本，請回報管理員')}finally{button.disabled=again.disabled=false}
        };
@@ -474,7 +489,7 @@ const Ops=(()=>{
  }
  async function retry(i,clear=false){
    const d=tasks[i],e=epoch;
-   if(!d||!isAdmin()||active!=='jobs'||!confirm(clear?'已核對 Drive，從待辦移除？不刪訂單及檔案。':'確認 Drive 尚未備份？僅補傳最新出貨單，不重發業務通知。'))return;
+   if(!d||!isAdmin()||active!=='jobs'||!confirm(clear?'已核對 Drive 和相關 LINE 或回執結果，從待辦移除？不刪訂單及檔案。':'確認 Drive 尚未備份？僅補傳與目前訂單相符的版本，不重發業務通知。'))return;
    try{
      const s=await collection().doc(d.data().orderId).get(server);
      if(!currentSession(e))return;
@@ -486,17 +501,9 @@ const Ops=(()=>{
        });
      }else{
        if(!s.exists)throw Error('請核對改單後的新單號');
-       if(Number(s.data().revision||0)!==d.data().revision){
-         const o=snapshotOrder(s),ref=col('backups').doc(jobId(o,'drive_only'));
-         await firestoreDb.runTransaction(async tx=>{
-           const existing=await tx.get(ref);
-           if(!existing.exists)tx.set(ref,job(o,'drive_only',gdriveUploadMode==='off'?'both':gdriveUploadMode));
-         });
-         if(await upload(ref,o,true))await firestoreDb.runTransaction(async tx=>{
-           const prev=await tx.get(d.ref);if(prev.exists&&sortedJSON(prev.data())===sortedJSON(d.data()))tx.delete(d.ref);
-         });
-       }
-       else await upload(d.ref,snapshotOrder(s),true);
+       if(Number(s.data().revision||0)!==d.data().revision)throw Error('此筆是舊版本，已取消補傳。請先查 Drive 與最新版紀錄。');
+       if(tasks.some(x=>x.id!==d.id&&x.data().orderId===d.data().orderId&&x.data().revision===d.data().revision&&(saved(x.data())||busyJob(x.data()))))throw Error('同版本已存或傳輸中，請先核對');
+       await upload(d.ref,snapshotOrder(s),true,d.data());
      }
    }catch(err){showFailure(err)}finally{if(currentSession(e)&&active==='jobs')show('jobs')}
  }
@@ -515,27 +522,28 @@ const Ops=(()=>{
      if(key==='issues'){
        out.innerHTML='<h3>訂單異常與舊電話整理</h3>'+msg('依建單月份檢查逾期、未派工、缺件、金額、聯絡資料與缺少日期等項目。')+'<input id="opscan" type="month" value="'+todayISO().slice(0,7)+'" onchange="Ops.clearScan()">'+btn('開始核對','checkOrders()','primary')+'<div id="oprows"></div>';
      }
-     if(key==='updates')out.innerHTML='<h3>網站版本</h3>'+row('2026.12.29 · 06','維修查詢、區間排程、當期對帳、分月代墊檢查、通知隨訂單儲存及備份分頁')+row('2026.12.28 · 05','修補維修通知跳轉、月曆未派工合併、同路線跨區派工檢核、停權人員備份待辦標示與全角色操作指南。')+row('2026.12.28 · 04','跨區零元顯示、補寄逐筆核銷、派工檢查、通知分頁與維修月份')+row('2026.12.28 · 03','備份回執、異常回報、多份草稿、派工月結與通知歷史改進。')+row('2026.12.28 · 02','新增營運中心、個人草稿、人員權限、月結、異常核對、通知搜尋、雲端重傳與逐筆異動紀錄。')+row('2026.12.28 · 01','通知滑動修正、名冊同步、建帳回復與重複電話檢查。')+row('2026.12.27','員工密碼管理與最高權限驗證。');
+     if(key==='updates')out.innerHTML='<h3>網站版本</h3>'+row('2026.12.30 · 07','分開統計 Drive 存檔、LINE 與回執待辦，阻擋舊版本補傳。')+row('2026.12.29 · 06','維修查詢、區間排程、當期對帳、分月代墊檢查、通知隨訂單儲存及備份分頁')+row('2026.12.28 · 05','修補維修通知跳轉、月曆未派工合併、同路線跨區派工檢核、停權人員備份待辦標示與全角色操作指南。')+row('2026.12.28 · 04','跨區零元顯示、補寄逐筆核銷、派工檢查、通知分頁與維修月份')+row('2026.12.28 · 03','備份回執、異常回報、多份草稿、派工月結與通知歷史改進。')+row('2026.12.28 · 02','新增營運中心、個人草稿、人員權限、月結、異常核對、通知搜尋、雲端重傳與逐筆異動紀錄。')+row('2026.12.28 · 01','通知滑動修正、名冊同步、建帳回復與重複電話檢查。')+row('2026.12.27','員工密碼管理與最高權限驗證。');
      if(key==='jobs'){
        const snap=await getTasks(append);if(!current())return;
        jobCursor=snap.docs.at(-1);
        tasks=Array.from(new Map([...tasks,...snap.docs].map(d=>[d.id,d])).values());
-       out.innerHTML='<h3>雲端備份待辦 · 已載入 '+tasks.length+'</h3>'+msg('關閉網頁後待辦保留。原操作人下次登入會接續未開始的傳輸。結果不明或版本不同請先核對，避免重複上傳。')+btn('重新整理',"show('jobs')")+tasks.map((d,i)=>{
+       const totals=summary(tasks);
+       out.innerHTML='<h3>雲端備份待辦 · 已載入 '+tasks.length+'</h3>'+msg(totals.drive+' · '+totals.line)+msg('關閉網頁後待辦保留。原操作人下次登入會接續未開始的傳輸。結果不明或版本不同請先核對，避免重複上傳。')+btn('重新整理',"show('jobs')")+tasks.map((d,i)=>{
          const a=d.data(),busy=a.state==='running'&&Date.now()-a.at<180000;
          const ownerDoc=authorizedUsersDirectory.find(u=>u.uid===a.owner);
          const ownerNote=a.owner&&a.owner!==currentUser.id&&((ownerDoc&&ownerDoc.disabled)||(root()&&authorizedUsersDirectory.length&&!ownerDoc))?'原操作人已停權或移出（需管理員接手核對） · ':'';
-         return row(a.orderId+' · v'+a.revision,time(a.at)+' · '+ownerNote+(a.message?a.message+' · ':'')+(busy?'傳輸中':a.state==='queued'?'等待傳送':'結果待核對'),busy?'':(String(a.message||'').startsWith('Drive 已存')?'':btn('補傳最新版','retry('+i+')'))+btn('已核對','retry('+i+',true)'));
+         return row(a.orderId+' · v'+a.revision,time(a.at)+' · '+ownerNote+(a.message?a.message+' · ':'')+category(a),busy?'':(saved(a)||tasks.some(x=>x.data().orderId===a.orderId&&x.data().revision>a.revision)?'':btn('補傳此版本','retry('+i+')'))+btn('已核對','retry('+i+',true)'));
        }).join('')+(snap.docs.length===50?btn('載入較早待辦',"show('jobs',true)"):'');
      }
      if(key==='health'){
        const probe=async path=>{try{const r=await fetch(endpoint+path,{credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(7000)});return r.ok&&(await r.json()).code===(path==='deleteStaffAccount'?'staff-delete-ready':'staff-reset-ready')?'可連線':'未啟用'}catch{return '無法確認'}};
-       const [reset,del,db,jobs]=await Promise.all([probe('resetStaffPassword'),probe('deleteStaffAccount'),metaRef().get(server).then(()=>true,()=>false),getTasks().then(x=>x.size===50?'至少 50 筆':x.size,()=>null)]);
+       const [reset,del,db,jobs]=await Promise.all([probe('resetStaffPassword'),probe('deleteStaffAccount'),metaRef().get(server).then(()=>true,()=>false),getTasks().then(x=>({...summary(x.docs),limit:x.size===50?'（僅統計最新 50 筆）':''}),()=>null)]);
        if(!current())return;
        let health=null;
        if(validHook(gdriveWebhookUrl))try{health=await postWebhook(e,gdriveWebhookUrl,{event:'ops_health'})}catch{}
        if(!current())return;
        const last=Number(safeStorage.getItem('mrDriveOK'));
-       out.innerHTML='<h3>服務狀態</h3>'+btn('重新檢查',"show('health')")+row('Firebase',db?'伺服器讀取成功':'無法連線')+row('Cloudflare','密碼重設 · '+reset+' ｜ 永久刪除 · '+del)+row('Google Drive',validHook(gdriveWebhookUrl)?(health?.drive?'伺服器可讀資料夾':health?'無法讀取資料夾':'檢查未完成')+' · 本裝置最近成功 '+time(last)+' · 待核對 '+(jobs??'未知'):'尚未設定')+row('LINE',health?.line?'機器人 API 可連線，未測試訊息送達':health?'機器人 API 未通過':'檢查未完成')+'<h3>Firebase 官方用量</h3>'+msg('以下是目前頁面載入量，專案實際讀寫次數請開啟 Firebase 用量頁核對。')+row('本次載入','訂單 '+orders.length+' 筆 · 通知 '+notificationsList.length+' 則 · 人員 '+authorizedUsersDirectory.length+' 位')+(orders.length>=500?msg('目前已載入至少 500 張訂單，建議縮小查詢範圍。'):'')+'<a class="opbtn" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/mr-majong/firestore/usage">查看專案讀寫用量 ↗</a>';
+       out.innerHTML='<h3>服務狀態</h3>'+btn('重新檢查',"show('health')")+row('Firebase',db?'伺服器讀取成功':'無法連線')+row('Cloudflare','密碼重設 · '+reset+' ｜ 永久刪除 · '+del)+row('Google Drive',validHook(gdriveWebhookUrl)?(health?.drive?'伺服器可讀資料夾':health?'無法讀取資料夾':'檢查未完成')+' · 本裝置最近成功 '+time(last)+' · '+(jobs?jobs.drive+jobs.limit:'待辦讀取失敗'):'尚未設定')+row('LINE',(jobs?jobs.line+jobs.limit+' · ':'')+(health?.line?'機器人 API 可連線，未測試訊息送達':health?'機器人 API 未通過':'檢查未完成'))+'<h3>Firebase 官方用量</h3>'+msg('以下是目前頁面載入量，專案實際讀寫次數請開啟 Firebase 用量頁核對。')+row('本次載入','訂單 '+orders.length+' 筆 · 通知 '+notificationsList.length+' 則 · 人員 '+authorizedUsersDirectory.length+' 位')+(orders.length>=500?msg('目前已載入至少 500 張訂單，建議縮小查詢範圍。'):'')+'<a class="opbtn" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/mr-majong/firestore/usage">查看專案讀寫用量 ↗</a>';
      }
    }catch(err){if(current())out.innerHTML=msg('讀取失敗，請確認連線與權限。'+(err.code||''))}
  }
