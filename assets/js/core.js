@@ -1770,6 +1770,14 @@ async function persistOrdersAndSync(change,original=recordMap.get(change.id),cre
     if(!isAdmin() && (savedRow.status!=='pending'||currentUser.techLevel==='sub'&&savedRow.dispatchedToTechId!==currentUser.id)){
       recordMap.delete(savedRow.id);refreshMemory();
     }else mergeOrdersIntoMemory([savedRow]);
+    if(reportMonth){
+      const idx=reportRows.findIndex(r=>r.id===savedRow.id);
+      if(!activeRecord(savedRow)){ if(idx!==-1) reportRows.splice(idx,1); }
+      else if(idx!==-1){ reportRows[idx]=mapOrderRecord(savedRow); }
+      else if(String(savedRow.date||'').startsWith(reportMonth)||String(savedRow.completedDate||'').startsWith(reportMonth)||String(savedRow.missingResolvedDate||'').startsWith(reportMonth)){
+        reportRows.push(mapOrderRecord(savedRow));
+      }
+    }
     if(!creating&&!event&&gdriveUploadMode!=='off'&&validHook(gdriveWebhookUrl))Ops.dispatch(savedRow,'drive_only',true);
     syncLabel('已儲存');return true;
   }catch(err){

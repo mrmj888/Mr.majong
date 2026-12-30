@@ -1692,6 +1692,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
           const n=dialTW(kw);
           return hay.includes(kw)||!!(n&&/^[+\d(]/.test(kw)&&[o.phoneNormalized,o.phone].some(x=>dialTW(x).includes(n)));
         }
+        if(o.status==='pending')return true;
         const day=o.status==='completed'?o.completedDate:o.status==='cancelled'?o.cancelledDate:o.date;
         return day>=lo&&day<=today;
       });
@@ -1916,6 +1917,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         transitionOrder(o,'cancelled');
 
         if(!await persistOrdersAndSync(o))return;
+        historyScope = null;
         refreshAllViews();
         showToast('❌ 已取消訂單 ' + orderId);
       });
@@ -1929,6 +1931,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         if (!o) return;
         transitionOrder(o,'pending');
         if(!await persistOrdersAndSync(o))return;
+        historyScope = null;
         refreshAllViews();
         showToast('↩️ 已恢復為待安裝訂單：' + orderId);
       });
@@ -1942,6 +1945,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         if (!o) return;
         transitionOrder(o,'pending');
         if(!await persistOrdersAndSync(o))return;
+        historyScope = null;
         refreshAllViews();
         showToast('↩️ 已將訂單 ' + orderId + ' 退回「待安裝」');
       });
