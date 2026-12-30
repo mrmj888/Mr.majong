@@ -1586,6 +1586,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         { id: 'filter-tab-pending', key: 'pending', activeCls: 'bg-[#0F2B5B] text-white' },
         { id: 'filter-tab-unassigned', key: 'unassigned', activeCls: 'bg-amber-600 text-white' },
         { id: 'filter-tab-completed', key: 'completed', activeCls: 'bg-emerald-600 text-white' },
+        { id: 'filter-tab-today', key: 'today', activeCls: 'bg-teal-600 text-white' },
         { id: 'filter-tab-missing', key: 'missing', activeCls: 'bg-rose-600 text-white' },
         { id: 'filter-tab-ajie_north', key: 'ajie_north', activeCls: 'bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]' },
         { id: 'filter-tab-ajie_south', key: 'ajie_south', activeCls: 'bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]' },
@@ -1707,6 +1708,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
       byId('count-all-orders').textContent=basePending.length;
       if (byId('count-unassigned-orders')) byId('count-unassigned-orders').textContent=basePending.filter(o=>!String(o.dispatchedToTechId||'').trim()).length;
       byId('count-completed-orders').textContent=visible.filter(o=>o.status==='completed').length;
+      if (byId('count-today-orders')) byId('count-today-orders').textContent=baseAll.filter(o=>o.status!=='cancelled'&&o.date===today).length;
       if (byId('count-cancelled-orders')) byId('count-cancelled-orders').textContent=visible.filter(o=>o.status==='cancelled').length;
       byId('count-missing-orders').textContent=baseAll.filter(o=>o.status!=='cancelled'&&Array.isArray(o.missingAccessories)&&o.missingAccessories.length>0).length;
       byId('count-ajie-north-orders').textContent=basePending.filter(o=>o.techKey==='ajie'&&o.subRegion==='北區').length;
@@ -1724,6 +1726,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         if(currentStatusFilter==='pending'&&o.status!=='pending')return false;
         if(currentStatusFilter==='unassigned'&&(o.status!=='pending'||!!String(o.dispatchedToTechId||'').trim()))return false;
         if (currentStatusFilter === 'completed' && !isCompleted) return false;
+        if (currentStatusFilter === 'today' && (isCancelled || o.date !== today)) return false;
         if (currentStatusFilter === 'cancelled' && !isCancelled) return false;
         if (currentStatusFilter === 'missing' && (isCancelled || !hasMissing)) return false;
         if (currentStatusFilter === 'ajie_north' && (isCompleted || isCancelled || !(o.techKey === 'ajie' && o.subRegion === '北區'))) return false;
@@ -1808,10 +1811,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
             '<div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">' +
               '<div class="flex flex-wrap gap-1.5">' +
                 '<button type="button" onclick="openOrderPreviewModal(\'' + escJs(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 hover:bg-slate-200 text-slate-800">預覽出貨單</button>' +
-                '<button type="button" onclick="exportOrderAsPDF(\'' + escJs(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]">匯出 PDF</button>' +
                 '<button type="button" onclick="exportOrderAsImage(\'' + escJs(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white">🖼️ 匯出照片</button>' +
-                '<button type="button" onclick="uploadOrderToGoogleDrive(\'' + escJs(o.id) + '\', false)" class="px-3 py-1.5 rounded-xl text-xs font-black bg-sky-600 hover:bg-sky-700 text-white">☁️ 上傳雲端</button>' +
                 '<button type="button" onclick="openEditOrderModal(\'' + escJs(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-blue-50 hover:bg-blue-100 text-[#0F2B5B]">更改客人資料</button>' +
+                (!isCompleted && !isCancelled ? '<button type="button" onclick="completeOrderById(\'' + escJs(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-[#0F2B5B] hover:opacity-90 text-[#FFC800]">✅ 完成訂單</button>' : '') +
                 (isCompleted ? '<button type="button" onclick="revertCompletedOrder(\'' + escJs(o.id) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-amber-100 hover:bg-amber-200 text-amber-900">↩️ 退回待安裝</button>' : '') +
               '</div>' +
               '<div class="flex items-center gap-1">' +
@@ -1934,6 +1936,20 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         historyScope = null;
         refreshAllViews();
         showToast('↩️ 已恢復為待安裝訂單：' + orderId);
+      });
+    }
+
+    function completeOrderById(orderId) {
+      const target = orders.find(x => x.id === orderId);
+      if (!target || target.status !== 'pending') return;
+      openConfirmModal('✅ 確認完成訂單', '確定將「' + (target.customerName || '顧客') + '（' + orderId + '）」標記為已完成訂單嗎？', '確認完成', 'bg-emerald-600 text-white hover:bg-emerald-700', async () => {
+        const o = draftOf(orderId);
+        if (!o) return;
+        transitionOrder(o, 'completed');
+        if (!await persistOrdersAndSync(o)) return;
+        historyScope = null;
+        refreshAllViews();
+        showToast('✅ 已完成訂單：' + orderId);
       });
     }
 

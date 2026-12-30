@@ -709,9 +709,9 @@
               class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-violet-100 text-violet-800 hover:bg-violet-200 transition">
               🔍 查詢以前資料
             </button>
-            <button type="button" onclick="openRecentAuditOverview()"
-              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-amber-100 text-[#0F2B5B] hover:bg-amber-200 transition">
-              📝 最近修改紀錄
+            <button type="button" id="filter-tab-today" onclick="setOrderStatusFilter('today')"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-teal-50 transition">
+              📆 當日訂單 (<span id="count-today-orders">0</span>)
             </button>
             <button type="button" id="filter-tab-missing" onclick="setOrderStatusFilter('missing')"
               class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-rose-50 transition">
@@ -1546,7 +1546,7 @@
   </div>
 
   <script src="./assets/js/core.js?v=20261230-restore"></script>
-  <script src="./assets/js/orders.js?v=20261230-restore"></script>
+  <script src="./assets/js/orders.js?v=20261230-orders2"></script>
   <script src="./assets/js/reports.js?v=ops-29notes"></script>
   <script src="./assets/js/tech.js?v=ops-29notes"></script>
   <script src="./assets/js/admin.js?v=ops-29notes"></script>
