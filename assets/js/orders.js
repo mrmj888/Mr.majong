@@ -1586,7 +1586,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollDate()
         { id: 'filter-tab-pending', key: 'pending', activeCls: 'bg-[#0F2B5B] text-white' },
         { id: 'filter-tab-unassigned', key: 'unassigned', activeCls: 'bg-amber-600 text-white' },
         { id: 'filter-tab-completed', key: 'completed', activeCls: 'bg-emerald-600 text-white' },
-        { id: 'filter-tab-today', key: 'today', activeCls: 'bg-teal-600 text-white' },
+        { id: 'filter-tab-today', key: 'today', activeCls: 'bg-sky-600 text-white' },
         { id: 'filter-tab-missing', key: 'missing', activeCls: 'bg-rose-600 text-white' },
         { id: 'filter-tab-ajie_north', key: 'ajie_north', activeCls: 'bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]' },
         { id: 'filter-tab-ajie_south', key: 'ajie_south', activeCls: 'bg-[#FFC800] text-[#0F2B5B] border border-[#0F2B5B]' },
