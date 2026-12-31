@@ -656,7 +656,7 @@
         const d = o.date || '';
         if (!d) return;
         if (!countByDateMap[d]) countByDateMap[d] = { date: d, currentCount: 0, crossCount: 0, totalCount: 0 };
-        if (getDynamicFolderInfo(o, targetMonth, true).folderType === 'cross') countByDateMap[d].crossCount += 1;
+        if (getDynamicFolderInfo(o, targetMonth, false).folderType === 'cross') countByDateMap[d].crossCount += 1;
         else countByDateMap[d].currentCount += 1;
         countByDateMap[d].totalCount += 1;
       });
